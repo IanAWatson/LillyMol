@@ -380,6 +380,8 @@ Element::_default_values(atomic_number_t i) {
   _atomic_mass = static_cast<atomic_mass_t>(0.0);
   _normal_isotope = 0;
   _organic = 0;
+  // Elemental classification: metalloids B, Si, Ge, As, Sb and Te are not
+  // metals here. Po is a metal; the superheavy p-block follows group placement.
   _metal = 0;
   _normal_valence = kValenceNotDefined;
   _outer_shell_electrons = OUTER_SHELL_ELECTRONS_NOT_KNOWN;
@@ -434,6 +436,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 9;
       _atomic_mass = static_cast<atomic_mass_t>(9.012182);
       _exact_mass = 9.0121822;
+      _metal = 1;
       break;
 
     case 5:
@@ -613,6 +616,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 45;
       _atomic_mass = static_cast<atomic_mass_t>(44.955912);
       _exact_mass = 44.95591000;
+      _metal = 1;
       break;
 
     case 22:
@@ -620,6 +624,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 48;
       _atomic_mass = static_cast<atomic_mass_t>(47.867);
       _exact_mass = 47.9479473;
+      _metal = 1;
       break;
 
     case 23:
@@ -627,6 +632,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 51;
       _atomic_mass = static_cast<atomic_mass_t>(50.9415);
       _exact_mass = 50.9439617;
+      _metal = 1;
       break;
 
     case 24:
@@ -634,6 +640,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 52;
       _atomic_mass = static_cast<atomic_mass_t>(51.9961);
       _exact_mass = 51.9405098;
+      _metal = 1;
       break;
 
     case 25:
@@ -641,6 +648,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 55;
       _atomic_mass = static_cast<atomic_mass_t>(54.938045);
       _exact_mass = 54.9380471;
+      _metal = 1;
       break;
 
     case 26:
@@ -648,6 +656,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 56;
       _atomic_mass = static_cast<atomic_mass_t>(55.845);
       _exact_mass = 55.9349393;
+      _metal = 1;
       break;
 
     case 27:
@@ -655,6 +664,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 59;
       _atomic_mass = static_cast<atomic_mass_t>(58.933195);
       _exact_mass = 58.9331976;
+      _metal = 1;
       break;
 
     case 28:
@@ -662,6 +672,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 59;
       _atomic_mass = static_cast<atomic_mass_t>(58.6934);
       _exact_mass = 57.9353462;
+      _metal = 1;
       break;
 
     case 29:
@@ -669,6 +680,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 64;
       _atomic_mass = static_cast<atomic_mass_t>(63.546);
       _exact_mass = 62.9295989;
+      _metal = 1;
       break;
 
     case 30:
@@ -676,6 +688,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 65;
       _atomic_mass = static_cast<atomic_mass_t>(65.38);
       _exact_mass = 63.9291448;
+      _metal = 1;
       break;
 
     case 31:
@@ -683,6 +696,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 70;
       _atomic_mass = static_cast<atomic_mass_t>(69.723);
       _exact_mass = 68.925580;
+      _metal = 1;
       break;
 
     case 32:
@@ -734,6 +748,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 85;
       _atomic_mass = static_cast<atomic_mass_t>(85.4678);
       _exact_mass = 84.911794;
+      _metal = 1;
       break;
 
     case 38:
@@ -741,6 +756,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 88;
       _atomic_mass = static_cast<atomic_mass_t>(87.62);
       _exact_mass = 87.9056188;
+      _metal = 1;
       break;
 
     case 39:
@@ -748,6 +764,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 89;
       _atomic_mass = static_cast<atomic_mass_t>(88.90585);
       _exact_mass = 88.905849;  // possible problem at Trace Sciences
+      _metal = 1;
       break;
 
     case 40:
@@ -755,6 +772,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 91;
       _atomic_mass = static_cast<atomic_mass_t>(91.224);
       _exact_mass = 89.9047026;
+      _metal = 1;
       break;
 
     case 41:
@@ -762,6 +780,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 93;
       _atomic_mass = static_cast<atomic_mass_t>(92.90638);
       _exact_mass = 92.9063772;
+      _metal = 1;
       break;
 
     case 42:
@@ -769,12 +788,14 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 96;
       _atomic_mass = static_cast<atomic_mass_t>(95.96);
       _exact_mass = 97.9054073;
+      _metal = 1;
       break;
 
     case 43:
       _symbol = "Tc";
       _normal_isotope = 99;
       _atomic_mass = static_cast<atomic_mass_t>(98);  // not sure why these are different?
+      _metal = 1;
       break;
 
     case 44:
@@ -782,6 +803,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 101;
       _atomic_mass = static_cast<atomic_mass_t>(101.07);
       _exact_mass = 101.9043485;
+      _metal = 1;
       break;
 
     case 45:
@@ -789,6 +811,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 103;
       _atomic_mass = static_cast<atomic_mass_t>(102.90550);
       _exact_mass = 102.9055;
+      _metal = 1;
       break;
 
     case 46:
@@ -796,6 +819,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 106;
       _atomic_mass = static_cast<atomic_mass_t>(106.42);
       _exact_mass = 105.903478;
+      _metal = 1;
       break;
 
     case 47:
@@ -803,6 +827,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 108;
       _atomic_mass = static_cast<atomic_mass_t>(107.8682);
       _exact_mass = 106.905092;
+      _metal = 1;
       break;
 
     case 48:
@@ -810,6 +835,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 112;
       _atomic_mass = static_cast<atomic_mass_t>(112.411);
       _exact_mass = 113.903357;
+      _metal = 1;
       break;
 
     case 49:
@@ -817,6 +843,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 115;
       _atomic_mass = static_cast<atomic_mass_t>(114.818);
       _exact_mass = 114.903882;
+      _metal = 1;
       break;
 
     case 50:
@@ -824,6 +851,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 119;
       _atomic_mass = static_cast<atomic_mass_t>(118.710);
       _exact_mass = 119.9021991;
+      _metal = 1;
       break;
 
     case 51:
@@ -869,6 +897,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 133;
       _atomic_mass = static_cast<atomic_mass_t>(132.90545);
       _exact_mass = 132.905429;  // possible problem at Trace Sciences
+      _metal = 1;
       break;
 
     case 56:
@@ -884,6 +913,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 139;
       _atomic_mass = static_cast<atomic_mass_t>(138.9055);
       _exact_mass = 138.906347;
+      _metal = 1;
       break;
 
     case 58:
@@ -891,6 +921,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 140;
       _atomic_mass = static_cast<atomic_mass_t>(140.116);
       _exact_mass = 139.905433;
+      _metal = 1;
       break;
 
     case 59:
@@ -898,6 +929,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 147;
       _atomic_mass = static_cast<atomic_mass_t>(140.90765);
       _exact_mass = 140.907647;
+      _metal = 1;
       break;
 
     case 60:
@@ -905,12 +937,14 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 144;
       _atomic_mass = static_cast<atomic_mass_t>(144.242);
       _exact_mass = 141.907719;  // Trace Sciences says this is the most abundant
+      _metal = 1;
       break;
 
     case 61:
       _symbol = "Pm";
       _normal_isotope = 147;
       _atomic_mass = static_cast<atomic_mass_t>(145.0);
+      _metal = 1;
       break;
 
     case 62:
@@ -918,6 +952,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 150;
       _atomic_mass = static_cast<atomic_mass_t>(150.36);
       _exact_mass = 151.919728;
+      _metal = 1;
       break;
 
     case 63:
@@ -925,6 +960,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 152;
       _atomic_mass = static_cast<atomic_mass_t>(151.964);
       _exact_mass = 152.921225;
+      _metal = 1;
       break;
 
     case 64:
@@ -932,6 +968,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 157;
       _atomic_mass = static_cast<atomic_mass_t>(157.25);
       _exact_mass = 157.924019;
+      _metal = 1;
       break;
 
     case 65:
@@ -939,6 +976,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 159;
       _atomic_mass = static_cast<atomic_mass_t>(158.92534);
       _exact_mass = 158.925342;
+      _metal = 1;
       break;
 
     case 66:
@@ -946,6 +984,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 163;
       _atomic_mass = static_cast<atomic_mass_t>(162.50);
       _exact_mass = 163.929171;
+      _metal = 1;
       break;
 
     case 67:
@@ -953,6 +992,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 165;
       _atomic_mass = static_cast<atomic_mass_t>(164.93032);
       _exact_mass = 164.930319;
+      _metal = 1;
       break;
 
     case 68:
@@ -960,6 +1000,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 167;
       _atomic_mass = static_cast<atomic_mass_t>(167.259);
       _exact_mass = 165.930290;
+      _metal = 1;
       break;
 
     case 69:
@@ -967,6 +1008,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 169;
       _atomic_mass = static_cast<atomic_mass_t>(168.93421);
       _exact_mass = 168.934212;
+      _metal = 1;
       break;
 
     case 70:
@@ -974,6 +1016,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 173;
       _atomic_mass = static_cast<atomic_mass_t>(173.054);
       _exact_mass = 171.936378;
+      _metal = 1;
       break;
 
     case 71:
@@ -981,6 +1024,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 175;
       _atomic_mass = static_cast<atomic_mass_t>(174.9668);
       _exact_mass = 174.940770;
+      _metal = 1;
       break;
 
     case 72:
@@ -988,6 +1032,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 178;
       _atomic_mass = static_cast<atomic_mass_t>(178.49);
       _exact_mass = 179.9465457;
+      _metal = 1;
       break;
 
     case 73:
@@ -995,6 +1040,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 181;
       _atomic_mass = static_cast<atomic_mass_t>(180.9479);
       _exact_mass = 180.947992;
+      _metal = 1;
       break;
 
     case 74:
@@ -1002,6 +1048,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 184;
       _atomic_mass = static_cast<atomic_mass_t>(183.84);
       _exact_mass = 183.950928;
+      _metal = 1;
       break;
 
     case 75:
@@ -1009,6 +1056,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 186;
       _atomic_mass = static_cast<atomic_mass_t>(186.207);
       _exact_mass = 186.955744;
+      _metal = 1;
       break;
 
     case 76:
@@ -1016,6 +1064,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 190;
       _atomic_mass = static_cast<atomic_mass_t>(190.23);
       _exact_mass = 191.961467;
+      _metal = 1;
       break;
 
     case 77:
@@ -1023,6 +1072,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 192;
       _atomic_mass = static_cast<atomic_mass_t>(192.217);
       _exact_mass = 192.962917;
+      _metal = 1;
       break;
 
     case 78:
@@ -1030,6 +1080,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 195;
       _atomic_mass = static_cast<atomic_mass_t>(195.084);
       _exact_mass = 194.964766;
+      _metal = 1;
       break;
 
     case 79:
@@ -1037,6 +1088,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 197;
       _atomic_mass = static_cast<atomic_mass_t>(196.966569);
       _exact_mass = 196.966543;
+      _metal = 1;
       break;
 
     case 80:
@@ -1044,6 +1096,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 201;
       _atomic_mass = static_cast<atomic_mass_t>(200.59);
       _exact_mass = 201.970617;
+      _metal = 1;
       break;
 
     case 81:
@@ -1051,6 +1104,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 204;
       _atomic_mass = static_cast<atomic_mass_t>(204.3833);
       _exact_mass = 204.974401;
+      _metal = 1;
       break;
 
     case 82:
@@ -1058,6 +1112,7 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 207;
       _atomic_mass = static_cast<atomic_mass_t>(207.2);
       _exact_mass = 207.976627;
+      _metal = 1;
       break;
 
     case 83:
@@ -1065,12 +1120,14 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 207;
       _atomic_mass = static_cast<atomic_mass_t>(208.98040);
       _exact_mass = 208.980374;
+      _metal = 1;
       break;
 
     case 84:
       _symbol = "Po";
       _normal_isotope = 210;
       _atomic_mass = static_cast<atomic_mass_t>(209);
+      _metal = 1;
       break;
 
     case 85:
@@ -1089,18 +1146,21 @@ Element::_default_values(atomic_number_t i) {
       _symbol = "Fr";
       _normal_isotope = 223;
       _atomic_mass = static_cast<atomic_mass_t>(223.0197);
+      _metal = 1;
       break;
 
     case 88:
       _symbol = "Ra";
       _normal_isotope = 226;
       _atomic_mass = static_cast<atomic_mass_t>(226.0254);
+      _metal = 1;
       break;
 
     case 89:
       _symbol = "Ac";
       _normal_isotope = 227;
       _atomic_mass = static_cast<atomic_mass_t>(227.0277);
+      _metal = 1;
       break;
 
     case 90:
@@ -1108,12 +1168,14 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 232;
       _atomic_mass = static_cast<atomic_mass_t>(232.0381);
       _exact_mass = 232.0381;
+      _metal = 1;
       break;
 
     case 91:
       _symbol = "Pa";
       _normal_isotope = 231;
       _atomic_mass = static_cast<atomic_mass_t>(231.03588);
+      _metal = 1;
       break;
 
     case 92:
@@ -1121,150 +1183,175 @@ Element::_default_values(atomic_number_t i) {
       _normal_isotope = 238;
       _atomic_mass = static_cast<atomic_mass_t>(238.0289);
       _exact_mass = 238.0507847;
+      _metal = 1;
       break;
 
     case 93:
       _symbol = "Np";
       _normal_isotope = 237;
       _atomic_mass = static_cast<atomic_mass_t>(237.0);
+      _metal = 1;
       break;
 
     case 94:
       _symbol = "Pu";
       _normal_isotope = 244;
       _atomic_mass = static_cast<atomic_mass_t>(244.0);
+      _metal = 1;
       break;
 
     case 95:
       _symbol = "Am";
       _normal_isotope = 243;
       _atomic_mass = static_cast<atomic_mass_t>(243.0614);
+      _metal = 1;
       break;
 
     case 96:
       _symbol = "Cm";
       _normal_isotope = 247;
       _atomic_mass = static_cast<atomic_mass_t>(247.0704);
+      _metal = 1;
       break;
 
     case 97:
       _symbol = "Bk";
       _normal_isotope = 247;
       _atomic_mass = static_cast<atomic_mass_t>(247.0703);
+      _metal = 1;
       break;
 
     case 98:
       _symbol = "Cf";
       _normal_isotope = 251;
       _atomic_mass = static_cast<atomic_mass_t>(251.0796);
+      _metal = 1;
       break;
 
     case 99:
       _symbol = "Es";
       _normal_isotope = 252;
       _atomic_mass = static_cast<atomic_mass_t>(252);
+      _metal = 1;
       break;
 
     case 100:
       _symbol = "Fm";
       _normal_isotope = 257;
       _atomic_mass = static_cast<atomic_mass_t>(257);
+      _metal = 1;
       break;
 
     case 101:
       _symbol = "Md";
       _normal_isotope = 258;
       _atomic_mass = static_cast<atomic_mass_t>(258);
+      _metal = 1;
       break;
 
     case 102:
       _symbol = "No";
       _normal_isotope = 259;
       _atomic_mass = static_cast<atomic_mass_t>(259);
+      _metal = 1;
       break;
 
     case 103:
       _symbol = "Lr";
       _normal_isotope = 262;
       _atomic_mass = static_cast<atomic_mass_t>(262);
+      _metal = 1;
       break;
 
     case 104:
       _symbol = "Rf";  // Rutherfordium
       _normal_isotope = 267;
       _atomic_mass = static_cast<atomic_mass_t>(267);
+      _metal = 1;
       break;
 
     case 105:
       _symbol = "Db";  // Dubnium
       _normal_isotope = 268;
       _atomic_mass = static_cast<atomic_mass_t>(262.1141);
+      _metal = 1;
       break;
 
     case 106:
       _symbol = "Sg";  // Seaborgium
       _normal_isotope = 271;
       _atomic_mass = static_cast<atomic_mass_t>(271);
+      _metal = 1;
       break;
 
     case 107:
       _symbol = "Bh";  // Borhium
       _normal_isotope = 272;
       _atomic_mass = static_cast<atomic_mass_t>(272);
+      _metal = 1;
       break;
 
     case 108:
       _symbol = "Hs";  // Hassium
       _normal_isotope = 270;
       _atomic_mass = static_cast<atomic_mass_t>(270);
+      _metal = 1;
       break;
 
     case 109:
       _symbol = "Mt";  // Meitnerium
       _normal_isotope = 276;
       _atomic_mass = static_cast<atomic_mass_t>(276);
+      _metal = 1;
       break;
 
     case 110:
       _symbol = "Ds";  // Darmstadtium
       _normal_isotope = 281;
       _atomic_mass = static_cast<atomic_mass_t>(281);
+      _metal = 1;
       break;
 
     case 111:
       _symbol = "Rg";  // Roentgenium
       _normal_isotope = 280;
       _atomic_mass = static_cast<atomic_mass_t>(280);
+      _metal = 1;
       break;
 
     case 112:
       _symbol = "Cn";  // Copernicium
       _normal_isotope = 285;
       _atomic_mass = static_cast<atomic_mass_t>(285);
+      _metal = 1;
       break;
 
     case 113:
       _symbol = "Nh";
       _normal_isotope = 284;
       _atomic_mass = static_cast<atomic_mass_t>(284);
+      _metal = 1;
       break;
 
     case 114:
       _symbol = "Fl";
       _normal_isotope = 289;
       _atomic_mass = static_cast<atomic_mass_t>(289);
+      _metal = 1;
       break;
 
     case 115:
       _symbol = "Mc";
       _normal_isotope = 288;
       _atomic_mass = static_cast<atomic_mass_t>(288);
+      _metal = 1;
       break;
 
     case 116:
       _symbol = "Lv";
       _normal_isotope = 293;
       _atomic_mass = static_cast<atomic_mass_t>(293);
+      _metal = 1;
       break;
 
     case 117:

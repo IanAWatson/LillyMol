@@ -121,11 +121,12 @@ Allowed_Elements::set_allow(atomic_number_t z, int s)
 
 void
 Allowed_Elements::exclude_metals() {
-  for (int i = 0; i <= HIGHEST_ATOMIC_NUMBER; ++i) {
+  // Replace the default allow-list, which includes several metallic counterions.
+  // Dummy atoms are not chemical elements and remain disallowed.
+  _allowed_element[0] = 0;
+  for (int i = 1; i <= HIGHEST_ATOMIC_NUMBER; ++i) {
     const Element* e = get_element_from_atomic_number(i);
-    if (e->is_metal()) {
-      _allowed_element[i] = 0;
-    }
+    _allowed_element[i] = !e->is_metal();
   }
 }
 

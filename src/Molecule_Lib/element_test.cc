@@ -8,6 +8,8 @@
 
 #include "Foundational/cmdline/cmdline.h"
 #include "element.h"
+#include "allowed_elements.h"
+#include "molecule.h"
 
 namespace {
 
@@ -288,3 +290,32 @@ TEST(ElementCleanupTest, DeallocationClearsHashLookup) {
 }
 
 }  // namespace
+
+TEST(ElementMetalTest, ClassificationAcrossPeriodicTable) {
+  const std::set<int> non_metals = {1, 2, 5, 6, 7, 8, 9, 10, 14, 15, 16, 17,
+      18, 32, 33, 34, 35, 36, 51, 52, 53, 54, 85, 86, 117, 118};
+  for (int z = 1; z <= HIGHEST_ATOMIC_NUMBER; ++z) {
+    EXPECT_EQ(get_element_from_atomic_number(z)->is_metal(),
+              non_metals.count(z) == 0) << z;
+  }
+}
+
+TEST(ElementMetalTest, ExcludeMetalsReplacesDefaultCounterionAllowances) {
+  Allowed_Elements allowed;
+  allowed.exclude_metals();
+  for (const char* symbol : {"Li", "Na", "Mg", "K", "Ca", "Hg", "Fe"}) {
+    IWString smiles;
+    smiles << "C.[" << symbol << ']';
+    Molecule m;
+    ASSERT_TRUE(m.build_from_smiles(smiles));
+    EXPECT_TRUE(allowed.contains_non_allowed_atoms(m)) << symbol;
+  }
+  for (const char* smiles : {"C.[Se]", "C.[Si]", "C.[As]", "CC"}) {
+    Molecule m;
+    ASSERT_TRUE(m.build_from_smiles(smiles));
+    EXPECT_FALSE(allowed.contains_non_allowed_atoms(m)) << smiles;
+  }
+  Molecule dummy;
+  ASSERT_TRUE(dummy.build_from_smiles("C.*"));
+  EXPECT_TRUE(allowed.contains_non_allowed_atoms(dummy));
+}

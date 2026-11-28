@@ -67,7 +67,9 @@ DisplayOrganicOptions(int rc) {
   cerr << " -O allow:El    temporarily allow El as an OK non-organic\n";
   cerr << " -O none        reject if any non-organic atoms present\n";
   cerr << " -O El          element El becomes fully organic for the course of the run\n";
-  cerr << " -O nometal     exclude any molecule containing metal atoms\n";
+  cerr << " -O nometal     allow non-metals and metalloids; reject all metals\n";
+  cerr << "                C.[Se] is written but C.[Na] is not. Dummy atoms are rejected.\n";
+  cerr << "                Metalloids B, Si, Ge, As, Sb and Te are allowed; Po is a metal.\n";
   cerr << " -O okOBO       exclude Boron, except if it is as O-B-O form\n";
 
   std::exit(rc);

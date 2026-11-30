@@ -1,160 +1,206 @@
 #!/usr/bin/env bash
+
+# Build the third party dependencies that LillyMol needs.
+#
+# Normally called from build_linux.sh (or `make third_party` / `make library`).
+# Each dependency is opt-in:
+#   BUILD_F2C        f2c/libf2c, needed only by jwdip and jwsadb in Molecule_Tools.
+#                    build_linux.sh sets this unless BUILD_LIBRARY_ONLY is set.
+#   BUILD_BDB        BerkeleyDB, needed by BerkeleyDB and Molecule_Tools_Bdb.
+#   BUILD_INCHI, BUILD_XGBOOST, BUILD_NLOPT, BUILD_LIGHTGBM,
+#   BUILD_SCHRODINGER_2D
+#                    as described in build_linux.sh.
+# Molecule_Lib itself needs none of these unless BUILD_INCHI is set.
+
+# check if REPO_HOME is set from Makefile
+# if directly calling this script, set it
+if [[ ! -v REPO_HOME ]] ; then
+    REPO_HOME=$(dirname $(dirname  "$(realpath "$0")"))
+fi
+here=$(cd "$(dirname "$0")" && pwd -P)
+
+echo "REPO_HOME is: $REPO_HOME"
+
+# Step 2: build third party dependencies
 # Download and built pre-requisites for LillyMol.
 # Deliberately no robust error checking.
 
-# Some third party dependencies an be built in parallel.
-# Make sure the number of threads is the same as what you
-# have available via quota on the machine being used.
-# Things will likely go badly if you request 12 cores, but
-# are restructed to 1.
-THREADS=8
-
-declare -i inside_lilly
-if [[ $(hostname -d) =~ 'lilly.com' ]] ; then
-  inside_lilly=1
-else
-  inside_lilly=0
+# Some third party dependencies can be built in parallel, and THREADS is
+# also passed to bazel as --jobs. Things will likely go badly if you
+# request 12 cores, but are restricted to 1, so size THREADS to the
+# machine actually running the build rather than hardcoding it - this
+# matters especially for small/constrained CI and container builds.
+#
+# Allow an external override (eg a container build that wants to be
+# conservative) to take precedence.
+if [[ ! -v THREADS ]] ; then
+    THREADS=$("${here}/compute_build_threads.sh")
 fi
+
+echo "Using THREADS=${THREADS}"
 
 # We expect to be invoked from either the top level directory of
 # the repo, or src. We want third party to be at the same level
 # as src.
-if [[ ${PWD} =~ LillyMol$ || ${PWD} =~ LillyMolPrivate$ ]] ; then
-  third_party='third_party'
-elif [[ ${PWD} =~ LillyMol.*/src$ ]] ; then
-  third_party='../third_party'
-else
-  echo "Must be invoked from either LillyMol or LillyMol/src" >&1
-  exit 1
-fi
+third_party=$REPO_HOME/third_party
 echo "third_party in ${third_party}"
 
-# Convert to full path name
-third_party=$(readlink -m ${third_party})
 if [[ ! -d "${third_party}" ]] ; then
   mkdir -p "${third_party}"
 fi
 
-toplevel=$(dirname ${third_party})
-if [[ ! -d "${toplevel}/lib" ]] ; then
-  mkdir -p "${toplevel}/lib"
-fi
+# Shared library components for python go here.
+lib=$REPO_HOME/lib
+echo "lib in ${lib}"
 
-uname=$(uname)
-if [[ ! -d "${toplevel}/bin/${uname}" ]] ; then
-  mkdir -p "${toplevel}/bin/${uname}"
+if [[ ! -d "${lib}" ]] ; then
+  mkdir -p "${lib}"
 fi
-
-# If you are building with bazel, also need to update this path in WORKSPACE
-# If you are building with cmake, also need to update this path in CMakeLists.txt
 
 # The general stragegy here is that if the source directory does not exist, fetch it.
 # Then, if some artifact of the build/install is absent, go into that directory, and re/build,
 # and re/install.
-cd "${third_party}" || echo "Cannot go to ${third_party}" >&2
+pushd $third_party
+
+if [[ ! -d ${third_party}/bin ]] ; then
+  mkdir -p ${third_party}/bin
+fi
 
 # If we clone the repo we must build it, even if the
 # file being checked is still present.
 declare -i must_build
-must_build=0
 
-if [[ ! -d ${third_party}/bin ]] ; then
- mkdir -p ${third_party}/bin
+# f2c is only needed by jwdip and jwsadb. It is fetched from netlib, so it is
+# opt-in: build_linux.sh sets BUILD_F2C unless BUILD_LIBRARY_ONLY is set.
+if [[ -v BUILD_F2C ]] ; then
+  must_build=0
+  if [[ ! -s 'f2c.tar.gz' ]] ; then
+      wget -O f2c.tar.gz https://www.netlib.org/f2c/src.tgz
+      tar -zxvf f2c.tar.gz
+      mv src f2c  # change the non descriptive name
+      must_build=1
+  fi
+  if [[ ${must_build} -eq 1 || ! -s 'f2c/cds.o' ]] ; then  # check for an arbitrary object file
+      (cd f2c && make -f makefile.u)
+  fi
+
+  must_build=0
+  if [[ ! -s 'libf2c.zip' ]] ; then
+      wget https://www.netlib.org/f2c/libf2c.zip
+      mkdir libf2c
+      (cd libf2c && unzip ../libf2c.zip)
+      must_build=1
+  fi
+  if [[ ${must_build} -eq 1 || ! -s 'libf2c/libf2c.a' ]] ; then
+      (cd libf2c && make -f makefile.u)
+  fi
 fi
 
-# Needed if building with cmake, and protoc is not installed
+# Planarity support proved problematic in many ways. Originally made part of
+# iwdescr and molecule_filter, but it does not really perceive the kinds of
+# things we think of as non-planar. Not worth the complexity.
 
-must_build=0
-if [[ ! -s 'f2c.tar.gz' ]] ; then
-  wget -O f2c.tar.gz https://www.netlib.org/f2c/src.tgz 
-  tar -zxvf f2c.tar.gz
-  mv src f2c  # change the non descriptive name
-  must_build=1
-fi
-if [[ ${must_build} -eq 1 || ! -s 'f2c/cds.o' ]] ; then  # check for an arbitrary object file
-  (cd f2c && make -f makefile.u)
-fi
-
-must_build=0
-if [[ ! -s 'libf2c.zip' ]] ; then
-  wget https://www.netlib.org/f2c/libf2c.zip
-  mkdir libf2c
-  (cd libf2c && unzip ../libf2c.zip)
-  must_build=1
-fi
-if [[ ${must_build} -eq 1 || ! -s 'libf2c/libf2c.a' ]] ; then
-  (cd libf2c && make -f makefile.u)
-fi
+#if [[ ! -d 'dragonbox' ]] ; then
+#  git clone https://github.com/jk-jeon/dragonbox
+#  # We fix a specific version because third_party/BUILD.bazel needs the full path
+#  # of the inlcude directory.
+#  # We could do something clever with links...
+#  (cd dragonbox && git -c advice.detachedHead=false checkout 1.1.3)
+#  (cd dragonbox && mkdir build)
+#  (cd dragonbox/build && cmake -DCMAKE_INSTALL_PREFIX=${third_party} ..)
+#  (cd dragonbox/build && make install)
+#fi
 
 # You should examine the BerkeleyDB license terms, it is not necessarily free.
 if [[ -v BUILD_BDB ]] ; then
+    must_build=0
+    bdb_version='18.1.40'
+    tarfile="db-${bdb_version}.tar.gz"
+    if [[ ! -s "${tarfile}" ]] ; then
+        wget http://download.oracle.com/berkeley-db/${tarfile}
+        tar zxf ${tarfile}
+        must_build=1
+    fi
+    if [[ $(uname) == "Linux" ]] ; then
+      suffix='so'
+    elif [[ $(uname) == "Darwin" ]] ; then
+      suffix='dylib'
+    fi
+    if [[ ${must_build} -eq 1 || ! -s "${third_party}/BDB/include/db.h" ]] ; then
+        (cd "db-${bdb_version}/build_unix" && make realclean)
+        (cd "db-${bdb_version}/build_unix" && ../dist/configure --prefix=${third_party}/BDB --enable-cxx --enable-shared=yes --with-repmgr-ssl=no)
+        (cd "db-${bdb_version}/build_unix" && make -j ${THREADS})
+        # fails on some items not installed, but installs what we need.
+        (cd "db-${bdb_version}/build_unix" && make -j ${THREADS} install)
+
+        echo ""
+        echo "Ignore error messages from BerkeleyDB install, it is for components we do not use"
+        # Copy shared libraries to our lib folder so python bindings work.
+        (cp BDB/lib/lib*.${suffix} ${lib}) || echo "Did not copy BerkeleyDB shared libraries"
+    fi
+fi
+
+if [[ -v BUILD_XGBOOST ]] ; then
+  if [[ ! -d 'xgboost' ]] ; then
+    git clone --recursive https://github.com/dmlc/xgboost
+    mkdir xgboost/build
+    (cd xgboost/build && cmake -DCMAKE_INSTALL_PREFIX=${third_party} -DCMAKE_INSTALL_LIBDIR=${third_party}/lib ..)
+    (cd xgboost/build && make -j${THREADS})
+    (cd xgboost/build && make install)
+  fi
+fi
+
+if [[ -v BUILD_INCHI ]] ; then
+  if [[ ! -d 'InChI' ]] ; then
+    git clone https://github.com/IUPAC-InChI/InChI || exit 1
+  fi
+  # Reconfigure existing checkouts too, including those previously built shared.
+  # The separate build directory leaves any old upstream build untouched.
+  cmake -S "${third_party}/inchi_static" -B "${third_party}/InChI/build-static" \
+    -DCMAKE_BUILD_TYPE=Release || exit 1
+  cmake --build "${third_party}/InChI/build-static" --target inchi_static \
+    --parallel "${THREADS}" || exit 1
+  # Bazel links the archive directly; there is no runtime library to install.
+  BUILD_INCHI=1
+fi
+
+if [[ -v BUILD_NLOPT ]] ; then
+  git clone https://github.com/stevengj/nlopt/
+  (cd nlopt && mkdir build)
+  (cd nlopt/build && cmake -DBUILD_SHARED_LIBS=NO -DCMAKE_INSTALL_PREFIX=${REPO_HOME}/third_party)
+  (cd nlopt/build && make -j ${THREADS})
+  (cd nlopt/build && make install)
+  BUILD_NLOPT=1
+fi
+
+if [[ -v BUILD_LIGHTGBM ]] ; then
+  git clone --recursive https://github.com/microsoft/LightGBM
+  (cd LightGBM && cmake -B build -DBUILD_STATIC_LIB=ON -DCMAKE_INSTALL_PREFIX=${REPO_HOME}/third_party/ -S .)
+  (cd LightGBM && cmake --build build -j 4)
+  (cd LightGBM && cmake --install build --prefix=${REPO_HOME}/third_party)
+  BUILD_LIGHTGBM=1
+fi
+
+# Optional 2D coordinate generation support. Build a static library so future
+# LillyMol targets can link it without adding a runtime shared-library dependency.
+if [[ -v BUILD_SCHRODINGER_2D ]] ; then
   must_build=0
-  bdb_version='18.1.40'
-  if [[ ! -s "db-${bdb_version}.tar.gz" ]] ; then
-    wget http://download.oracle.com/berkeley-db/db-${bdb_version}.tar.gz
-    tar zxf db-${bdb_version}.tar.gz
+  if [[ ! -d 'coordgenlibs' ]] ; then
+    git clone https://github.com/schrodinger/coordgenlibs.git
     must_build=1
   fi
-  if [[ ${must_build} -eq 1 || ! -s "${third_party}/BDB/include/db.h" ]] ; then
-    (cd "db-${bdb_version}/build_unix" && make realclean)
-    (cd "db-${bdb_version}/build_unix" && ../dist/configure --prefix=${third_party}/BDB --enable-cxx --enable-shared=yes --with-repmgr-ssl=no)
-    (cd "db-${bdb_version}/build_unix" && make -j 6)
-    # fails on some items not installed, but installs what we need.
-    (cd "db-${bdb_version}/build_unix" && make -j 4 install)
-
-    echo ""
-    echo "Ignore error messages from BerkeleyDB install, it is for components we do not use"
-    # Copy shared libraries to our lib folder so python bindings work.
-    (cp BDB/lib/lib*.so ${toplevel}/lib) || echo "Did not copy BerkeleyDB shared libraries"
-  fi
-fi
-
-must_build=0
-if [[ ! -s 'pybind11_protobuf/WORKSPACE' ]] ; then
-  git clone https://github.com/pybind/pybind11_protobuf
-else
-  (cd pybind11_protobuf && git pull)
-fi
-
-# cilk??
-
-# Not yet in the public release.
-# if [[ ! -d "x86-simd-sort" ]] ; then
-#   git clone 'https://github.com/intel/x86-simd-sort'
-# fi
-
-# Fastfloat get prebuilt single header
-# Oct 2022. Not implemented because it seems
-# that the existing conversion functions are faster.
-# That seems impossible. TODO:ianwatson investigate.
-# if [[ ! -d "${third_party}/include" ]] ; then
-#   mkdir -p "${third_party}/include"
-# fi
-# (cd ${third_party}/include && wget https://github.com/fastfloat/fast_float/releases/download/v3.4.0/fast_float.h)
-
-if [[ -v BUILD_GFP_SERVER ]] ; then
-  if [[ ! -d libzmq ]] ; then
-    git clone https://github.com/zeromq/libzmq
-  else
-    (cd libzmq && git pull)
-  fi
-  if [[ ! -d 'libzmq/cmake-build' ]] ; then
-    mkdir 'libzmq/cmake-build'
-  fi
-  (cd libzmq/cmake-build && cmake -DCMAKE_INSTALL_PREFIX=${third_party} -DBUILD_SHARED=0 ..)
-  (cd libzmq/cmake-build && make -j 4)
-  (cd libzmq/cmake-build && make install)
-
-  if [[ ! -d cppzmq ]] ; then
-    git clone https://github.com/zeromq/cppzmq
-    mkdir cppzmq/build
-  else
-    (cd cppzmq && git pull)
-  fi
-  if [[ ${inside_lilly} -eq 1 ]] ; then
-    ${toplevel}/src/make_cppzmq_lly.sh ${third_party}
-  else
-    (cd cppzmq/build && cmake -DCMAKE_INSTALL_PREFIX=${third_party} ..)
-    (cd cppzmq/build && make -j 4 && make install)
+  if [[ ${must_build} -eq 1 || ! -s "${third_party}/lib/libcoordgen.a" ]] ; then
+    cmake -S coordgenlibs -B coordgenlibs/build \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_INSTALL_PREFIX=${third_party} \
+      -DCMAKE_INSTALL_LIBDIR=lib \
+      -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+      -DCOORDGEN_BUILD_EXAMPLE=OFF \
+      -DCOORDGEN_BUILD_SHARED_LIBS=OFF \
+      -DCOORDGEN_BUILD_TESTS=OFF \
+      -DCOORDGEN_RIGOROUS_BUILD=OFF \
+      -DCOORDGEN_USE_MAEPARSER=OFF
+    cmake --build coordgenlibs/build --parallel ${THREADS}
+    cmake --install coordgenlibs/build
   fi
 fi

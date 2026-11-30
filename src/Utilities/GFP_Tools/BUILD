@@ -532,9 +532,6 @@ cc_library(
     ],
 )
 
-# The former ZeroMQ-based gfp_server target has been removed from the build.
-# The replacement service will use the transport-neutral nn_request.proto schema
-# and expose the search engine through the Python HTTP binding.
 
 # cc_binary(
 #   name = "gfp_server_grpc",

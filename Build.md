@@ -3,6 +3,7 @@
 ## Table of Contents
 
 * [Quick Start (Ubuntu)](#quick-start-ubuntu)
+* [Minimal Builds](#minimal-builds)
 * [System Requirements](#system-requirements)
 
   * [macOS](#macos)
@@ -98,6 +99,56 @@ python bindings will be built. See [python](docs/python/Build.md).
 Many scripts in the contrib directory are written in ruby. When protocol
 buffers are involved there may be extra complications. See [ruby](docs/ruby/Build.md).
 
+# Minimal Builds
+
+A full `make` builds every tool and every third-party dependency. For most uses you
+need only part of that. Two targets build a smaller set:
+
+```
+git clone https://github.com/EliLillyCo/LillyMol
+cd LillyMol
+make library
+make tools TOOLS="tp_first_pass iwdemerit tsubstructure"
+```
+
+`make library` builds the C++ library, `Foundational` and `Molecule_Lib`, and runs
+their tests. It needs no third-party dependencies by default. Add `BUILD_BDB=1` to
+also build BerkeleyDB:
+
+```
+BUILD_BDB=1 make library
+```
+
+`make tools` builds the executables you name and copies them to `bin/$(uname)`.
+A bare name means `//Molecule_Tools:<name>`. A full label such as
+`//nanobind:tsubstructure` also works. Bazel builds only what those targets need.
+
+`make third_party` builds only the third-party dependencies, using the same
+opt-in variables described below. For example, `BUILD_F2C=1 make third_party`
+builds f2c for `jwdip` and `jwsadb`.
+
+### What each target needs
+
+Targets not listed need nothing beyond the library.
+
+| Target | Needs beyond the library | Set this |
+|---|---|---|
+| `Molecule_Lib`, InChI support | InChI | `BUILD_INCHI=1` |
+| `Utilities/General`: `interpolate_qualified` | xgboost | `BUILD_XGBOOST=1` |
+| `Utilities/GFP_Tools`: `nndata2bdb` | BerkeleyDB (static) | `BUILD_BDB=1` |
+| `Molecule_Tools`: `jwdip`, `jwsadb` | f2c | `BUILD_F2C=1` |
+| `Molecule_Tools_Bdb`, `BerkeleyDB` | BerkeleyDB (static) | `BUILD_BDB=1` |
+| `nanobind`: `lillymol_bdb` | BerkeleyDB (shared) | `BUILD_BDB=1` |
+| `nanobind`: `lillymol_depict` | coordgen | `BUILD_SCHRODINGER_2D=1` |
+
+The `nanobind` core targets (`lillymol`, `lillymol_gfp_server`) and `tsubstructure`
+need no third-party dependencies. `Foundational` and `Utilities/General` are
+otherwise free of them.
+
+The Python bindings are not part of `make library`. Build them with `BUILD_PYTHON=1`,
+or with `make advance`. `PYTHON_ONLY=1` also exists in `build_linux.sh`, but it still
+builds f2c, because `BUILD_F2C` is set unless `BUILD_LIBRARY_ONLY` is set.
+
 # Detailed Instructions
 
 If you have Bazelisk and gcc installed, there is a reasonable possibility that
@@ -117,18 +168,19 @@ in the repo, although the 'install.sh' script will copy binaries to
 ${LILLYMOL_HOME}/bin/Linux.
 
 *Note* by default neither Python bindings nor Berkeley DB dependencies
-are built. If you wish to build either of those 
+are built. To build them, use
 ```
-make python
-make berkeleydb
+make advance
 ```
-or
+(BerkeleyDB and Python bindings) or
 ```
 make all
 ```
+(everything, including Vendor and Go targets).
 
-If you look at [Makefile](Makefile) you will see that all it is doing
-is invoking src/build_linux.sh with different shell variables set.
+If you look at [Makefile](Makefile) you will see that most targets invoke
+src/build_linux.sh with different shell variables set. The `library` and `tools`
+targets are described in [Minimal Builds](#minimal-builds).
 
 ### Configuring for Bazel
 Within the src directory, the file `MODULE.bazel` configures the build environment
@@ -164,14 +216,17 @@ not be updated to the versions needed: lack of privileges, compatibility...
 Several external dependencies are therefore downloaded and managed explicitly.
 
 These third party dependencies are downloaded and built by the
-[build_linux.sh](src/build_linux.sh) script, which will populate the `third_party`
-directory (next to src) and then download, build and install the following dependencies
+[build_third_party.sh](src/build_third_party.sh) script. `build_linux.sh` calls it, and
+`make third_party` runs it alone. It populates the `third_party` directory (next to src).
+Each dependency is built only if its shell variable is set:
 
-- **BerkeleyDb**: used for key/value database - if configured.
-- **f2c/libf2c**: there is some fortran in LillyMol.
-- **xgboost**: used for XGBoost models - if configured.
-- **InChi**: if InChi bindings - if configured
-- **nlopt**: an optimisation library - if configured.
+- **BerkeleyDb** (`BUILD_BDB`): used for key/value database.
+- **f2c/libf2c** (`BUILD_F2C`): some Fortran in LillyMol, needed only by `jwdip` and
+  `jwsadb`. The full build sets it. Library-only builds do not.
+- **xgboost** (`BUILD_XGBOOST`): used for XGBoost models.
+- **InChi** (`BUILD_INCHI`): InChI bindings.
+- **nlopt** (`BUILD_NLOPT`): an optimisation library.
+- **LightGBM** (`BUILD_LIGHTGBM`) and **coordgen** (`BUILD_SCHRODINGER_2D`).
 
 Note that BerkeleyDB and Python bindings are only built if requested. 
 In [Makefile](/Makefile) you will see use of the shell variables

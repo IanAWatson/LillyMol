@@ -1,7 +1,6 @@
 # GFP HTTP near-neighbour server
 
-`gfp_http_server.py` serves LillyMol GFP near-neighbour searches over HTTP. It is
-intended as a replacement for the older ZeroMQ-based GFP server.
+`gfp_http_server.py` serves LillyMol GFP near-neighbour searches over HTTP.
 
 The server loads a GFP fingerprint file into memory at startup. Each request
 supplies a query SMILES, which is converted to a standard LillyMol GFP

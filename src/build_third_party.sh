@@ -7,7 +7,7 @@
 #   BUILD_F2C        f2c/libf2c, needed only by jwdip and jwsadb in Molecule_Tools.
 #                    build_linux.sh sets this unless BUILD_LIBRARY_ONLY is set.
 #   BUILD_BDB        BerkeleyDB, needed by BerkeleyDB and Molecule_Tools_Bdb.
-#   BUILD_INCHI, BUILD_XGBOOST, BUILD_ZEROMQ, BUILD_NLOPT, BUILD_LIGHTGBM,
+#   BUILD_INCHI, BUILD_XGBOOST, BUILD_NLOPT, BUILD_LIGHTGBM,
 #   BUILD_SCHRODINGER_2D
 #                    as described in build_linux.sh.
 # Molecule_Lib itself needs none of these unless BUILD_INCHI is set.
@@ -148,18 +148,6 @@ if [[ -v BUILD_XGBOOST ]] ; then
     (cd xgboost/build && make -j${THREADS})
     (cd xgboost/build && make install)
   fi
-fi
-
-if [[ -v BUILD_ZEROMQ ]] ; then
-  git clone https://github.com/zeromq/libzmq
-  (cd libzmq && mkdir build)
-  (cd libzmq/build && cmake -DCMAKE_INSTALL_PREFIX=${third_party} -DZMQ_BUILD_TESTS=OFF ..)
-  (cd libzmq/build && make -j${THREADS})
-  (cd libzmq/build && make install)
-
-  git clone https://github.com/zeromq/cppzmq
-  # could not get it to build, but seems like a header only library. This worked.
-  cp cppzmq/zmq.hpp ${third_party}/include
 fi
 
 if [[ -v BUILD_INCHI ]] ; then

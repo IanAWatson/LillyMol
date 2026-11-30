@@ -89,7 +89,7 @@ if [[ ! -v BUILD_LIBRARY_ONLY ]] ; then
 fi
 # Flags can be set inside this script (BUILD_PYTHON implies BUILD_BDB), so export
 # them explicitly for build_third_party.sh. Unset variables stay unset.
-export REPO_HOME THREADS BUILD_F2C BUILD_BDB BUILD_XGBOOST BUILD_ZEROMQ BUILD_INCHI
+export REPO_HOME THREADS BUILD_F2C BUILD_BDB BUILD_XGBOOST BUILD_INCHI
 export BUILD_NLOPT BUILD_LIGHTGBM BUILD_SCHRODINGER_2D
 ./build_third_party.sh || exit 1
 
@@ -139,12 +139,6 @@ declare -a build_tag_filters
 # All BerkeleyDB things are now isolated, so this probably makes no difference.
 if [[ ! -v BUILD_BDB ]] ; then
     build_tag_filters+=('-berkeleydb')
-fi
-
-# Building the zeromq based gfp_server is optional and generally
-# needs to be configured manually.
-if [[ ! -v BUILD_ZEROMQ ]] ; then
-    build_tag_filters+=('-gfp_server' '-zeromq')
 fi
 
 # Acknowledge that this is not the best way to handle something like this.

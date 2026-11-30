@@ -87,31 +87,6 @@ cc_library(
 #    visibility = ["//visibility:public"],
 #)
 
-cc_library(
-    name = "cppzmq",
-    srcs = [
-    ],
-    hdrs = [
-        "include/zmq.hpp",
-    ],
-    deps = [
-        ":libzmq",
-    ],
-    strip_include_prefix = "include",
-    visibility = ["//visibility:public"],
-)
-
-cc_library (
-    name = "libzmq",
-    srcs = [
-        "lib/libzmq.a",
-    ],
-    hdrs = [
-        "include/zmq.h",
-    ],
-    strip_include_prefix = "include",
-    visibility = ["//visibility:public"],
-)
 
 cc_library(
     name = "inchi",

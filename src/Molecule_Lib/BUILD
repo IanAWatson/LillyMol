@@ -298,6 +298,7 @@ cc_library(
         "mol2graph.cc",
         "mol2graph_proto.cc",
         "molecule.cc",
+        "molecule_storage.cc",
         "molecule_preprocessing.cc",
         "molecule_smarts.cc",
         "molecule_to_query.cc",
@@ -426,6 +427,7 @@ cc_library(
         ":donor_acceptor_cc_proto",
         ":etrans_cc_proto",
         ":mol2graph_cc_proto",
+        ":molecule_storage_cc_proto",
         ":molecule_to_query_cc_proto",
         ":pharmacophore_cc_proto",
         ":reaction_cc_proto",
@@ -1431,6 +1433,26 @@ cc_test(
         ":iwmolecule",
         ":moleculeio",
         "//Foundational/cmdline:iwcmdline",
+        "@googletest//:gtest_main",
+    ],
+)
+
+proto_library(
+    name = "molecule_storage_proto",
+    srcs = ["molecule_storage.proto"],
+)
+
+cc_proto_library(
+    name = "molecule_storage_cc_proto",
+    deps = [":molecule_storage_proto"],
+)
+
+cc_test(
+    name = "molecule_storage_test",
+    srcs = ["molecule_storage_test.cc"],
+    deps = [
+        ":iwmolecule",
+        ":moleculeio",
         "@googletest//:gtest_main",
     ],
 )

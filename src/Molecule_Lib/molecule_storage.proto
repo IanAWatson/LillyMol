@@ -1,0 +1,64 @@
+syntax = "proto3";
+
+package lillymol_storage;
+
+// Authoritative molecular state only. Atom order and Kekule bonds are preserved.
+// No perception caches, atom maps, radicals, custom elements or directional bonds.
+message Atom {
+  uint32 atomic_number = 1;
+  sint32 formal_charge = 2;
+  uint32 isotope = 3;
+  bool implicit_hydrogens_known = 4;
+  // Meaningful only when implicit_hydrogens_known is true (including zero).
+  uint32 implicit_hydrogens = 5;
+}
+
+message Bond {
+  enum Type {
+    UNSPECIFIED = 0;
+    SINGLE = 1;
+    DOUBLE = 2;
+    TRIPLE = 3;
+  }
+  uint32 atom1 = 1;
+  uint32 atom2 = 2;
+  Type type = 3;
+}
+
+message ChiralAttachment {
+  enum Special {
+    UNSPECIFIED = 0;
+    IMPLICIT_HYDROGEN = 1;
+    LONE_PAIR = 2;
+  }
+  oneof attachment {
+    uint32 atom = 1;
+    Special special = 2;
+  }
+}
+
+message ChiralCentre {
+  uint32 centre = 1;
+  // Preserve the ordering used by Chiral_Centre, not an R/S designation.
+  ChiralAttachment top_front = 2;
+  ChiralAttachment top_back = 3;
+  ChiralAttachment left_down = 4;
+  ChiralAttachment right_down = 5;
+  bool chirality_known = 6;
+}
+
+message Geometry {
+  // Exactly 3 * natoms entries: x0,y0,z0,x1,y1,z1,... .
+  repeated float xyz = 1 [packed = true];
+}
+
+message Molecule {
+  // Readers must reject unsupported versions rather than silently losing state.
+  uint32 version = 1;
+  string name = 2;
+  repeated Atom atom = 3;
+  repeated Bond bond = 4;
+  repeated ChiralCentre chiral_centre = 5;
+  // Present only when explicitly requested by the writer's caller.
+  Geometry geometry = 6;
+}

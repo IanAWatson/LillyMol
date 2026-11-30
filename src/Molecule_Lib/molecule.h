@@ -29,6 +29,8 @@ class iwstring_data_source;
 #include "iwmtypes.h"
 #include "mdl.h"
 
+#include "Molecule_Lib/molecule_storage.pb.h"
+
 #include "atom.h"
 #include "bond.h"
 #include "bond_list.h"
@@ -1348,6 +1350,13 @@ class __attribute__((visibility("default"))) Molecule : protected resizable_arra
   int write_molecule_cif(std::ostream&);
   // Smiles as csv form.
   int write_molecule_csv(std::ostream&);
+
+  // Version 1 binary molecular state. Unsupported state returns failure with a
+  // diagnostic. Geometry is opt-in; all atoms have coordinates when requested.
+  // The output overload leaves `proto` unchanged on validation failure and
+  // reuses its allocations on success. Neither overload perceives rings.
+  bool ToProto(lillymol_storage::Molecule& proto, bool include_coordinates = false);
+  std::optional<lillymol_storage::Molecule> ToProto(bool include_coordinates = false);
 
   int write_molecule_textproto(std::ostream&);
 

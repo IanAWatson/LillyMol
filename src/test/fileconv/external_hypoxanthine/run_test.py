@@ -19,6 +19,7 @@ for filename, field in [('input.smi', 'source'), ('expected.smi', 'target')]:
 
 
 def convert(source, options=()):
+    print(f"{exe} {options} source {source}")
     result = subprocess.run([str(exe), *options, '-o', 'usmi', '-S', '-', str(source)],
                             capture_output=True, text=True, timeout=60)
     assert result.returncode == 0, result.stderr
@@ -79,6 +80,7 @@ with tempfile.TemporaryDirectory(prefix='lillymol standardise ') as directory:
             env.pop('LILLYMOL_HOME', None)
         else:
             env['LILLYMOL_HOME'] = str(home)
+        print(f"wrapper {wrapper} spaced_input {spaced_input}")
         result = subprocess.run([str(wrapper), '-o', 'usmi', '-S', '-', str(spaced_input)],
                                 env=env, capture_output=True, text=True, timeout=60)
         assert result.returncode == 0, result.stderr

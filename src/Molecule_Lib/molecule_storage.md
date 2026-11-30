@@ -1,8 +1,12 @@
 # Molecular state protobuf (version 1)
 
 `Molecule::ToProto()` returns `std::optional<lillymol_storage::Molecule>`.
-Failure returns `std::nullopt` and writes a diagnostic to stderr. This is a
-writer only; reconstructing a LillyMol molecule is not implemented yet.
+Failure returns `std::nullopt` and writes a diagnostic to stderr. Reconstruct a molecule with
+`molecule.BuildFromProto(proto)`. The destination must have no atoms; a nonempty
+destination is rejected without alteration. Invalid input returns false with a
+diagnostic and may leave a partially reconstructed molecule. Discard or clear it
+before retrying. Reconstruction populates the destination directly without an
+intermediate molecule or move assignment.
 
 ```cpp
 auto proto = molecule.ToProto();
@@ -54,3 +58,24 @@ Build and test with:
 ```shell
 bazel test -c opt //Molecule_Lib:molecule_storage_test
 ```
+
+## Reading serialized records
+
+```cpp
+lillymol_storage::Molecule proto;
+if (!proto.ParseFromString(binary)) {
+  return 0;
+}
+Molecule molecule;
+if (!molecule.BuildFromProto(proto)) {
+  return 0;
+}
+```
+
+The reader accepts version 1 only. It checks element numbers, storage ranges for
+charges and known hydrogen counts, bond types and endpoints, duplicate bonds,
+chiral attachment completeness and connectivity, and geometry size and finiteness.
+It assumes at most one chiral-centre record per atom. It does not impose a chemical valence filter or
+require stereocentres to have chemically distinct substituents. Rings and
+aromaticity remain lazily computed. Geometry absent from the record produces
+zero coordinates; all-zero geometry is valid.

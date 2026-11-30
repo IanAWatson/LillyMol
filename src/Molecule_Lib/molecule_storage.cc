@@ -1,5 +1,8 @@
+#include <array>
 #include <cmath>
 #include <iostream>
+#include <limits>
+#include <memory>
 #include <optional>
 
 #include "molecule.h"
@@ -34,7 +37,7 @@ Molecule::ToProto(lillymol_storage::Molecule& proto, bool include_coordinates) {
   for (int i = 0; i < natoms(); ++i) {
     const Atom& a = *_things[i];
     if (!a.element()->is_in_periodic_table() || a.atomic_number() == 0 ||
-        a.is_radical() || a.permanent_aromatic() || a.atom_map() != 0) {
+        a.is_radical() || a.permanent_aromatic() || a.atom_map() != 0) [[unlikely]] {
       std::cerr << "Molecule::ToProto: unsupported state at atom " << i << '\n';
       return false;
     }
@@ -42,7 +45,8 @@ Molecule::ToProto(lillymol_storage::Molecule& proto, bool include_coordinates) {
   if (include_coordinates) {
     for (int i = 0; i < natoms(); ++i) {
       const Atom& a = *_things[i];
-      if (!std::isfinite(a.x()) || !std::isfinite(a.y()) || !std::isfinite(a.z())) {
+      if (!std::isfinite(a.x()) || !std::isfinite(a.y()) || !std::isfinite(a.z()))
+          [[unlikely]] {
         std::cerr << "Molecule::ToProto: non-finite coordinates at atom " << i << '\n';
         return false;
       }
@@ -53,7 +57,7 @@ Molecule::ToProto(lillymol_storage::Molecule& proto, bool include_coordinates) {
         b->is_cis_trans_either_double_bond() || b->is_permanent_aromatic() ||
         (BOND_TYPE_ONLY(b->btype()) != SINGLE_BOND &&
          BOND_TYPE_ONLY(b->btype()) != DOUBLE_BOND &&
-         BOND_TYPE_ONLY(b->btype()) != TRIPLE_BOND)) {
+         BOND_TYPE_ONLY(b->btype()) != TRIPLE_BOND)) [[unlikely]] {
       std::cerr << "Molecule::ToProto: unsupported bond state\n";
       return false;
     }
@@ -63,7 +67,7 @@ Molecule::ToProto(lillymol_storage::Molecule& proto, bool include_coordinates) {
         !ValidAttachment(*this, c->a(), c->top_front()) ||
         !ValidAttachment(*this, c->a(), c->top_back()) ||
         !ValidAttachment(*this, c->a(), c->left_down()) ||
-        !ValidAttachment(*this, c->a(), c->right_down())) {
+        !ValidAttachment(*this, c->a(), c->right_down())) [[unlikely]] {
       std::cerr << "Molecule::ToProto: invalid chiral centre\n";
       return false;
     }
@@ -118,8 +122,160 @@ Molecule::ToProto(lillymol_storage::Molecule& proto, bool include_coordinates) {
 std::optional<lillymol_storage::Molecule>
 Molecule::ToProto(bool include_coordinates) {
   std::optional<lillymol_storage::Molecule> result(std::in_place);
-  if (!ToProto(*result, include_coordinates)) {
+  if (!ToProto(*result, include_coordinates)) [[unlikely]] {
     return std::nullopt;
   }
   return result;
+}
+
+namespace {
+
+std::optional<int>
+ReadAttachment(const lillymol_storage::ChiralAttachment& attachment, int natoms) {
+  if (attachment.has_atom()) {
+    if (attachment.atom() >= static_cast<unsigned int>(natoms)) [[unlikely]] {
+      return std::nullopt;
+    }
+    return attachment.atom();
+  }
+  if (attachment.has_special()) {
+    switch (attachment.special()) {
+      case lillymol_storage::ChiralAttachment::IMPLICIT_HYDROGEN:
+        return kChiralConnectionIsImplicitHydrogen;
+      case lillymol_storage::ChiralAttachment::LONE_PAIR:
+        return kChiralConnectionIsLonePair;
+      default:
+        break;
+    }
+  }
+  return std::nullopt;
+}
+
+bool
+ReadChiralCentre(const lillymol_storage::ChiralCentre& proto, Molecule& m) {
+  auto tf = ReadAttachment(proto.top_front(), m.natoms());
+  auto tb = ReadAttachment(proto.top_back(), m.natoms());
+  auto ld = ReadAttachment(proto.left_down(), m.natoms());
+  auto rd = ReadAttachment(proto.right_down(), m.natoms());
+  if (!tf || !tb || !ld || !rd) [[unlikely]] {
+    return false;
+  }
+  const std::array<int, 4> attachments = {*tf, *tb, *ld, *rd};
+  for (int i = 0; i < 4; ++i) {
+    if (!ValidAttachment(m, proto.centre(), attachments[i])) [[unlikely]] {
+      return false;
+    }
+    for (int j = 0; j < i; ++j) {
+      if (attachments[i] == attachments[j]) [[unlikely]] {
+        return false;
+      }
+    }
+  }
+  auto c = std::make_unique<Chiral_Centre>(proto.centre());
+  c->set_top_front(*tf);
+  c->set_top_back(*tb);
+  c->set_left_down(*ld);
+  c->set_right_down(*rd);
+  c->set_chirality_known(proto.chirality_known());
+  // This verifies graph degree and special-attachment counts, without asking
+  // whether substituents are chemically distinguishable (is_actually_chiral).
+  if (!m.valid_chiral_centre(c.get())) [[unlikely]] {
+    return false;
+  }
+  return m.add_chiral_centre(c.release());
+}
+
+}  // namespace
+
+bool
+Molecule::BuildFromProto(const lillymol_storage::Molecule& proto) {
+  if (natoms() != 0) [[unlikely]] {
+    std::cerr << "Molecule::BuildFromProto: destination must have no atoms\n";
+    return false;
+  }
+  if (proto.version() != 1) [[unlikely]] {
+    std::cerr << "Molecule::BuildFromProto: unsupported version " << proto.version()
+              << '\n';
+    return false;
+  }
+  // Populate directly. Failure can leave a partially reconstructed molecule.
+  // Empty destinations can still have cached properties from earlier queries.
+  _set_modified();
+  resize(proto.atom_size());
+  for (const auto& atom : proto.atom()) {
+    if (atom.atomic_number() == 0 || atom.atomic_number() > HIGHEST_ATOMIC_NUMBER ||
+        atom.formal_charge() < std::numeric_limits<short>::min() ||
+        atom.formal_charge() > std::numeric_limits<short>::max() ||
+        (atom.implicit_hydrogens_known() &&
+         atom.implicit_hydrogens() > std::numeric_limits<short>::max())) [[unlikely]] {
+      std::cerr << "Molecule::BuildFromProto: invalid atom " << natoms() << '\n';
+      return false;
+    }
+    auto a = std::make_unique<Atom>(atom.atomic_number());
+    a->set_formal_charge(atom.formal_charge());
+    a->set_isotope(atom.isotope());
+    // Set known H counts after graph construction, since bond addition can
+    // invalidate hydrogen information.
+    add(a.release(), 1);
+  }
+  for (const auto& bond : proto.bond()) {
+    if (bond.atom1() >= static_cast<unsigned int>(natoms()) ||
+        bond.atom2() >= static_cast<unsigned int>(natoms()) ||
+        bond.atom1() == bond.atom2()) [[unlikely]] {
+      std::cerr << "Molecule::BuildFromProto: invalid bond endpoints\n";
+      return false;
+    }
+    bond_type_t type;
+    switch (bond.type()) {
+      case lillymol_storage::Bond::SINGLE:
+        type = SINGLE_BOND;
+        break;
+      case lillymol_storage::Bond::DOUBLE:
+        type = DOUBLE_BOND;
+        break;
+      case lillymol_storage::Bond::TRIPLE:
+        type = TRIPLE_BOND;
+        break;
+      default:
+        std::cerr << "Molecule::BuildFromProto: unsupported bond type\n";
+        return false;
+    }
+    if (!add_bond(bond.atom1(), bond.atom2(), type, 1)) [[unlikely]] {
+      std::cerr << "Molecule::BuildFromProto: duplicate bond\n";
+      return false;
+    }
+  }
+  for (int i = 0; i < natoms(); ++i) {
+    const auto& atom = proto.atom(i);
+    if (atom.implicit_hydrogens_known()) {
+      _things[i]->set_implicit_hydrogens(atom.implicit_hydrogens());
+      _things[i]->set_implicit_hydrogens_known(1);
+    }
+  }
+  for (const auto& centre : proto.chiral_centre()) {
+    if (centre.centre() >= static_cast<unsigned int>(natoms()) ||
+        !ReadChiralCentre(centre, *this)) [[unlikely]] {
+      std::cerr << "Molecule::BuildFromProto: invalid chiral centre\n";
+      return false;
+    }
+  }
+  if (proto.has_geometry()) {
+    const auto& xyz = proto.geometry().xyz();
+    if (static_cast<int64_t>(xyz.size()) != 3 * static_cast<int64_t>(natoms()))
+        [[unlikely]] {
+      std::cerr << "Molecule::BuildFromProto: coordinate count must be 3 * natoms\n";
+      return false;
+    }
+    for (float value : xyz) {
+      if (!std::isfinite(value)) [[unlikely]] {
+        std::cerr << "Molecule::BuildFromProto: non-finite coordinate\n";
+        return false;
+      }
+    }
+    for (int i = 0; i < natoms(); ++i) {
+      setxyz(i, xyz[3 * i], xyz[3 * i + 1], xyz[3 * i + 2]);
+    }
+  }
+  set_name(proto.name());
+  return true;
 }

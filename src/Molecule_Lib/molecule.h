@@ -1358,6 +1358,11 @@ class __attribute__((visibility("default"))) Molecule : protected resizable_arra
   bool ToProto(lillymol_storage::Molecule& proto, bool include_coordinates = false);
   std::optional<lillymol_storage::Molecule> ToProto(bool include_coordinates = false);
 
+  // Reconstruct version 1 state without perceiving rings or aromaticity.
+  // Destination must have no atoms; otherwise returns false without changing it.
+  // Invalid input returns false with a diagnostic and may leave partial state.
+  bool BuildFromProto(const lillymol_storage::Molecule& proto);
+
   int write_molecule_textproto(std::ostream&);
 
   int write_molecule_smarts(std::ostream&);

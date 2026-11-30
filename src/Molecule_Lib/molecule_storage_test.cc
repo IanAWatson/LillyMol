@@ -152,4 +152,170 @@ TEST(MoleculeStorage, CustomElementsRejected) {
   EXPECT_FALSE(m.ToProto());
 }
 
+TEST(MoleculeStorageReader, RoundTripsThroughBinary) {
+  for (const char* smiles : {"", "CC", "[13CH3][NH3+].[Cl-]", "c1ccccc1.C#N",
+                             "N[C@@H](C)O", "F[C@](Cl)(Br)I", "[H]O[H]"}) {
+    Molecule source;
+    if (*smiles) {
+      ASSERT_TRUE(source.build_from_smiles(smiles));
+    }
+    source.set_name("round trip");
+    auto proto = source.ToProto();
+    ASSERT_TRUE(proto) << smiles;
+    lillymol_storage::Molecule parsed;
+    ASSERT_TRUE(parsed.ParseFromString(proto->SerializeAsString()));
+    Molecule restored;
+    (void)restored.unique_smiles();  // An empty destination may have caches.
+    ASSERT_TRUE(restored.BuildFromProto(parsed)) << smiles;
+    EXPECT_EQ(restored.unique_smiles(), source.unique_smiles()) << smiles;
+    EXPECT_EQ(restored.name(), source.name());
+    auto again = restored.ToProto();
+    ASSERT_TRUE(again);
+    EXPECT_EQ(again->SerializeAsString(), proto->SerializeAsString()) << smiles;
+  }
+}
+
+TEST(MoleculeStorageReader, PreservesKnownZeroAndMaximumIsotope) {
+  Molecule source;
+  ASSERT_TRUE(source.build_from_smiles("CC"));
+  source.set_implicit_hydrogens(0, 0, 1);
+  source.set_implicit_hydrogens_known(0, 1);
+  source.set_isotope(1, std::numeric_limits<isotope_t>::max());
+  auto proto = source.ToProto();
+  ASSERT_TRUE(proto);
+  Molecule restored;
+  ASSERT_TRUE(restored.BuildFromProto(*proto));
+  EXPECT_TRUE(restored.atomi(0)->implicit_hydrogens_known());
+  EXPECT_EQ(restored.implicit_hydrogens(0), 0);
+  EXPECT_FALSE(restored.atomi(1)->implicit_hydrogens_known());
+  EXPECT_EQ(restored.isotope(1), std::numeric_limits<isotope_t>::max());
+}
+
+TEST(MoleculeStorageReader, GeometryAndEmptyMolecule) {
+  Molecule source;
+  ASSERT_TRUE(source.build_from_smiles("CO"));
+  source.setxyz(0, 1, 2, 3);
+  source.setxyz(1, -4, 5, 6);
+  auto proto = source.ToProto(true);
+  ASSERT_TRUE(proto);
+  Molecule restored;
+  ASSERT_TRUE(restored.BuildFromProto(*proto));
+  EXPECT_FLOAT_EQ(restored.atomi(0)->z(), 3);
+  EXPECT_FLOAT_EQ(restored.atomi(1)->x(), -4);
+  auto no_geometry = source.ToProto();
+  ASSERT_TRUE(no_geometry);
+  restored.delete_all_atoms_and_bonds();
+  ASSERT_TRUE(restored.BuildFromProto(*no_geometry));
+  EXPECT_FLOAT_EQ(restored.atomi(1)->x(), 0);
+  Molecule empty;
+  auto empty_proto = empty.ToProto(true);
+  ASSERT_TRUE(empty_proto);
+  restored.delete_all_atoms_and_bonds();
+  ASSERT_TRUE(restored.BuildFromProto(*empty_proto));
+  EXPECT_EQ(restored.natoms(), 0);
+}
+
+TEST(MoleculeStorageReader, LonePairAndUnknownChirality) {
+  Molecule source;
+  ASSERT_TRUE(source.build_from_smiles("N(F)(Cl)Br"));
+  auto c = new Chiral_Centre(0);
+  c->set_top_front(1);
+  c->set_top_back(2);
+  c->set_left_down(3);
+  c->set_right_down(kChiralConnectionIsLonePair);
+  c->set_chirality_known(0);
+  ASSERT_TRUE(source.add_chiral_centre(c));
+  auto proto = source.ToProto();
+  ASSERT_TRUE(proto);
+  Molecule restored;
+  ASSERT_TRUE(restored.BuildFromProto(*proto));
+  ASSERT_EQ(restored.ChiralCentres().size(), 1u);
+  EXPECT_EQ(restored.ChiralCentres()[0]->right_down(), kChiralConnectionIsLonePair);
+  EXPECT_EQ(restored.ChiralCentres()[0]->chirality_known(), 0);
+}
+
+TEST(MoleculeStorageReader, MalformedInputIsRejected) {
+  Molecule source;
+  ASSERT_TRUE(source.build_from_smiles("N[C@@H](C)O"));
+  auto valid = source.ToProto();
+  ASSERT_TRUE(valid);
+  auto check = [&](const lillymol_storage::Molecule& bad) {
+    Molecule target;
+    EXPECT_FALSE(target.BuildFromProto(bad));
+  };
+  auto bad = *valid;
+  bad.set_version(2);
+  check(bad);
+  bad = *valid;
+  bad.set_version(0);
+  check(bad);
+  bad = *valid;
+  bad.mutable_atom(0)->set_atomic_number(0);
+  check(bad);
+  bad = *valid;
+  bad.mutable_atom(0)->set_atomic_number(119);
+  check(bad);
+  bad = *valid;
+  bad.mutable_atom(0)->set_formal_charge(100000);
+  check(bad);
+  bad = *valid;
+  bad.mutable_atom(0)->set_implicit_hydrogens_known(true);
+  bad.mutable_atom(0)->set_implicit_hydrogens(100000);
+  check(bad);
+  bad = *valid;
+  bad.mutable_bond(0)->set_atom2(99);
+  check(bad);
+  bad = *valid;
+  bad.mutable_bond(0)->set_atom2(bad.bond(0).atom1());
+  check(bad);
+  bad = *valid;
+  bad.mutable_bond(0)->set_type(lillymol_storage::Bond::UNSPECIFIED);
+  check(bad);
+  bad = *valid;
+  *bad.add_bond() = valid->bond(0);
+  check(bad);
+  bad = *valid;
+  bad.mutable_geometry()->add_xyz(0);
+  check(bad);
+  bad = *valid;
+  for (int i = 0; i < 12; ++i) {
+    bad.mutable_geometry()->add_xyz(0);
+  }
+  bad.mutable_geometry()->set_xyz(0, std::numeric_limits<float>::quiet_NaN());
+  check(bad);
+  bad = *valid;
+  bad.mutable_chiral_centre(0)->set_centre(99);
+  check(bad);
+  bad = *valid;
+  bad.mutable_chiral_centre(0)->clear_top_front();
+  check(bad);
+  bad = *valid;
+  bad.mutable_chiral_centre(0)->mutable_top_front()->set_atom(99);
+  check(bad);
+  bad = *valid;
+  *bad.mutable_chiral_centre(0)->mutable_top_front() = bad.chiral_centre(0).top_back();
+  check(bad);
+  bad = *valid;
+  bad.mutable_chiral_centre(0)->mutable_top_front()->set_special(
+      lillymol_storage::ChiralAttachment::UNSPECIFIED);
+  check(bad);
+}
+
+TEST(MoleculeStorageReader, NonemptyDestinationIsRejectedWithoutChanges) {
+  Molecule source;
+  ASSERT_TRUE(source.build_from_smiles("CC"));
+  auto proto = source.ToProto();
+  ASSERT_TRUE(proto);
+  Molecule target;
+  ASSERT_TRUE(target.build_from_smiles("c1ccccc1"));
+  target.set_name("unchanged");
+  const IWString original = target.unique_smiles();
+  EXPECT_FALSE(target.BuildFromProto(*proto));
+  EXPECT_EQ(target.unique_smiles(), original);
+  EXPECT_EQ(target.name(), "unchanged");
+  target.delete_all_atoms_and_bonds();
+  ASSERT_TRUE(target.BuildFromProto(*proto));
+  EXPECT_EQ(target.unique_smiles(), source.unique_smiles());
+}
+
 }  // namespace

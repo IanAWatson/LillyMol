@@ -186,6 +186,10 @@ Chiral_Centre::ok() const {
   return 1;
 }
 
+// Validates this centre in isolation. It does not check whether another
+// Chiral_Centre already refers to the same atom; callers are responsible for
+// maintaining that invariant. In particular, this may validate a centre that
+// has already been added to the molecule.
 int
 Molecule::valid_chiral_centre(const Chiral_Centre* c) const {
   if (!ok()) {

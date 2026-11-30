@@ -82,179 +82,16 @@ fi
 
 echo "Using THREADS=${THREADS}"
 
-# We expect to be invoked from either the top level directory of
-# the repo, or src. We want third party to be at the same level
-# as src.
-third_party=$REPO_HOME/third_party
-echo "third_party in ${third_party}"
-
-if [[ ! -d "${third_party}" ]] ; then
-  mkdir -p "${third_party}"
+# Step 2: third party dependencies, built by build_third_party.sh.
+# f2c is only needed by jwdip and jwsadb, so library-only builds skip it.
+if [[ ! -v BUILD_LIBRARY_ONLY ]] ; then
+    BUILD_F2C=1
 fi
-
-# Shared library components for python go here.
-lib=$REPO_HOME/lib
-echo "lib in ${lib}"
-
-if [[ ! -d "${lib}" ]] ; then
-  mkdir -p "${lib}"
-fi
-
-# The general stragegy here is that if the source directory does not exist, fetch it.
-# Then, if some artifact of the build/install is absent, go into that directory, and re/build,
-# and re/install.
-pushd $third_party
-
-if [[ ! -d ${third_party}/bin ]] ; then
-  mkdir -p ${third_party}/bin
-fi
-
-# If we clone the repo we must build it, even if the
-# file being checked is still present.
-declare -i must_build
-
-must_build=0
-if [[ ! -s 'f2c.tar.gz' ]] ; then
-    wget -O f2c.tar.gz https://www.netlib.org/f2c/src.tgz 
-    tar -zxvf f2c.tar.gz
-    mv src f2c  # change the non descriptive name
-    must_build=1
-fi
-if [[ ${must_build} -eq 1 || ! -s 'f2c/cds.o' ]] ; then  # check for an arbitrary object file
-    (cd f2c && make -f makefile.u)
-fi
-
-must_build=0
-if [[ ! -s 'libf2c.zip' ]] ; then
-    wget https://www.netlib.org/f2c/libf2c.zip
-    mkdir libf2c
-    (cd libf2c && unzip ../libf2c.zip)
-    must_build=1
-fi
-if [[ ${must_build} -eq 1 || ! -s 'libf2c/libf2c.a' ]] ; then
-    (cd libf2c && make -f makefile.u)
-fi
-
-# Planarity support proved problematic in many ways. Originally made part of
-# iwdescr and molecule_filter, but it does not really perceive the kinds of
-# things we think of as non-planar. Not worth the complexity.
-
-#if [[ ! -d 'dragonbox' ]] ; then
-#  git clone https://github.com/jk-jeon/dragonbox
-#  # We fix a specific version because third_party/BUILD.bazel needs the full path
-#  # of the inlcude directory.
-#  # We could do something clever with links...
-#  (cd dragonbox && git -c advice.detachedHead=false checkout 1.1.3)
-#  (cd dragonbox && mkdir build)
-#  (cd dragonbox/build && cmake -DCMAKE_INSTALL_PREFIX=${third_party} ..)
-#  (cd dragonbox/build && make install)
-#fi
-
-# You should examine the BerkeleyDB license terms, it is not necessarily free.
-if [[ -v BUILD_BDB ]] ; then
-    must_build=0
-    bdb_version='18.1.40'
-    tarfile="db-${bdb_version}.tar.gz"
-    if [[ ! -s "${tarfile}" ]] ; then
-        wget http://download.oracle.com/berkeley-db/${tarfile}
-        tar zxf ${tarfile}
-        must_build=1
-    fi
-    if [[ $(uname) == "Linux" ]] ; then
-      suffix='so'
-    elif [[ $(uname) == "Darwin" ]] ; then
-      suffix='dylib'
-    fi
-    if [[ ${must_build} -eq 1 || ! -s "${third_party}/BDB/include/db.h" ]] ; then
-        (cd "db-${bdb_version}/build_unix" && make realclean)
-        (cd "db-${bdb_version}/build_unix" && ../dist/configure --prefix=${third_party}/BDB --enable-cxx --enable-shared=yes --with-repmgr-ssl=no)
-        (cd "db-${bdb_version}/build_unix" && make -j ${THREADS})
-        # fails on some items not installed, but installs what we need.
-        (cd "db-${bdb_version}/build_unix" && make -j ${THREADS} install)
-
-        echo ""
-        echo "Ignore error messages from BerkeleyDB install, it is for components we do not use"
-        # Copy shared libraries to our lib folder so python bindings work.
-        (cp BDB/lib/lib*.${suffix} ${lib}) || echo "Did not copy BerkeleyDB shared libraries"
-    fi
-fi
-
-if [[ -v BUILD_XGBOOST ]] ; then
-  if [[ ! -d 'xgboost' ]] ; then
-    git clone --recursive https://github.com/dmlc/xgboost
-    mkdir xgboost/build
-    (cd xgboost/build && cmake -DCMAKE_INSTALL_PREFIX=${third_party} -DCMAKE_INSTALL_LIBDIR=${third_party}/lib ..)
-    (cd xgboost/build && make -j${THREADS})
-    (cd xgboost/build && make install)
-  fi
-fi
-
-if [[ -v BUILD_ZEROMQ ]] ; then
-  git clone https://github.com/zeromq/libzmq
-  (cd libzmq && mkdir build)
-  (cd libzmq/build && cmake -DCMAKE_INSTALL_PREFIX=${third_party} -DZMQ_BUILD_TESTS=OFF ..)
-  (cd libzmq/build && make -j${THREADS})
-  (cd libzmq/build && make install)
-
-  git clone https://github.com/zeromq/cppzmq
-  # could not get it to build, but seems like a header only library. This worked.
-  cp cppzmq/zmq.hpp ${third_party}/include
-fi
-
-if [[ -v BUILD_INCHI ]] ; then
-  if [[ ! -d 'InChI' ]] ; then
-    git clone https://github.com/IUPAC-InChI/InChI || exit 1
-  fi
-  # Reconfigure existing checkouts too, including those previously built shared.
-  # The separate build directory leaves any old upstream build untouched.
-  cmake -S "${third_party}/inchi_static" -B "${third_party}/InChI/build-static" \
-    -DCMAKE_BUILD_TYPE=Release || exit 1
-  cmake --build "${third_party}/InChI/build-static" --target inchi_static \
-    --parallel "${THREADS}" || exit 1
-  # Bazel links the archive directly; there is no runtime library to install.
-  BUILD_INCHI=1
-fi
-
-if [[ -v BUILD_NLOPT ]] ; then
-  git clone https://github.com/stevengj/nlopt/
-  (cd nlopt && mkdir build)
-  (cd nlopt/build && cmake -DBUILD_SHARED_LIBS=NO -DCMAKE_INSTALL_PREFIX=${REPO_HOME}/third_party)
-  (cd nlopt/build && make -j ${THREADS})
-  (cd nlopt/build && make install)
-  BUILD_NLOPT=1
-fi
-
-if [[ -v BUILD_LIGHTGBM ]] ; then
-  git clone --recursive https://github.com/microsoft/LightGBM
-  (cd LightGBM && cmake -B build -DBUILD_STATIC_LIB=ON -DCMAKE_INSTALL_PREFIX=${REPO_HOME}/third_party/ -S .)
-  (cd LightGBM && cmake --build build -j 4)
-  (cd LightGBM && cmake --install build --prefix=${REPO_HOME}/third_party)
-  BUILD_LIGHTGBM=1
-fi
-
-# Optional 2D coordinate generation support. Build a static library so future
-# LillyMol targets can link it without adding a runtime shared-library dependency.
-if [[ -v BUILD_SCHRODINGER_2D ]] ; then
-  must_build=0
-  if [[ ! -d 'coordgenlibs' ]] ; then
-    git clone https://github.com/schrodinger/coordgenlibs.git
-    must_build=1
-  fi
-  if [[ ${must_build} -eq 1 || ! -s "${third_party}/lib/libcoordgen.a" ]] ; then
-    cmake -S coordgenlibs -B coordgenlibs/build \
-      -DCMAKE_BUILD_TYPE=Release \
-      -DCMAKE_INSTALL_PREFIX=${third_party} \
-      -DCMAKE_INSTALL_LIBDIR=lib \
-      -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
-      -DCOORDGEN_BUILD_EXAMPLE=OFF \
-      -DCOORDGEN_BUILD_SHARED_LIBS=OFF \
-      -DCOORDGEN_BUILD_TESTS=OFF \
-      -DCOORDGEN_RIGOROUS_BUILD=OFF \
-      -DCOORDGEN_USE_MAEPARSER=OFF
-    cmake --build coordgenlibs/build --parallel ${THREADS}
-    cmake --install coordgenlibs/build
-  fi
-fi
+# Flags can be set inside this script (BUILD_PYTHON implies BUILD_BDB), so export
+# them explicitly for build_third_party.sh. Unset variables stay unset.
+export REPO_HOME THREADS BUILD_F2C BUILD_BDB BUILD_XGBOOST BUILD_ZEROMQ BUILD_INCHI
+export BUILD_NLOPT BUILD_LIGHTGBM BUILD_SCHRODINGER_2D
+./build_third_party.sh || exit 1
 
 # Step 3: build LillyMol executables
 echo "Builds and installs LillyMol executables"
@@ -356,6 +193,21 @@ if [[ -v PYTHON_ONLY ]] ; then
     exit 0
 fi
 
+# Library only: build and test Foundational and Molecule_Lib, which need none of the
+# third party dependencies unless BUILD_INCHI is set. BerkeleyDB is built only when
+# BUILD_BDB is set. No tools, Vendor or install step. Executables are built separately
+# with `make tools TOOLS="..."`, which runs build_tools.sh.
+if [[ -v BUILD_LIBRARY_ONLY ]] ; then
+    echo "Library only: building and testing Foundational and Molecule_Lib"
+    ${bazel} ${bazel_options} build ${build_options} Foundational/...:all Molecule_Lib:all || exit 1
+    ${bazel} ${bazel_options} test ${build_options} Foundational/...:all Molecule_Lib:all || exit 1
+    if [[ -v BUILD_BDB ]] ; then
+        ${bazel} ${bazel_options} build ${build_options} BerkeleyDB:all || exit 1
+    fi
+    echo "Library build complete. Build the executables you need with: make tools TOOLS=\"...\""
+    exit 0
+fi
+
 # First task is unit tests
 
 set -x
@@ -391,17 +243,15 @@ if [[ -v BUILD_INCHI ]] ; then
   exit 0
 fi
 
-if [[ ! -v BUILD_LIBRARY_ONLY ]] ; then
-    echo "Building tools"
-    ${bazel} ${bazel_options} build ${build_options} Molecule_Tools:all
-    if [[ -v BUILD_SCHRODINGER_2D ]] ; then
-        ${bazel} ${bazel_options} build ${build_options} Depict:all
-    fi
-    ${bazel} ${bazel_options} build ${build_options} Obsolete:all
-    ${bazel} ${bazel_options} build ${build_options} Obsolete/Descriptor_Similarity:all
-    ${bazel} ${bazel_options} build ${build_options} Foundational/iw_tdt:all
-    ${bazel} ${bazel_options} build ${build_options} Utilities/...:all
-fi  
+echo "Building tools"
+${bazel} ${bazel_options} build ${build_options} Molecule_Tools:all
+if [[ -v BUILD_SCHRODINGER_2D ]] ; then
+    ${bazel} ${bazel_options} build ${build_options} Depict:all
+fi
+${bazel} ${bazel_options} build ${build_options} Obsolete:all
+${bazel} ${bazel_options} build ${build_options} Obsolete/Descriptor_Similarity:all
+${bazel} ${bazel_options} build ${build_options} Foundational/iw_tdt:all
+${bazel} ${bazel_options} build ${build_options} Utilities/...:all
 
 # Build the Vendor directory only when explicitly requested or when inside Lilly.
 # Executables that link to vendor supplied libraries are tagged with "vendor" and

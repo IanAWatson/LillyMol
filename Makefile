@@ -16,6 +16,7 @@
 
 .PHONY: default
 .PHONY: all
+.PHONY: advance vendor library third_party tools
 
 # Determine the operating system
 UNAME := $(shell uname)
@@ -46,6 +47,25 @@ advance:
 vendor:
 	@echo "Build platform: $(UNAME)"
 	cd src && REPO_HOME=$(REPO_HOME) BUILD_VENDOR=1 ./$(BUILD_SCRIPT)
+
+# Minimal build: the third party dependencies that Molecule_Lib needs (none by default),
+# then Foundational and Molecule_Lib, with their tests. Add BUILD_BDB=1 to also build
+# BerkeleyDB and its third party dependencies. No tools are built; see `tools`.
+library:
+	@echo "Build platform: $(UNAME)"
+	cd src && REPO_HOME=$(REPO_HOME) BUILD_LIBRARY_ONLY=1 ./$(BUILD_SCRIPT)
+
+# Only the third party dependencies, using the same opt-in flags as build_linux.sh.
+# For example, BUILD_F2C=1 make third_party builds f2c for jwdip and jwsadb.
+third_party:
+	@echo "Build platform: $(UNAME)"
+	cd src && REPO_HOME=$(REPO_HOME) ./build_third_party.sh
+
+# Build the named executables and copy them to bin/$(UNAME).
+# Example: make tools TOOLS="tp_first_pass iwdemerit tsubstructure"
+tools:
+	@echo "Build platform: $(UNAME)"
+	cd src && REPO_HOME=$(REPO_HOME) ./build_tools.sh $(TOOLS)
 
 build_docker:
 	docker build -f Dockerfile -t lillymolprivate .

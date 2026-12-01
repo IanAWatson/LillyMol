@@ -44,8 +44,8 @@ from implicit hydrogen and lone-pair attachments with a protobuf `oneof`.
 
 Validation occurs before output is cleared. On validation failure an existing
 output message remains unchanged. Empty molecules are supported. Derived
-properties, external metadata and user pointers are not serialized. Version 1
-stores no ring, fragment, aromaticity, or canonicalisation caches.
+properties, external metadata and user pointers are not serialized. Ring, aromaticity, and canonicalisation caches are not stored. Fragment
+membership is an optional derived property.
 
 The optional-return overload constructs a proto in place. Returning the local
 optional permits NRVO; if it is not elided, protobuf move construction is used
@@ -79,3 +79,25 @@ It assumes at most one chiral-centre record per atom. It does not impose a chemi
 require stereocentres to have chemically distinct substituents. Rings and
 aromaticity remain lazily computed. Geometry absent from the record produces
 zero coordinates; all-zero geometry is valid.
+
+## Optional fragment membership
+
+`molecule.ToProto(false, true)` includes a packed fragment-membership array;
+coordinates remain omitted. The output overload takes the same two booleans
+following the proto argument. Requesting membership computes it if necessary.
+When omitted, the reader retains lazy fragment perception.
+
+Stored labels must be dense from zero, with exactly one entry per atom. The
+common all-zero case sets one fragment's atom and bond totals directly. Multiple
+fragments require counting atoms and internal bonds. These counts support
+`atoms_in_fragment` and `rings_in_fragment` without another graph traversal.
+
+By default, graph consistency is trusted. `BuildFromProto(proto, true)` explicitly
+checks the supplied labels against connectivity; this is available in optimised
+builds too. Without that option, `CC` labelled `0,1` is accepted as two groups,
+and `C.C` labelled `0,0` is accepted as one. Such inconsistent caches can give
+incorrect downstream results. Labels such as `1,1` are always rejected because
+zero is missing. Relabel equivalent partitions densely before storing them.
+
+`Fragment_Information::BuildFromMembership(molecule, labels, check_connectivity)`
+provides the same initialisation for an uninitialised fragment-information object.

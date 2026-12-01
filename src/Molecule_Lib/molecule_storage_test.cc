@@ -1,3 +1,4 @@
+#include <array>
 #include <limits>
 #include <string>
 
@@ -316,6 +317,93 @@ TEST(MoleculeStorageReader, NonemptyDestinationIsRejectedWithoutChanges) {
   target.delete_all_atoms_and_bonds();
   ASSERT_TRUE(target.BuildFromProto(*proto));
   EXPECT_EQ(target.unique_smiles(), source.unique_smiles());
+}
+
+TEST(FragmentMembershipStorage, DenseLabelsAndOptionalConnectivity) {
+  Molecule m;
+  ASSERT_TRUE(m.build_from_smiles("CC"));
+  const uint32_t together[] = {0, 0};
+  Fragment_Information one;
+  ASSERT_TRUE(one.BuildFromMembership(m, together));
+  EXPECT_EQ(one.number_fragments(), 1);
+  EXPECT_EQ(one.atoms_in_fragment(0), 2);
+  EXPECT_EQ(one.bonds_in_fragment(0), 1);
+  for (const auto& labels :
+       {std::array<uint32_t, 2>{0, 1}, std::array<uint32_t, 2>{1, 0}}) {
+    Fragment_Information split;
+    ASSERT_TRUE(split.BuildFromMembership(m, labels.data()));
+    EXPECT_EQ(split.number_fragments(), 2);
+    EXPECT_EQ(static_cast<uint32_t>(split.fragment_membership(0)), labels[0]);
+    EXPECT_EQ(split.atoms_in_fragment(0), 1);
+    Fragment_Information checked;
+    EXPECT_FALSE(checked.BuildFromMembership(m, labels.data(), true));
+  }
+  const uint32_t missing_zero[] = {1, 1};
+  Fragment_Information invalid;
+  EXPECT_FALSE(invalid.BuildFromMembership(m, missing_zero));
+  Molecule disconnected;
+  ASSERT_TRUE(disconnected.build_from_smiles("C.C"));
+  const uint32_t reverse[] = {1, 0};
+  Fragment_Information reordered;
+  ASSERT_TRUE(reordered.BuildFromMembership(disconnected, reverse, true));
+  EXPECT_EQ(reordered.fragment_membership(0), 1);
+  EXPECT_EQ(reordered.bonds_in_fragment(1), 0);
+  Molecule four_atoms;
+  ASSERT_TRUE(four_atoms.build_from_smiles("CC.CC"));
+  const uint32_t gap[] = {0, 0, 2, 2};
+  Fragment_Information skipped_label;
+  EXPECT_FALSE(skipped_label.BuildFromMembership(four_atoms, gap));
+  Fragment_Information merged;
+  ASSERT_TRUE(merged.BuildFromMembership(disconnected, together));
+  Fragment_Information checked;
+  EXPECT_FALSE(checked.BuildFromMembership(disconnected, together, true));
+}
+
+TEST(FragmentMembershipStorage, RoundTripCountsAndOptionalCache) {
+  for (const char* smiles : {"", "CC", "C.C", "c1ccccc1.CC"}) {
+    Molecule source;
+    if (*smiles) {
+      ASSERT_TRUE(source.build_from_smiles(smiles));
+    }
+    auto proto = source.ToProto(false, true);
+    ASSERT_TRUE(proto);
+    ASSERT_TRUE(proto->has_fragments());
+    EXPECT_EQ(proto->fragments().membership_size(), source.natoms());
+    Molecule restored;
+    ASSERT_TRUE(restored.BuildFromProto(*proto, true));
+    EXPECT_EQ(restored.number_fragments(), source.number_fragments());
+    for (int f = 0; f < source.number_fragments(); ++f) {
+      EXPECT_EQ(restored.atoms_in_fragment(f), source.atoms_in_fragment(f));
+      EXPECT_EQ(restored.rings_in_fragment(f), source.rings_in_fragment(f));
+    }
+    auto plain = source.ToProto();
+    ASSERT_TRUE(plain);
+    EXPECT_FALSE(plain->has_fragments());
+  }
+}
+
+TEST(FragmentMembershipStorage, ReaderChecksLabelsAndTrustsConnectivityByDefault) {
+  Molecule source;
+  ASSERT_TRUE(source.build_from_smiles("CC"));
+  auto proto = source.ToProto(false, true);
+  ASSERT_TRUE(proto);
+  proto->mutable_fragments()->set_membership(1, 1);
+  Molecule trusted;
+  ASSERT_TRUE(trusted.BuildFromProto(*proto));
+  EXPECT_EQ(trusted.number_fragments(), 2);
+  Molecule checked;
+  EXPECT_FALSE(checked.BuildFromProto(*proto, true));
+  for (const auto& labels :
+       {std::array<uint32_t, 2>{1, 1}, std::array<uint32_t, 2>{0, 2}}) {
+    auto bad = *proto;
+    bad.mutable_fragments()->set_membership(0, labels[0]);
+    bad.mutable_fragments()->set_membership(1, labels[1]);
+    Molecule restored;
+    EXPECT_FALSE(restored.BuildFromProto(bad));
+  }
+  proto->mutable_fragments()->mutable_membership()->RemoveLast();
+  Molecule truncated;
+  EXPECT_FALSE(truncated.BuildFromProto(*proto));
 }
 
 }  // namespace

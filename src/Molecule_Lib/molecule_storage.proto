@@ -2,8 +2,8 @@ syntax = "proto3";
 
 package lillymol_storage;
 
-// Authoritative molecular state only. Atom order and Kekule bonds are preserved.
-// No perception caches, atom maps, radicals, custom elements or directional bonds.
+// Molecular state with optional fragment membership. Atom order and Kekule bonds are preserved.
+// Optional fragment cache; no atom maps, radicals, custom elements or directional bonds.
 message Atom {
   uint32 atomic_number = 1;
   sint32 formal_charge = 2;
@@ -52,6 +52,11 @@ message Geometry {
   repeated float xyz = 1 [packed = true];
 }
 
+// Optional derived data; dense zero-based labels, exactly one per atom.
+message FragmentMembership {
+  repeated uint32 membership = 1 [packed = true];
+}
+
 message Molecule {
   // Readers must reject unsupported versions rather than silently losing state.
   uint32 version = 1;
@@ -61,4 +66,5 @@ message Molecule {
   repeated ChiralCentre chiral_centre = 5;
   // Present only when explicitly requested by the writer's caller.
   Geometry geometry = 6;
+  FragmentMembership fragments = 7;
 }

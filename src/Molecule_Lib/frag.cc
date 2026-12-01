@@ -1949,3 +1949,79 @@ Molecule::create_components(Components& components) {
   components.swap_contents(tmp);
   return  rc;
 }
+
+bool
+Fragment_Information::BuildFromMembership(const Molecule& m, const uint32_t* membership,
+                                        bool check_connectivity) {
+  if (contains_valid_data() || _fragment_membership != nullptr) [[unlikely]] {
+    cerr << "Fragment_Information::BuildFromMembership: already initialised\n";
+    return false;
+  }
+  const int matoms = m.natoms();
+  if (matoms == 0) {
+    _number_fragments = 0;
+    return true;
+  }
+  if (membership == nullptr) [[unlikely]] {
+    cerr << "Fragment_Information::BuildFromMembership: missing labels\n";
+    return false;
+  }
+  uint32_t highest = 0;
+  for (int i = 0; i < matoms; ++i) {
+    // The overwhelmingly common case is a single fragment, all labels zero.
+    if (membership[i] != 0) [[unlikely]] {
+      if (membership[i] >= static_cast<uint32_t>(matoms)) [[unlikely]] {
+        cerr << "Fragment_Information::BuildFromMembership: label out of range\n";
+        return false;
+      }
+      highest = std::max(highest, membership[i]);
+    }
+  }
+  const int nf = highest + 1;
+  if (nf == 1) {
+    all_atoms_in_one_fragment(matoms, m.nedges());
+  } else {
+    initialise(matoms);
+    set_number_fragments(nf);
+    for (int i = 0; i < matoms; ++i) {
+      _fragment_membership[i] = membership[i];
+      ++_atoms_in_fragment[membership[i]];
+    }
+    for (int f = 0; f < nf; ++f) {
+      if (_atoms_in_fragment[f] == 0) [[unlikely]] {
+        cerr << "Fragment_Information::BuildFromMembership: labels must be dense from zero\n";
+        invalidate();
+        return false;
+      }
+    }
+    // Count internal bonds only. Cross-label bonds are an inconsistency that
+    // is diagnosed only when connectivity validation is explicitly requested.
+    for (const Bond* b : m.bond_list()) {
+      const int f = _fragment_membership[b->a1()];
+      if (f == _fragment_membership[b->a2()]) {
+        ++_bonds_in_fragment[f];
+      }
+    }
+  }
+  if (check_connectivity) {
+    Fragment_Information actual;
+    m.compute_fragment_information(actual, nullptr);
+    bool matches = actual.number_fragments() == nf;
+    std::vector<int> actual_for_label(nf, -1);
+    for (int i = 0; matches && i < matoms; ++i) {
+      const int f = _fragment_membership[i];
+      const int observed = actual.fragment_membership(i);
+      if (actual_for_label[f] < 0) {
+        actual_for_label[f] = observed;
+      } else if (actual_for_label[f] != observed) {
+        matches = false;
+      }
+    }
+    if (!matches) [[unlikely]] {
+      cerr << "Fragment_Information::BuildFromMembership: labels disagree with connectivity\n";
+      invalidate();
+      return false;
+    }
+  }
+  return true;
+}

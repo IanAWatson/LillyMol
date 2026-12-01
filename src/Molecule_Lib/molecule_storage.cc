@@ -31,7 +31,8 @@ SetAttachment(int atom, lillymol_storage::ChiralAttachment& proto) {
 }  // namespace
 
 bool
-Molecule::ToProto(lillymol_storage::Molecule& proto, bool include_coordinates) {
+Molecule::ToProto(lillymol_storage::Molecule& proto, bool include_coordinates,
+                  bool include_fragment_membership) {
   // Validate before clearing output so an unsupported molecule cannot leave a
   // plausible-looking partial record. Unknown H counts need not be computed.
   for (int i = 0; i < natoms(); ++i) {
@@ -71,6 +72,10 @@ Molecule::ToProto(lillymol_storage::Molecule& proto, bool include_coordinates) {
       std::cerr << "Molecule::ToProto: invalid chiral centre\n";
       return false;
     }
+  }
+
+  if (include_fragment_membership && natoms() > 0) {
+    (void)number_fragments();
   }
 
   proto.Clear();
@@ -116,13 +121,21 @@ Molecule::ToProto(lillymol_storage::Molecule& proto, bool include_coordinates) {
       xyz->Add(a.z());
     }
   }
+  if (include_fragment_membership) {
+    auto* membership = proto.mutable_fragments()->mutable_membership();
+    membership->Reserve(natoms());
+    const int* cached = _fragment_information.fragment_membership();
+    for (int i = 0; i < natoms(); ++i) {
+      membership->Add(cached[i]);
+    }
+  }
   return true;
 }
 
 std::optional<lillymol_storage::Molecule>
-Molecule::ToProto(bool include_coordinates) {
+Molecule::ToProto(bool include_coordinates, bool include_fragment_membership) {
   std::optional<lillymol_storage::Molecule> result(std::in_place);
-  if (!ToProto(*result, include_coordinates)) [[unlikely]] {
+  if (!ToProto(*result, include_coordinates, include_fragment_membership)) [[unlikely]] {
     return std::nullopt;
   }
   return result;
@@ -188,7 +201,8 @@ ReadChiralCentre(const lillymol_storage::ChiralCentre& proto, Molecule& m) {
 }  // namespace
 
 bool
-Molecule::BuildFromProto(const lillymol_storage::Molecule& proto) {
+Molecule::BuildFromProto(const lillymol_storage::Molecule& proto,
+                         bool validate_fragment_membership) {
   if (natoms() != 0) [[unlikely]] {
     std::cerr << "Molecule::BuildFromProto: destination must have no atoms\n";
     return false;
@@ -274,6 +288,18 @@ Molecule::BuildFromProto(const lillymol_storage::Molecule& proto) {
     }
     for (int i = 0; i < natoms(); ++i) {
       setxyz(i, xyz[3 * i], xyz[3 * i + 1], xyz[3 * i + 2]);
+    }
+  }
+  if (proto.has_fragments()) {
+    const auto& membership = proto.fragments().membership();
+    if (membership.size() != natoms()) [[unlikely]] {
+      std::cerr
+          << "Molecule::BuildFromProto: fragment membership count must equal natoms\n";
+      return false;
+    }
+    if (!_fragment_information.BuildFromMembership(
+            *this, membership.data(), validate_fragment_membership)) [[unlikely]] {
+      return false;
     }
   }
   set_name(proto.name());

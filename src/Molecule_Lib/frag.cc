@@ -2025,3 +2025,9 @@ Fragment_Information::BuildFromMembership(const Molecule& m, const uint32_t* mem
   }
   return true;
 }
+
+bool
+Molecule::SetFragmentMembership(const uint32_t* membership, bool check_connectivity) {
+  _fragment_information.invalidate();
+  return _fragment_information.BuildFromMembership(*this, membership, check_connectivity);
+}

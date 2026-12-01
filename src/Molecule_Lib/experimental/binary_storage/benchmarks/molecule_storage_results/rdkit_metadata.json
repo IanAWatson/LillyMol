@@ -1,0 +1,62 @@
+{
+  "rdkit_version": "2026.09.2",
+  "python": "3.15.0a7 (main, Mar 24 2026, 22:51:52) [Clang 22.1.1 ]",
+  "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "input": "/home/ian/rand100k.smi",
+  "input_sha256": "eb42718c27a1c65085987f0625420c007db0d7fcbbff1bea2f4219acff7e66a8",
+  "input_records": 100000,
+  "retained": 99999,
+  "failures": [
+    {
+      "line": 81214,
+      "smiles": "C1=CC=N2=NC(=CN12)C1=CC=C(C=C1)C(F)(F)F",
+      "name": "CHEMBL3924478",
+      "reason": "sanitized MolFromSmiles returned None"
+    }
+  ],
+  "repeats": 3,
+  "preparation_seconds": 57.240502912027296,
+  "sizes": {
+    "binary": {
+      "payload_bytes": 41793126,
+      "framed_bytes": 42593118,
+      "gzip_framed_bytes": 7484268
+    },
+    "binary_with_name": {
+      "payload_bytes": 45771309,
+      "framed_bytes": 46571301,
+      "gzip_framed_bytes": 8140459
+    }
+  },
+  "name_preserving_flags": 17,
+  "ring_counts_preserved": true,
+  "decoded_property_caches_ready": true,
+  "atom_count_checksum": 2870984,
+  "samples": {
+    "sanitized_smiles": [
+      15.850409153965302,
+      14.813846139993984,
+      14.933138280001003
+    ],
+    "sanitized_smiles_with_name": [
+      15.296081496984698,
+      15.274178388994187,
+      14.89187732100254
+    ],
+    "unsanitized_smiles": [
+      2.1491886509465985,
+      2.0929941850481555,
+      2.113665121025406
+    ],
+    "binary": [
+      5.871984382043593,
+      5.797580932965502,
+      5.754707301966846
+    ],
+    "binary_with_name": [
+      5.853830074949656,
+      5.669445965031628,
+      5.786617502977606
+    ]
+  }
+}

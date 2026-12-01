@@ -540,6 +540,18 @@ The most common methods for a Molecule currently implemented are
 
 
 
+## Binary Storage
+
+An experimental protobuf representation was implemented and benchmarked. It
+used substantially more storage without improving LillyMol read performance.
+In the same Python interpreter, SMILES plus ring/aromaticity perception was
+faster than protobuf reconstruction plus the same work. RDKit benefited from
+its own binary format, but that advantage did not transfer to LillyMol.
+
+Binary storage is therefore not part of the default Molecule API. The working
+implementation, optional Python module, tests and comparisons are retained in
+[the binary storage experiment](/src/Molecule_Lib/experimental/binary_storage/README.md).
+
 ## Coordinate geometry
 
 `mol.centroid()` returns a new `Coordinates` object containing the arithmetic

@@ -29,8 +29,6 @@ class iwstring_data_source;
 #include "iwmtypes.h"
 #include "mdl.h"
 
-#include "Molecule_Lib/molecule_storage.pb.h"
-
 #include "atom.h"
 #include "bond.h"
 #include "bond_list.h"
@@ -1356,21 +1354,6 @@ class __attribute__((visibility("default"))) Molecule : protected resizable_arra
   // Smiles as csv form.
   int write_molecule_csv(std::ostream&);
 
-  // Version 1 binary molecular state. Unsupported state returns failure with a
-  // diagnostic. Geometry is opt-in; all atoms have coordinates when requested.
-  // The output overload leaves `proto` unchanged on validation failure and
-  // reuses its allocations on success. Neither overload perceives rings.
-  bool ToProto(lillymol_storage::Molecule& proto, bool include_coordinates = false,
-               bool include_fragment_membership = false);
-  std::optional<lillymol_storage::Molecule> ToProto(
-      bool include_coordinates = false, bool include_fragment_membership = false);
-
-  // Reconstruct version 1 state without perceiving rings or aromaticity.
-  // Destination must have no atoms; otherwise returns false without changing it.
-  // Invalid input returns false with a diagnostic and may leave partial state.
-  bool BuildFromProto(const lillymol_storage::Molecule& proto,
-                      bool validate_fragment_membership = false);
-
   int write_molecule_textproto(std::ostream&);
 
   int write_molecule_smarts(std::ostream&);
@@ -1761,6 +1744,10 @@ class __attribute__((visibility("default"))) Molecule : protected resizable_arra
   // atom should be placed. This is very approximate.
   int LocationOfSubstituent(atom_number_t zatom, distance_t dist,
                 Coordinates& result) const;
+
+  // Restore dense zero-based component labels. Connectivity is trusted unless
+  // explicitly checked. Existing cached fragment information is replaced.
+  bool SetFragmentMembership(const uint32_t* membership, bool check_connectivity = false);
 
   int number_fragments();
   // Each fragment is assigned an arbitrary number - that starts at 0. Usually

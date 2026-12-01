@@ -2,13 +2,13 @@
   File conversion utility.
 */
 
-#include <cstdlib>
-#include <vector>
-#include <iostream>
-#include <memory>
-#include <limits>
 #include <assert.h>
 
+#include <cstdlib>
+#include <iostream>
+#include <limits>
+#include <memory>
+#include <vector>
 
 using std::cerr;
 
@@ -17,13 +17,13 @@ using std::cerr;
 #include "Foundational/iwmisc/misc.h"
 #include "Foundational/iwmisc/report_progress.h"
 
-#include "Molecule_Lib/molecule.h"
 #include "Molecule_Lib/istream_and_type.h"
+#include "Molecule_Lib/molecule.h"
 #include "Molecule_Lib/output.h"
 
 #include "fileconv_opts.h"
 
-static const char *prog_name;
+static const char* prog_name;
 
 namespace fileconv {
 
@@ -61,65 +61,64 @@ struct LocalOptions {
   Report_Progress report_progress;
 
   // functions
-  private:
-    std::vector<IWString> _input_files;
-    std::vector<IWString> _molecule_files;
-    std::vector<IWString> _output_files;
-    IWString _rejection_stem;
-    IWString _rejection_log_name;
-    IWString _prefiltered_smiles_file;
-    uint64_t _main_files_created = 0;
-    uint64_t _rejection_files_created = 0;
+ private:
+  std::vector<IWString> _input_files;
+  std::vector<IWString> _molecule_files;
+  std::vector<IWString> _output_files;
+  IWString _rejection_stem;
+  IWString _rejection_log_name;
+  IWString _prefiltered_smiles_file;
+  uint64_t _main_files_created = 0;
+  uint64_t _rejection_files_created = 0;
 
-    int GatherInputFiles(const Command_Line& cl);
-    int ReserveOutputFile(const IWString& fname, bool remember = true);
-    int ReserveMoleculeOutputs(const IWString& stem,
-                              const Molecule_Output_Object& output, int keep_suffix, bool remember = true);
-    int PrepareDynamicOutput(Molecule& m, Molecule_Output_Object& output, uint64_t& count);
-    int OpenAuxiliaryOutputs();
+  int GatherInputFiles(const Command_Line& cl);
+  int ReserveOutputFile(const IWString& fname, bool remember = true);
+  int ReserveMoleculeOutputs(const IWString& stem, const Molecule_Output_Object& output,
+                             int keep_suffix, bool remember = true);
+  int PrepareDynamicOutput(Molecule& m, Molecule_Output_Object& output, uint64_t& count);
+  int OpenAuxiliaryOutputs();
 
-    // If requested, write `smiles` to stream_for_smiles_before_filters
-    int MaybeWritePostTransformSmiles(const IWString& smiles);
+  // If requested, write `smiles` to stream_for_smiles_before_filters
+  int MaybeWritePostTransformSmiles(const IWString& smiles);
 
-    // If there is a rejection stream open, write `m`.
-    int MaybeWriteRejection(Molecule& m,
-                             const IWString& rejection_reason);
+  // If there is a rejection stream open, write `m`.
+  int MaybeWriteRejection(Molecule& m, const IWString& rejection_reason);
 
-    // Parse the -L option.
-    int SetupRejectionsFile(Command_Line& cl, char flag);
+  // Parse the -L option.
+  int SetupRejectionsFile(Command_Line& cl, char flag);
 
-    // Parse the -Y B4F= option.
-    int OpenPreFilteredSmilesFile(Command_Line& cl, char flag);
+  // Parse the -Y B4F= option.
+  int OpenPreFilteredSmilesFile(Command_Line& cl, char flag);
 
-    void SetDebugPrintEachMolecule(Command_Line& cl, char flag);
+  void SetDebugPrintEachMolecule(Command_Line& cl, char flag);
 
-    int ParseBadHandlingoptions(Command_Line& cl, char flag);
+  int ParseBadHandlingoptions(Command_Line& cl, char flag);
 
-    int SetupReporting(Command_Line& cl, char flag);
+  int SetupReporting(Command_Line& cl, char flag);
 
-  public:
-    // Initialise settings from command line options.
-    int Build(Command_Line& cl);
+ public:
+  // Initialise settings from command line options.
+  int Build(Command_Line& cl);
 
-    // Set verbosity, connection table errors... on a newly opened
-    // input file.
-    void SetupInputFile(data_source_and_type<Molecule>& input) const;
+  // Set verbosity, connection table errors... on a newly opened
+  // input file.
+  void SetupInputFile(data_source_and_type<Molecule>& input) const;
 
-    // Does it seem likely that we will be able to open an output stream
-    // for processing input from `fname`.
-    int OutputFileSeemsOk(const char * fname) const;
+  // Does it seem likely that we will be able to open an output stream
+  // for processing input from `fname`.
+  int OutputFileSeemsOk(const char* fname) const;
 
-    // If needed, open the output stream needed for processing `fname`.
-    int MaybeOpenNewOutputFIle(const char * fname, int first_call);
+  // If needed, open the output stream needed for processing `fname`.
+  int MaybeOpenNewOutputFIle(const char* fname, int first_call);
 
-    // A successful processing. If active, write it.
-    int MaybeWrite(Molecule& m);
+  // A successful processing. If active, write it.
+  int MaybeWrite(Molecule& m);
 
-    // The most commonly used method.
-    int Fileconv(Molecule& m, fileconv::FileconvConfig& config);
+  // The most commonly used method.
+  int Fileconv(Molecule& m, fileconv::FileconvConfig& config);
 
-    int ReportResults(const Command_Line& cl, std::ostream& output) const;
-    int FinishOutputs();
+  int ReportResults(std::ostream& output) const;
+  int FinishOutputs();
 };
 
 int
@@ -194,7 +193,8 @@ LocalOptions::ReserveOutputFile(const IWString& fname, bool remember) {
 
 int
 LocalOptions::ReserveMoleculeOutputs(const IWString& stem,
-                                   const Molecule_Output_Object& output, int keep_suffix, bool remember) {
+                                     const Molecule_Output_Object& output,
+                                     int keep_suffix, bool remember) {
   if (stem == "-") {
     return 1;
   }
@@ -214,12 +214,14 @@ LocalOptions::OpenAuxiliaryOutputs() {
     cerr << "Cannot open rejected molecule output '" << _rejection_stem << "'\n";
     return 0;
   }
-  if (!_rejection_log_name.empty() && !reject_log.open(_rejection_log_name.null_terminated_chars())) {
+  if (!_rejection_log_name.empty() &&
+      !reject_log.open(_rejection_log_name.null_terminated_chars())) {
     cerr << "Cannot open rejection log '" << _rejection_log_name << "'\n";
     return 0;
   }
   if (!_prefiltered_smiles_file.empty() &&
-      !stream_for_smiles_before_filters.open(_prefiltered_smiles_file.null_terminated_chars())) {
+      !stream_for_smiles_before_filters.open(
+          _prefiltered_smiles_file.null_terminated_chars())) {
     cerr << "Cannot open pre-filtered smiles '" << _prefiltered_smiles_file << "'\n";
     return 0;
   }
@@ -273,7 +275,8 @@ LocalOptions::FinishOutputs() {
   if (reject_log.is_open() && !reject_log.close()) {
     ok = 0;
   }
-  if (stream_for_smiles_before_filters.is_open() && !stream_for_smiles_before_filters.close()) {
+  if (stream_for_smiles_before_filters.is_open() &&
+      !stream_for_smiles_before_filters.close()) {
     ok = 0;
   }
   std::cout.flush();
@@ -294,12 +297,12 @@ LocalOptions::Build(Command_Line& cl) {
     return 0;
   }
 
-  if (! SetupRejectionsFile(cl, 'L')) {
+  if (!SetupRejectionsFile(cl, 'L')) {
     cerr << "Cannot initialise rejection files (-L)\n";
     return 0;
   }
 
-  if (! OpenPreFilteredSmilesFile(cl, 'Y')) {
+  if (!OpenPreFilteredSmilesFile(cl, 'Y')) {
     return 0;
   }
 
@@ -311,11 +314,12 @@ LocalOptions::Build(Command_Line& cl) {
 
   audit_input = cl.option_present('a');
 
-  if (! ParseBadHandlingoptions(cl, 'B')) {
+  if (!ParseBadHandlingoptions(cl, 'B')) {
     return 0;
   }
 
-  if (!connection_table_error_file.empty() && !ReserveOutputFile(connection_table_error_file)) {
+  if (!connection_table_error_file.empty() &&
+      !ReserveOutputFile(connection_table_error_file)) {
     return 0;
   }
 
@@ -336,24 +340,27 @@ LocalOptions::Build(Command_Line& cl) {
       cerr << "The -S output stem cannot be empty\n";
       return 0;
     }
-    if (verbose)
+    if (verbose) {
       cerr << "New files will be created with stem '" << output_file_stem << "'\n";
+    }
   }
 
-  if (! cl.option_present('o')) {
+  if (!cl.option_present('o')) {
     output.add_output_type(FILE_TYPE_SMI);
 
-    if (verbose)
+    if (verbose) {
       cerr << "Default output type smiles\n";
-  } else if (! output.determine_output_types(cl, 'o')) {
+    }
+  } else if (!output.determine_output_types(cl, 'o')) {
     cerr << "Cannot determine output types\n";
     return 0;
   }
 
   if (cl.option_present('G')) {
     output.set_molecules_per_file(1);
-    if (verbose)
+    if (verbose) {
       cerr << "Each molecule written to its own file (-G option)\n";
+    }
   }
 
   if (output.name_token_for_file_name() >= 0 || output.molecules_per_file() > 0) {
@@ -392,14 +399,17 @@ LocalOptions::ParseBadHandlingoptions(Command_Line& cl, char flag) {
       b.remove_leading_chars(4);
       connection_table_error_file = b;
 
-      if (verbose)
-        cerr << "Will log connection table errors to '" << connection_table_error_file << "'\n";
+      if (verbose) {
+        cerr << "Will log connection table errors to '" << connection_table_error_file
+             << "'\n";
+      }
     } else if ("help" == b) {
       DisplayDashBOptions(0);
     } else if (b.numeric_value(connection_table_errors_allowed) &&
                connection_table_errors_allowed >= 0) {
-      if (verbose)
+      if (verbose) {
         cerr << connection_table_errors_allowed << " connection table errors allowed\n";
+      }
     } else {
       cerr << "Invalid -B qualifier '" << b << "'\n";
       return 0;
@@ -411,7 +421,7 @@ LocalOptions::ParseBadHandlingoptions(Command_Line& cl, char flag) {
 
 void
 LocalOptions::SetDebugPrintEachMolecule(Command_Line& cl, char flag) {
-  if (! cl.option_present(flag)) {
+  if (!cl.option_present(flag)) {
     return;
   }
   const_IWSubstring y;
@@ -429,9 +439,9 @@ LocalOptions::SetupRejectionsFile(Command_Line& cl, char flag) {
     return 1;
   }
 
-  if (!cl.option_present('o'))
+  if (!cl.option_present('o')) {
     rejections_output.add_output_type(FILE_TYPE_SMI);
-  else if (!rejections_output.determine_output_types(cl)) {
+  } else if (!rejections_output.determine_output_types(cl)) {
     cerr << "Cannot discern output types for rejections file\n";
     return 0;
   }
@@ -472,12 +482,12 @@ LocalOptions::SetupRejectionsFile(Command_Line& cl, char flag) {
 // Parse '-Y B4F=<fname>' and open stream_for_smiles_before_filters.
 int
 LocalOptions::OpenPreFilteredSmilesFile(Command_Line& cl, char flag) {
-  if (! cl.option_present(flag)) {
+  if (!cl.option_present(flag)) {
     return 1;
   }
   IWString y;
   for (int i = 0; cl.value(flag, y, i); ++i) {
-    if (! y.starts_with("B4F=")) {
+    if (!y.starts_with("B4F=")) {
       continue;
     }
 
@@ -485,8 +495,9 @@ LocalOptions::OpenPreFilteredSmilesFile(Command_Line& cl, char flag) {
     IWString fname(y);
     if ('-' == y)
       ;
-    else if (!fname.ends_with(".smi"))
+    else if (!fname.ends_with(".smi")) {
       fname << ".smi";
+    }
 
     if (!ReserveOutputFile(fname)) {
       return 0;
@@ -503,12 +514,12 @@ int
 LocalOptions::SetupReporting(Command_Line& cl, char flag) {
   const_IWSubstring y;
   for (int i = 0; cl.value(flag, y, i); ++i) {
-    if (! y.starts_with("rpt=")) {
+    if (!y.starts_with("rpt=")) {
       continue;
     }
     y.remove_leading_chars(4);
     uint32_t rpt;
-    if (! y.numeric_value(rpt) || rpt == 0) {
+    if (!y.numeric_value(rpt) || rpt == 0) {
       cerr << "Invalid -Y rpt=... directive '" << y << "'\n";
       return 0;
     }
@@ -527,19 +538,20 @@ LocalOptions::SetupInputFile(data_source_and_type<Molecule>& input) const {
 
   if (connection_table_errors_allowed) {
     input.set_connection_table_errors_allowed(connection_table_errors_allowed);
-    if (connection_table_error_file.length())
+    if (connection_table_error_file.length()) {
       input.set_connection_table_error_file(connection_table_error_file);
+    }
   }
 }
 
 int
-LocalOptions::OutputFileSeemsOk(const char * fname) const {
+LocalOptions::OutputFileSeemsOk(const char* fname) const {
   if (audit_input) {
     return 1;
   }
 
   // output file names generated by the output object
-  if (output.name_token_for_file_name() >= 0)  {
+  if (output.name_token_for_file_name() >= 0) {
     return 1;
   }
 
@@ -549,26 +561,27 @@ LocalOptions::OutputFileSeemsOk(const char * fname) const {
   }
 
   if (output.would_use_name(fname)) {
-    cerr << "LocalOptions::OutputFileSeemsOk: input '" << fname << "' and output must be distinct\n";
+    cerr << "LocalOptions::OutputFileSeemsOk: input '" << fname
+         << "' and output must be distinct\n";
     return 0;
   }
 
   return 1;
 }
 
-
 int
-LocalOptions::MaybeOpenNewOutputFIle(const char * fname, int first_call) {
+LocalOptions::MaybeOpenNewOutputFIle(const char* fname, int first_call) {
   if (audit_input) {  // Nothing to do.
     return 1;
   }
 
   // One file for all input files, open once.
   if (output_file_stem.length()) {
-    if (first_call)
+    if (first_call) {
       return output.new_stem(output_file_stem);
-    else
+    } else {
       return output.ok();
+    }
   }
 
   // New output file for each molecule.
@@ -589,7 +602,7 @@ LocalOptions::MaybeWritePostTransformSmiles(const IWString& smiles) {
   if (smiles.empty()) {
     return 1;
   }
-  if (! stream_for_smiles_before_filters.is_open()) {
+  if (!stream_for_smiles_before_filters.is_open()) {
     return 1;
   }
 
@@ -599,10 +612,10 @@ LocalOptions::MaybeWritePostTransformSmiles(const IWString& smiles) {
 }
 
 int
-LocalOptions::MaybeWriteRejection(Molecule& m,
-                             const IWString& rejection_reason) {
+LocalOptions::MaybeWriteRejection(Molecule& m, const IWString& rejection_reason) {
   if (reject_log.is_open()) {
-    reject_log << molecules_read << " '" << m.name() << "' REASON " << rejection_reason << '\n';
+    reject_log << molecules_read << " '" << m.name() << "' REASON " << rejection_reason
+               << '\n';
     if (!reject_log.write_if_buffer_holds_more_than(4096)) {
       return 0;
     }
@@ -624,25 +637,26 @@ LocalOptions::MaybeWriteRejection(Molecule& m,
 }
 
 int
-LocalOptions::ReportResults(const Command_Line& cl, std::ostream& output) const {
-  if (cl.number_elements() > 1)
-    output << molecules_read << " molecules read, ";
-  if (!audit_input)
-    output << molecules_written << " molecules written";
-  if (molecules_changed)
+LocalOptions::ReportResults(std::ostream& output) const {
+  output << molecules_read << " molecules read";
+
+  if (!audit_input) {
+    output << ", " << molecules_written << " molecules written";
+  }
+  if (molecules_changed) {
     output << ' ' << molecules_changed << " molecules changed";
+  }
+
   output << '\n';
 
   return output.good();
 }
 
 int
-LocalOptions::Fileconv(Molecule& m,
-                       fileconv::FileconvConfig& config) {
-
+LocalOptions::Fileconv(Molecule& m, fileconv::FileconvConfig& config) {
   if (report_progress()) {
     cerr << "Read " << molecules_read << " molecules";
-    if (! audit_input) {
+    if (!audit_input) {
       cerr << ", wrote " << molecules_written;
       if (molecules_changed) {
         cerr << molecules_changed << " molecules changed";
@@ -655,7 +669,7 @@ LocalOptions::Fileconv(Molecule& m,
     m.compute_aromaticity_if_needed();
     m.debug_print(cerr);
   }
-    
+
   FileconvResult result = config.Process(m);
   if (result.error) {
     cerr << "Fatal error processing " << m.smiles() << ' ' << m.name() << '\n';
@@ -678,13 +692,14 @@ LocalOptions::Fileconv(Molecule& m,
     return 1;
   }
 
-  if (output.name_token_for_file_name() >= 0 || output.molecules_per_file() > 0) [[unlikely]] {
+  if (output.name_token_for_file_name() >= 0 || output.molecules_per_file() > 0)
+      [[unlikely]] {
     if (!PrepareDynamicOutput(m, output, _main_files_created)) {
       return 0;
     }
   }
 
-  if (! output.write(m)) {
+  if (!output.write(m)) {
     return 0;
   }
 
@@ -694,31 +709,29 @@ LocalOptions::Fileconv(Molecule& m,
 }
 
 int
-Fileconv(data_source_and_type<Molecule> & input,
-         fileconv::FileconvConfig& config,
+Fileconv(data_source_and_type<Molecule>& input, fileconv::FileconvConfig& config,
          LocalOptions& local_options) {
-  Molecule * m;
+  Molecule* m;
   while (nullptr != (m = input.next_molecule())) {
     std::unique_ptr<Molecule> free_m(m);
 
     local_options.molecules_read++;
 
-    if (! local_options.Fileconv(*m, config)) {
+    if (!local_options.Fileconv(*m, config)) {
       return 0;
     }
   }
 
-  if (input.stopped_because_of_error())
+  if (input.stopped_because_of_error()) {
     return 0;
+  }
 
   return 1;
 }
 
 int
-Fileconv(const char *fname,
-         FileType input_type,
-         fileconv::FileconvConfig& config,
-         LocalOptions & local_options) {
+Fileconv(const char* fname, FileType input_type, fileconv::FileconvConfig& config,
+         LocalOptions& local_options) {
   assert(nullptr != fname);
 
   if (FILE_TYPE_INVALID == input_type) {
@@ -730,24 +743,24 @@ Fileconv(const char *fname,
   }
 
   data_source_and_type<Molecule> input(input_type, fname);
-  if (! input.good()) {
+  if (!input.good()) {
     cerr << prog_name << ": cannot open '" << fname << "'\n";
     return 0;
   }
 
   local_options.SetupInputFile(input);
 
-  if (! local_options.OutputFileSeemsOk(fname)) {
+  if (!local_options.OutputFileSeemsOk(fname)) {
     return 0;
   }
-// Set up the output object for this file stem
-// If there is a new stem for output files, make sure we get it.
-// Make sure we deal properly with the case of multiple input files
-// and a single output file (via the -S option)
+  // Set up the output object for this file stem
+  // If there is a new stem for output files, make sure we get it.
+  // Make sure we deal properly with the case of multiple input files
+  // and a single output file (via the -S option)
 
   static bool first_call = true;
 
-  if (! local_options.MaybeOpenNewOutputFIle(fname, first_call)) {
+  if (!local_options.MaybeOpenNewOutputFIle(fname, first_call)) {
     cerr << "Cannot establish output for '" << fname << "'\n";
     first_call = false;
     return 0;
@@ -759,10 +772,8 @@ Fileconv(const char *fname,
 }
 
 int
-FileconvListOfFiles(iwstring_data_source & input,
-                    FileType input_type,
-                    fileconv::FileconvConfig& config,
-                    LocalOptions& local_options) {
+FileconvListOfFiles(iwstring_data_source& input, FileType input_type,
+                    fileconv::FileconvConfig& config, LocalOptions& local_options) {
   input.set_strip_trailing_blanks(1);
   input.set_skip_blank_lines(1);
   input.set_strip_leading_blanks(1);
@@ -770,13 +781,15 @@ FileconvListOfFiles(iwstring_data_source & input,
   IWString buffer;
 
   while (input.next_record(buffer)) {
-    if (buffer.starts_with('#'))
+    if (buffer.starts_with('#')) {
       continue;
+    }
 
-    if (local_options.verbose > 1)
+    if (local_options.verbose > 1) {
       cerr << "Processing '" << buffer << "'\n";
+    }
 
-    if (! Fileconv(buffer.null_terminated_chars(), input_type, config, local_options)) {
+    if (!Fileconv(buffer.null_terminated_chars(), input_type, config, local_options)) {
       cerr << "Fatal error processing file '" << buffer << "'\n";
       return 0;
     }
@@ -786,15 +799,13 @@ FileconvListOfFiles(iwstring_data_source & input,
 }
 
 static int
-FileconvListOfFiles(const char * fname,
-                    FileType input_type,
-                    fileconv::FileconvConfig& config,
-                    LocalOptions& local_options) {
-  const char * tmp = fname + 2;
+FileconvListOfFiles(const char* fname, FileType input_type,
+                    fileconv::FileconvConfig& config, LocalOptions& local_options) {
+  const char* tmp = fname + 2;
 
   iwstring_data_source input(tmp);
 
-  if (! input.good()) {
+  if (!input.good()) {
     cerr << "Cannot open list of files to process '" << fname << "'\n";
     return 0;
   }
@@ -804,7 +815,7 @@ FileconvListOfFiles(const char * fname,
 
 int
 AllFilesRecognisedByType(const Command_Line& cl) {
-  for (const char * fname: cl) {
+  for (const char* fname : cl) {
     const_IWSubstring tmp(fname);
     if (tmp.starts_with("F:")) {
       continue;
@@ -819,8 +830,10 @@ AllFilesRecognisedByType(const Command_Line& cl) {
 }
 
 static int
-Fileconv(int argc, char ** argv) {
-  Command_Line cl(argc, argv, "PN:T:eB:I:s:g:h:H:t:n:L:S:GA:K:w:W:m:X:c:C:Q:O:E:f:F:vVi:ao:r:R:p:J:Y:");
+Fileconv(int argc, char** argv) {
+  Command_Line cl(
+      argc, argv,
+      "PN:T:eB:I:s:g:h:H:t:n:L:S:GA:K:w:W:m:X:c:C:Q:O:E:f:F:vVi:ao:r:R:p:J:Y:");
 
   if (cl.unrecognised_options_encountered()) {
     cerr << "Unrecognised options encountered\n";
@@ -842,29 +855,31 @@ Fileconv(int argc, char ** argv) {
   DisplayDashHelpIfRequested(cl, 'B', DisplayDashBOptions);
 
   fileconv::FileconvConfig config;
-  if (! config.Build(cl)) {
+  if (!config.Build(cl)) {
     cerr << "Cannot initialise fileconv\n";
     return 1;
   }
 
   FileType input_type = FILE_TYPE_INVALID;
   LocalOptions local_options;
-  if (! local_options.Build(cl)) {
+  if (!local_options.Build(cl)) {
     cerr << "Cannot initialise local options\n";
     return 1;
   }
 
   if (cl.option_present('i')) {
-    if (! process_input_type(cl, input_type)) {
+    if (!process_input_type(cl, input_type)) {
       cerr << "Cannot determine input type\n";
       fileconv::Usage(6);
     }
   }
 
   if (FILE_TYPE_INVALID != input_type) {  // great, explicitly specified
-  } else if (1 == cl.number_elements() && 0 == strcmp("-", cl[0])) {  // reading from a pipe, assume smiles input
-    if (local_options.verbose)
+  } else if (1 == cl.number_elements() &&
+             0 == strcmp("-", cl[0])) {  // reading from a pipe, assume smiles input
+    if (local_options.verbose) {
       cerr << "Assuming smiles input from pipe read\n";
+    }
     input_type = FILE_TYPE_SMI;
   } else if (AllFilesRecognisedByType(cl)) {
   } else {
@@ -878,17 +893,19 @@ Fileconv(int argc, char ** argv) {
   }
 
   int rc = 0;
-  for (const char * fname: cl) {
+  for (const char* fname : cl) {
     const const_IWSubstring as_string(fname);
 
-    if (local_options.verbose)
+    if (local_options.verbose) {
       cerr << "Processing '" << fname << "'\n";
+    }
 
     int myrc;
-    if (as_string.length() > 2 && as_string.starts_with("F:"))
+    if (as_string.length() > 2 && as_string.starts_with("F:")) {
       myrc = FileconvListOfFiles(fname, input_type, config, local_options);
-    else
+    } else {
       myrc = Fileconv(fname, input_type, config, local_options);
+    }
 
     if (!myrc) {
       rc = 1;
@@ -901,7 +918,7 @@ Fileconv(int argc, char ** argv) {
   }
 
   if (local_options.verbose) {
-    local_options.ReportResults(cl, cerr);
+    local_options.ReportResults(cerr);
     config.ReportResults(cl, std::cerr);
   }
 
@@ -909,11 +926,12 @@ Fileconv(int argc, char ** argv) {
 }
 
 }  // namespace fileconv
-//#define DLL_FLAG=1
+
+// #define DLL_FLAG=1
 #ifndef DLL_FLAG
 
 int
-main(int argc, char **argv) {
+main(int argc, char** argv) {
   prog_name = argv[0];
 
   int rc = fileconv::Fileconv(argc, argv);
@@ -926,9 +944,8 @@ main(int argc, char **argv) {
 #ifdef HZ_CSHARP
 
 extern "C" int
-fileconv_csharp(int argc, char **argv) {
+fileconv_csharp(int argc, char** argv) {
   return fileconv::Fileconv(argc, argv);
 }
 
 #endif
-

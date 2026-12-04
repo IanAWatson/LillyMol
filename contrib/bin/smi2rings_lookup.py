@@ -35,7 +35,7 @@ Wrapper options accept hyphens or underscores, e.g. --min-examples and
 --min_examples.
 
 Environment:
-  RINGS_COLLECTIONS_DIR   collections directory, required unless --collections-dir
+  LILLYMOL_COLLECTIONS_DIR   collections directory, required unless --collections-dir
                           is given. Each collection is a subdirectory holding
                           <name>.rings.bdb, see docs/Molecule_Tools/smi2rings.md
   LILLYMOL_HOME           used to locate smi2rings_bdb (overridden by --smi2rings)
@@ -53,7 +53,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-COLLECTIONS_ENV = "RINGS_COLLECTIONS_DIR"
+COLLECTIONS_ENV = "LILLYMOL_COLLECTIONS_DIR"
 NO_COLLECTIONS_DIR = (
     f"no collections directory: give --collections-dir or set {COLLECTIONS_ENV}. "
     "Build collections with contrib/bin/Makefile.collection, see "

@@ -527,8 +527,12 @@ LocalOptions::SetupInputFile(data_source_and_type<Molecule>& input) const {
 
   if (connection_table_errors_allowed) {
     input.set_connection_table_errors_allowed(connection_table_errors_allowed);
-    if (connection_table_error_file.length())
-      input.set_connection_table_error_file(connection_table_error_file);
+  }
+
+  // The log applies to any skipped connection table error, whether those were
+  // allowed by -B <n> or by -i ICTE[=<n>] on the input. It is not tied to -B <n>.
+  if (connection_table_error_file.length()) {
+    input.set_connection_table_error_file(connection_table_error_file);
   }
 }
 

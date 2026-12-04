@@ -822,7 +822,9 @@ display_input_help(std::ostream& os) {
  -i tdt                  TDT input
  -i mdl                  MDL format (generally, use 'sdf' instead)
  -i textproto            certain text proto file formats, see 'prototag' below
- -i ICTE=<nn>            ignore as many as <nn> connection table errors
+ -i ICTE                 ignore all connection table errors. Each is reported to stderr
+ -i ICTE=<nn>            ignore as many as <nn> connection table errors, each reported to stderr
+                         (fileconv: -B log=<fname> writes the unchanged rejected records)
  -i info                 collect extra text records in input (SDF and TDT only)
  -i skip=nn              skip over the first MM molecules in the input
  -i do=nn                only process NN molecules

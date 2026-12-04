@@ -362,7 +362,11 @@ message SubstructureRingBase {
 
   // When the global id is set, but default it only sets a value
   // for atoms that are in the ring/ring system.
-  // Optionally we can extend the ring to things like =O and =N
+  // Optionally we can extend the ring to things like =O and =N.
+  // Extension happens only for ring_system_specifier and only when
+  // set_global_id is set. Whether or not the global id is set, the
+  // terminal =O, =N and =S attached to the ring are part of the ring,
+  // so they are not counted by ncon, min_ncon, max_ncon or attached_heteroatom_count.
   optional bool ring_extends_to_carbonyl = 25;
 
   // By default, the environment matched atoms do not set

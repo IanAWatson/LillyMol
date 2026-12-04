@@ -2026,6 +2026,7 @@ class Substructure_Ring_Base
 
   protected:
     int ExtendToCarbonyl(const Molecule& m, int* in_system) const;
+    bool IsCarbonylExtension(const Bond& b, const Atom& other) const;
 
   public:
     Substructure_Ring_Base();

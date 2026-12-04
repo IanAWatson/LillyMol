@@ -368,8 +368,18 @@ Substructure_Ring_Specification::matches(Molecule_to_Match & target,
   
         int acon = a.ncon();
 
-        if (acon > 2)        // if only 2 connections, all nbrs in ring
-          rcon += acon - 2;    // two of its neighbours must be in the ring
+        if (acon > 2) {      // if only 2 connections, all nbrs in ring
+          rcon += acon - 2;  // two of its neighbours must be in the ring
+          if (_ring_extends_to_carbonyl) {
+            // Terminal =O, =N, =S are part of a ring extending to carbonyl.
+            for (int l = 0; l < acon; l++) {
+              const Bond_and_Target_Atom& bata = a.other(l);
+              if (IsCarbonylExtension(*bata.bond(), *bata.other()->atom())) {
+                --rcon;
+              }
+            }
+          }
+        }
 
         if (_attached_heteroatom_count.is_set()) {    // only compute if needed
           for (int l = 0; l < acon; l++) {
@@ -378,6 +388,11 @@ Substructure_Ring_Specification::matches(Molecule_to_Match & target,
             const Target_Atom * n = bata.other();
 
             if (r->contains(n->atom_number())) {
+              continue;
+            }
+
+            // Terminal =O, =N, =S are part of a ring extending to carbonyl.
+            if (_ring_extends_to_carbonyl && IsCarbonylExtension(*bata.bond(), *n->atom())) {
               continue;
             }
 

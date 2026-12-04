@@ -663,6 +663,223 @@ INSTANTIATE_TEST_SUITE_P(TestRingSysCarbonyl, TestRingSysCarbonyl, testing::Valu
   Data{"C12(CC1)CC2", ring_spiro_count1, 1}
 ));
 
+// When a ring extends to carbonyl, the terminal =O, =N, =S attached to the ring are part
+// of the ring, so ncon does not count them. Only ncon is tested here, so the match
+// count is the number of ring atoms with the global id, plus the carbonyl atoms for
+// ring_system_specifier, which is the only one that extends to carbonyl. Zero means
+// no match.
+const std::string sys_ncon0 = R"pb(
+query {
+  smarts: "[/IWgid1]"
+  compress_embeddings: true
+  ring_system_specifier {
+    base {
+      ncon: 0
+      set_global_id: 1
+    }
+  }
+}
+)pb";
+
+const std::string sys_ncon0_carbonyl = R"pb(
+query {
+  smarts: "[/IWgid1]"
+  compress_embeddings: true
+  ring_system_specifier {
+    base {
+      ncon: 0
+      set_global_id: 1
+      ring_extends_to_carbonyl: true
+    }
+  }
+}
+)pb";
+
+const std::string sys_ncon1 = R"pb(
+query {
+  smarts: "[/IWgid1]"
+  compress_embeddings: true
+  ring_system_specifier {
+    base {
+      ncon: 1
+      set_global_id: 1
+    }
+  }
+}
+)pb";
+
+const std::string sys_ncon1_carbonyl = R"pb(
+query {
+  smarts: "[/IWgid1]"
+  compress_embeddings: true
+  ring_system_specifier {
+    base {
+      ncon: 1
+      set_global_id: 1
+      ring_extends_to_carbonyl: true
+    }
+  }
+}
+)pb";
+
+const std::string sys_ncon2 = R"pb(
+query {
+  smarts: "[/IWgid1]"
+  compress_embeddings: true
+  ring_system_specifier {
+    base {
+      ncon: 2
+      set_global_id: 1
+    }
+  }
+}
+)pb";
+
+const std::string ring_ncon1 = R"pb(
+query {
+  smarts: "[/IWgid1]"
+  compress_embeddings: true
+  ring_specifier {
+    base {
+      ncon: 1
+      set_global_id: 1
+    }
+  }
+}
+)pb";
+
+const std::string ring_ncon1_carbonyl = R"pb(
+query {
+  smarts: "[/IWgid1]"
+  compress_embeddings: true
+  ring_specifier {
+    base {
+      ncon: 1
+      set_global_id: 1
+      ring_extends_to_carbonyl: true
+    }
+  }
+}
+)pb";
+
+// attached_heteroatom_count: the =O of a ring ketone is a heteroatom attached to the
+// ring, unless the ring extends to carbonyl.
+const std::string sys_ahc1 = R"pb(
+query {
+  smarts: "[/IWgid1]"
+  compress_embeddings: true
+  ring_system_specifier {
+    base {
+      attached_heteroatom_count: 1
+      set_global_id: 1
+    }
+  }
+}
+)pb";
+
+const std::string sys_ahc0_carbonyl = R"pb(
+query {
+  smarts: "[/IWgid1]"
+  compress_embeddings: true
+  ring_system_specifier {
+    base {
+      attached_heteroatom_count: 0
+      set_global_id: 1
+      ring_extends_to_carbonyl: true
+    }
+  }
+}
+)pb";
+
+const std::string sys_ahc1_carbonyl = R"pb(
+query {
+  smarts: "[/IWgid1]"
+  compress_embeddings: true
+  ring_system_specifier {
+    base {
+      attached_heteroatom_count: 1
+      set_global_id: 1
+      ring_extends_to_carbonyl: true
+    }
+  }
+}
+)pb";
+
+const std::string ring_ahc1 = R"pb(
+query {
+  smarts: "[/IWgid1]"
+  compress_embeddings: true
+  ring_specifier {
+    base {
+      attached_heteroatom_count: 1
+      set_global_id: 1
+    }
+  }
+}
+)pb";
+
+const std::string ring_ahc0_carbonyl = R"pb(
+query {
+  smarts: "[/IWgid1]"
+  compress_embeddings: true
+  ring_specifier {
+    base {
+      attached_heteroatom_count: 0
+      set_global_id: 1
+      ring_extends_to_carbonyl: true
+    }
+  }
+}
+)pb";
+
+class TestRingCarbonylNcon: public testing::TestWithParam<Data> {
+  protected:
+    IWString _smiles;
+    Molecule _mol;
+    SubstructureSearch::SubstructureQuery _proto;
+    Substructure_Query _query;
+    Substructure_Results _sresults;
+};
+
+TEST_P(TestRingCarbonylNcon, TestNcon) {
+  const auto params = GetParam();
+  ASSERT_TRUE(_mol.build_from_smiles(params.smiles));
+  ASSERT_TRUE(google::protobuf::TextFormat::ParseFromString(params.proto, &_proto));
+  ASSERT_TRUE(_query.ConstructFromProto(_proto));
+  const uint32_t nmatches = _query.substructure_search(&_mol, _sresults);
+  if (params.nhits == 0) {
+    EXPECT_EQ(nmatches, 0u) << "smiles " << params.smiles;
+  } else {
+    ASSERT_GT(nmatches, 0u) << "smiles " << params.smiles;
+    EXPECT_EQ(_sresults.embedding(0)->size(), params.nhits) << "smiles " << params.smiles;
+  }
+}
+
+INSTANTIATE_TEST_SUITE_P(TestRingCarbonylNcon, TestRingCarbonylNcon, testing::Values(
+  // Cyclohexanone: one exocyclic connection, the =O.
+  Data{"O=C1CCCCC1", sys_ncon0, 0},            // =O counts, so ncon is 1
+  Data{"O=C1CCCCC1", sys_ncon0_carbonyl, 7},   // =O is part of the ring, ncon is 0
+  Data{"O=C1CCCCC1", sys_ncon1, 6},            // no extension without the directive
+  Data{"O=C1CCCCC1", sys_ncon1_carbonyl, 0},   // ncon is 0 with the directive
+  // An OH is not carbonyl, so it still counts as a connection.
+  Data{"OC1CCCCC1", sys_ncon1_carbonyl, 6},
+  // Ketone plus a methyl: the methyl is a real connection, the =O is not.
+  Data{"O=C1CCCC(C)C1", sys_ncon2, 6},
+  Data{"O=C1CCCC(C)C1", sys_ncon1_carbonyl, 7},
+  // ring_specifier does not extend to carbonyl atoms, but it does not count them either.
+  Data{"O=C1CCCCC1", ring_ncon1, 6},
+  Data{"O=C1CCCCC1", ring_ncon1_carbonyl, 0},
+
+  // attached_heteroatom_count. The =O is counted only without the directive.
+  Data{"O=C1CCCCC1", sys_ahc1, 6},
+  Data{"O=C1CCCCC1", sys_ahc0_carbonyl, 7},
+  Data{"O=C1CCCCC1", sys_ahc1_carbonyl, 0},
+  Data{"O=C1CCCCC1", ring_ahc1, 6},
+  Data{"O=C1CCCCC1", ring_ahc0_carbonyl, 6},
+  // An ether oxygen attached to the ring is a heteroatom even with the directive.
+  Data{"COC1CCCCC1", sys_ahc1_carbonyl, 6}
+));
+
 
 class TestRingSysOkZero: public testing::TestWithParam<Data> {
   protected:

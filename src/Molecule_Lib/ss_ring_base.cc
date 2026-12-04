@@ -599,6 +599,22 @@ Substructure_Ring_Base::_construct_environment(const const_IWSubstring& renv) {
   return 1;
 }
 
+// True if `b`, a bond from a ring atom to `other`, is a double (or other non-single)
+// bond to a terminal N, O or S. These are the atoms that a ring extending to carbonyl
+// takes in. They are part of the ring, so they are not exocyclic connections when
+// counting ncon.
+bool
+Substructure_Ring_Base::IsCarbonylExtension(const Bond& b, const Atom& other) const {
+  if (b.is_single_bond()) {
+    return false;
+  }
+  if (other.ncon() != 1) {
+    return false;
+  }
+  const atomic_number_t z = other.atomic_number();
+  return z == 7 || z == 8 || z == 16;
+}
+
 // Add =C and =N atoms that are attached to the ring system defined by
 // `in_system[_set_global_id]`.
 int
@@ -616,25 +632,12 @@ Substructure_Ring_Base::ExtendToCarbonyl(const Molecule& m, int* in_system) cons
     }
     const Atom& atom = m.atom(i);
     for (const Bond* b : atom) {
-      if (b->is_single_bond()) {
-        continue;
-      }
-
       const atom_number_t j = b->other(i);
       if (in_system[j]) {
         continue;
       }
 
-      const Atom& aj = m.atom(j);
-      if (aj.ncon() != 1) {
-        continue;
-      }
-
-      const atomic_number_t zj = aj.atomic_number();
-      if (zj == 6) {
-        continue;
-      } else if (zj == 8 || zj == 7 || zj == 16) {
-      } else {
+      if (!IsCarbonylExtension(*b, m.atom(j))) {
         continue;
       }
 

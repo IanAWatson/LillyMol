@@ -809,6 +809,15 @@ The `set_global_id` functionality makes such atoms available for matching
 during atom matching and therefore available in
 reactions and other matched atom specific needs.
 
+`ring_extends_to_carbonyl: true` changes two things. For `ring_system_specifier`
+with `set_global_id`, terminal `=O`, `=N` and `=S` attached to the ring system also
+receive the global id. Separately, for both `ring_specifier` and
+`ring_system_specifier`, those terminal atoms are part of the ring rather than
+outside connections, so they are **not** counted by `ncon`, `min_ncon`,
+`max_ncon` or `attached_heteroatom_count`. For example, a cyclohexanone ring has
+`ncon: 0` when `ring_extends_to_carbonyl` is set, but `ncon: 1` otherwise. An
+`-OH` or a `-CH3` is still counted.
+
 #### Marking environment and substituent atoms
 
 By default, `base { set_global_id: N }` marks the atoms in the matched ring or

@@ -192,9 +192,15 @@ Substructure_Ring_System_Specification::_check_ncon(const int* atoms_in_system,
       continue;
     }
 
-    for (int j = 0; j < acon; j++) {
-      atom_number_t k = a->other(i, j);
+    for (const Bond* b : *a) {
+      const atom_number_t k = b->other(i);
       if (atoms_in_system[k]) {  // atom K is in the ring system
+        continue;
+      }
+
+      // A ring extending to carbonyl includes =O, =N and =S, so they are not
+      // connections outside the ring system.
+      if (_ring_extends_to_carbonyl && IsCarbonylExtension(*b, *target[k].atom())) {
         continue;
       }
 

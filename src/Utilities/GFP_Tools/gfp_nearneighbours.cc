@@ -647,7 +647,7 @@ nearneighbours(iwstring_data_source& input, std::ostream& output) {
     }
   }
 
-  delete neighbours;
+  delete[] neighbours;
 
   return output.good();
 }

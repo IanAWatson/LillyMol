@@ -35,7 +35,9 @@ Symmetry_Class_and_Canonical_Rank::invalidate()
 static int
 common_allocate_array(int*& p, int s)
 {
-  if (nullptr == p)
+  // Release any existing array before replacing it. The condition was inverted,
+  // so an existing array was leaked.
+  if (nullptr != p)
     delete[] p;
 
   p = new int[s];
@@ -63,7 +65,8 @@ common_copy(int*& lhs, const int* rhs, int n)
 
   if (nullptr != lhs && nullptr == rhs)
   {
-    delete lhs;
+    // lhs was allocated with new[], see below.
+    delete[] lhs;
     lhs = nullptr;
     return 1;
   }

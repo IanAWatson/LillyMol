@@ -2447,7 +2447,7 @@ SmartsParseRange(const char* input, int max_chars, M& result) {
 
   // The three different patterns this can be.
   static re2::RE2 min_only("^{([0-9]+)-}");
-  static re2::RE2 max_only("^{-\([0-9]+)}");
+  static re2::RE2 max_only("^{-([0-9]+)}");
   static re2::RE2 range("^{([0-9]+)-([0-9]+)}");
 
   int zmin, zmax;
@@ -2476,6 +2476,12 @@ SmartsParseRange(const char* input, int max_chars, M& result) {
 // Returns the number of characters processed.
 int
 SmartsNumericQualifier(const char* input, int max_chars, Min_Max_Specifier<int>& result) {
+  // Nothing to parse. Return before dereferencing `input`, which may be one past the
+  // end of the token, as in [CD] where the D is the last character.
+  if (max_chars <= 0) {
+    return 0;
+  }
+
   if (*input == '<' || *input == '>') {
     int value;
     int ltgt;
@@ -2518,6 +2524,11 @@ SmartsNumericQualifier(const char* input, int max_chars, Min_Max_Specifier<int>&
 
 int
 SmartsNumericQualifier(const char* input, int max_chars, iwmatcher::Matcher<int>& result) {
+  // See the Min_Max_Specifier overload. Do not dereference an empty token.
+  if (max_chars <= 0) {
+    return 0;
+  }
+
   if (*input == '<' || *input == '>') {
     int value;
     int ltgt;

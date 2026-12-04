@@ -70,6 +70,10 @@ Parse_Smarts_Tmp::DeletePointers() {
   DeleteAll(_no_matched_atoms_between);
   DeleteAll(_link_atom);
   DeleteAll(_three_dots);
+  // Down the bond directives that were never transferred to their owners, because
+  // the parse failed before the transfer. On success the list has been emptied by
+  // the transfer, so this does nothing.
+  DeleteAll(_down_the_bond);
 }
 
 DownTheBondInfo::DownTheBondInfo(int a1) {

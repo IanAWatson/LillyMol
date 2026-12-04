@@ -559,7 +559,9 @@ Substructure_Ring_Base::_construct_environment(const const_IWSubstring& renv) {
 
     assert(0 == i || 0 != zop);
 
-    Min_Max_Specifier<int>* mms = new Min_Max_Specifier<int>;
+    // Owned by these until they are added to the containers below, so an early
+    // return does not leak them.
+    auto mms = std::make_unique<Min_Max_Specifier<int>>();
 
     if (!discern_leading_numerical_qualifier(*mms, token)) {
       cerr << "Cannot discern leading numerical qualifier\n";
@@ -568,7 +570,7 @@ Substructure_Ring_Base::_construct_environment(const const_IWSubstring& renv) {
 
     const_IWSubstring smarts(token);
 
-    Substructure_Atom* a = new Substructure_Atom;
+    auto a = std::make_unique<Substructure_Atom>();
 
     if (!a->parse_smarts_specifier(smarts)) {
       cerr << "Substructure_Ring_Base::_construct_environment: invalid smarts '" << token
@@ -578,8 +580,8 @@ Substructure_Ring_Base::_construct_environment(const const_IWSubstring& renv) {
 
     a->count_attributes_specified();  // needed to initialise some things
 
-    _environment_numerical_requirement.add(mms);
-    _environment_atom.add(a);
+    _environment_numerical_requirement.add(mms.release());
+    _environment_atom.add(a.release());
 
     if (1 == _environment_atom.number_elements()) {  // no operator for the first one
       ;

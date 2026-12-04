@@ -2401,7 +2401,9 @@ SmartsFetchNumeric(const char* string, int nchars, int& value, int& qualifier) {
   }
 
   value = 0;
-  while (isdigit(*string) && nchars > 0) {
+  // Check the count before dereferencing. `string` is not necessarily nul terminated,
+  // and when the number ends at the end of the token, *string is past the end of it.
+  while (nchars > 0 && isdigit(*string)) {
     int tmp = *string - '0';
 
     value = value * 10 + tmp;

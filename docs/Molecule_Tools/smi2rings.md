@@ -191,7 +191,8 @@ During lookup, it can be handy to know how the processing is progressing, use
 
 ## Building collections
 `contrib/bin/Makefile.collection` builds the files for a collection from a raw
-SMILES file. The rings database is one of the products. Each collection is a
+SMILES file. The rings database is one of the products. The whole pipeline is
+described in [collections](collections.md); this section covers the rings database. Each collection is a
 directory `<root>/<name>/` containing `<name>.rings.bdb`, and that layout is what
 `contrib/bin/smi2rings_lookup.py` expects.
 

@@ -21,9 +21,11 @@ bb: $(STEM)g.smi $(STEM)gO_70.smi $(STEM)gO.smi $(STEM)gO.sorted.smi $(STEM)_sel
 	$(STEM).gfp.gz $(STEM).exact.bdb $(STEM).lf.bdb $(STEM).nc.bdb $(STEM).graph.bdb \
 	$(STEM).spc.bdb $(STEM).rings.bdb $(STEM).vs 
 
-# Allow boronic acids into the organic subset.
+# Allow boronic acids into the organic subset. This is the only step that reads the
+# raw input, so connection table errors are reported here. The unchanged records that
+# were skipped are written to ${STEM}_fileconv_rejected.smi.
 $(STEM)g.smi: $(STEM)_raw.smi
-	fileconv $(COMMON_FILECONV_OPTS) -S $@ $<
+	fileconv $(COMMON_FILECONV_OPTS) -B log=$(STEM)_fileconv_rejected.smi -S $@ $<
 
 # Boron is organic, except that only boronic acids are
 # Make sure all molecules have a carbon atom.

@@ -688,6 +688,9 @@ it will seek back to the start of that bad connection table, and
 echo it, as text to the file designated. When dealing with
 large files this can be very helpful in tracking down problems.
 
+`-B log=` works with `-i ICTE` as well as with `-B <nn>`. Each skipped record is
+reported to stderr, and the unchanged records are written to the log file.
+
 ## Implicit Hydrogns to Explicit Hydrogens.
 The `-h` option controls this
 

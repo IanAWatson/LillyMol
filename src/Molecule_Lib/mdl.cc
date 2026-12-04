@@ -29,6 +29,13 @@ using std::cerr;
 
 void
 MDL_File_Supporting_Material::_default_values() {
+  // These are read by the bond record parser and by the reset path before any
+  // record has set them. Left uninitialised before, which valgrind reports.
+  _accumulate_mdl_chirality_features = 0;
+  _a_records_found = 0;
+  _g_records_found = 0;
+  _write_mdl_m_end_record = 0;
+
   _isis_standard_records = 0;
   _ignore_unrecognised_m_records = 0;
   _report_unrecognised_records = 1;

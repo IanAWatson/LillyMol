@@ -303,6 +303,10 @@ Chemical_Standardisation::_default_values() {
   _ok = 1;
   _active = 0;
 
+  // report() reads these before any molecule has been processed.
+  _molecules_processed = 0;
+  _molecules_changed = 0;
+
   _append_string_depending_on_what_changed = 0;
 
   _remove_hydrogens_attached_to_chiral_centres = 1;

@@ -8,6 +8,13 @@ Some tools are seldom used, and/or have been superseded by others. So you
 will see things that seem duplicative. Work is ongoing to clean deprecate
 obsolete tools and replace with their more modern counterparts.
 
+## Binary Storage
+
+An experimental binary molecule format incurred substantially greater storage
+requirements without improving LillyMol read performance. The working code and
+the comparison with RDKit are retained; see
+[Binary Storage](Molecule_Lib/binary_storage.md).
+
 ## abraham
 Implements an Abraham atomic contribution method.
 

@@ -61,14 +61,22 @@ DisplayChargeOptions(int rc) {
 
 void
 DisplayOrganicOptions(int rc) {
-  cerr << "The -O option is troublesome due to it's long history and evolution\n";
-  cerr << "Options can also be order dependent\n";
-  cerr << " -O def         reject if any of the non-OK non-organics are present\n";
-  cerr << " -O allow:El    temporarily allow El as an OK non-organic\n";
-  cerr << " -O none        reject if any non-organic atoms present\n";
-  cerr << " -O El          element El becomes fully organic for the course of the run\n";
-  cerr << " -O nometal     exclude any molecule containing metal atoms\n";
-  cerr << " -O okOBO       exclude Boron, except if it is as O-B-O form\n";
+  cerr << R"(The -O option controls which atoms are considered organic, and how molecules containing
+non organic elements are processed.
+Note that there is a strong interdependence between this option and the fragment selection option, -f.
+Note also that any -O options specified are processed in order so there may be order dependencies.
+
+ -O <ele>         element <ele> is fully organic. Also '-O allow:<ele>'. For example '-O Se'.
+ -O okOBO         exclude Boron, except if it is as O-B-O form.
+ -O none          discard molecules containing non-organic atoms. C.[Na] is discarded.
+ -O none -f lod   C.[Na] produces 'C'
+ -O def           discard molecules containing non-organic atoms other than the set of Ok non organic elements.
+                  C.[Na] is ok but C.[Hg] is not
+ -O def -f lod    C.[Na] and C.[Hg] are both written as 'C'.
+ -O nometal       allow non-metals and metalloids; reject all metals
+                  C.[Se] is written but C.[Na] is not. Dummy atoms are rejected.
+                  Metalloids B, Si, Ge, As, Sb and Te are allowed; Po is a metal.
+)";
 
   std::exit(rc);
 }
@@ -531,15 +539,15 @@ void
 DisplayDashIOptions(int rc) {
   // clang-format off
   cerr << R"(
-  -I 0             discard molecules containing any isotopic atoms.
-  -I change        change any isotopic atoms to normal form
-  -I change=<n>    change any isotope <n> atoms to normal form
-  -I change=<i,j>  change any isotope <i> atoms to isotope <j>
-  -I CHANGE        change to normal form. Free implicit H. Should be default
-  -I alliso=<i>    change any isotopic atoms to isotope <i>
-  -I smarts:<smt>,<i>    change any atoms matching <smarts> to isotope <i>, e.g. 'smarts:[2C],0' or 'smarts:[#16],4'
-  -I firstatom:smarts:<i> in a multi-atom smarts, set the isotope only on the first matched atom
-  -I remove        remove any isotopically labelled atoms
+  -I 0             discard molecules containing any isotopic atoms, '-I discard' also recognised.
+  -I change        change any isotopic atoms to normal form.
+  -I change=<n>    change any isotope <n> atoms to normal form.
+  -I change=<i,j>  change any isotope <i> atoms to isotope <j>.
+  -I CHANGE        change to normal form. Free implicit H. Should be default.
+  -I alliso=<i>    change any isotopic atoms to isotope <i>.
+  -I smarts:<smt>,<i>    change any atoms matching <smarts> to isotope <i>, e.g. 'smarts:[2C],0' or 'smarts:[#16],4'.
+  -I firstatom:smarts:<i> in a multi-atom smarts, set the isotope only on the first matched atom.
+  -I remove        remove any isotopically labelled atoms.
 )";
   // clang-format on
 
@@ -547,18 +555,20 @@ DisplayDashIOptions(int rc) {
 }
 
 void
-DisplayDashOOptions(char flag, std::ostream& os) {
+DisplayDashOOptions(int rc) {
   // clang-format off
-  os << "Specifies elements allowed as ''organic'\n";
-  os << "Operates in two different modes\n";
-  os << "In the historical mode, fragment stripping is done, then remaining atoms\n";
-  os << "checked for organic property\n";
-  os << "to enable this use '-" << flag << " none, or -" << flag << " ele' to make elements organic\n";
-  os << "The other mode is to first check the entire molecule for disallowed elements\n";
-  os << "After fragment stripping is done, then check the largest fragment for non-organic elements\n";
+  cerr << R"(Specifies elements allowed as 'organic'.
+Operates in two different modes.
+In the historical mode, fragment stripping is done, then remaining atoms
+checked for organic property.
+to enable this use '-O none', or '-O ele' to make elements organic.
+The other mode is to first check the entire molecule for disallowed elements.
+After fragment stripping is done, then check the largest fragment for non-organic elements.
+-O def          discard any molecule containing a non-organic molecule.
+)";
   // clang-format on
 
-  exit(1);
+  exit(rc);
 }
 
 
@@ -3857,7 +3867,7 @@ FileconvConfig::GetIsotopeDirectives(Command_Line& cl, char flag) {
 
   IWString tmp;
   for (int i = 0; cl.value(flag, tmp, i); ++i) {
-    if ('0' == tmp || tmp.starts_with("excl") || "none" == tmp) {
+    if ('0' == tmp || tmp.starts_with("excl") || "none" == tmp || tmp == "discard") {
       exclude_isotopes = 1;
       if (verbose)
         cerr << "Molecules containing isotopes will be excluded\n";
@@ -5570,8 +5580,7 @@ FileconvConfig::Build(Command_Line& cl) {
 
   if (cl.option_present('O')) {
     if (!ParseOrganicSpecification(cl, 'O')) {
-      DisplayDashOOptions('O', cerr);
-      return 0;
+      fileconv::DisplayOrganicOptions(1);
     }
   }
 

@@ -244,6 +244,11 @@ class Fragment_Information {
 
   int initialise(int);
 
+  // Dense zero-based labels. Requires an uninitialised Fragment_Information.
+  // Connectivity is trusted unless check_connectivity is requested.
+  bool BuildFromMembership(const Molecule& m, const uint32_t* membership,
+                           bool check_connectivity = false);
+
   void invalidate();
 
   int number_fragments() const {
@@ -1739,6 +1744,10 @@ class __attribute__((visibility("default"))) Molecule : protected resizable_arra
   // atom should be placed. This is very approximate.
   int LocationOfSubstituent(atom_number_t zatom, distance_t dist,
                 Coordinates& result) const;
+
+  // Restore dense zero-based component labels. Connectivity is trusted unless
+  // explicitly checked. Existing cached fragment information is replaced.
+  bool SetFragmentMembership(const uint32_t* membership, bool check_connectivity = false);
 
   int number_fragments();
   // Each fragment is assigned an arbitrary number - that starts at 0. Usually

@@ -1,0 +1,98 @@
+{
+  "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+  "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "rdkit_version": "2026.09.2",
+  "lillymol_module": "/tmp/lillymol_storage_py314_home/lib/lillymol.so",
+  "input": "/home/ian/rand100k.smi",
+  "input_sha256": "eb42718c27a1c65085987f0625420c007db0d7fcbbff1bea2f4219acff7e66a8",
+  "input_records": 100000,
+  "retained": 99999,
+  "failures": [
+    {
+      "line": 81214,
+      "name": "CHEMBL3924478",
+      "reason": "RDKit sanitization"
+    }
+  ],
+  "repeats": 3,
+  "samples": {
+    "lillymol/smiles/reconstruct": [
+      0.6034156099776737,
+      0.6216039729770273,
+      0.6106585289817303
+    ],
+    "lillymol/smiles/rings": [
+      1.563849397993181,
+      1.5633793370216154,
+      1.537325484037865
+    ],
+    "lillymol/smiles/aromaticity": [
+      1.910990844015032,
+      1.9385713189840317,
+      1.9438296479638666
+    ],
+    "lillymol/proto/reconstruct": [
+      1.0950651270104572,
+      1.0309705690015107,
+      0.96403392002685
+    ],
+    "lillymol/proto/rings": [
+      1.9993068650364876,
+      1.9560337630100548,
+      1.9404031739686616
+    ],
+    "lillymol/proto/aromaticity": [
+      2.3402062440291047,
+      2.4064439589856192,
+      2.4044611519784667
+    ],
+    "lillymol/proto_fragments/reconstruct": [
+      1.051043149025645,
+      1.0824196329922415,
+      1.0336704599903896
+    ],
+    "lillymol/proto_fragments/rings": [
+      1.9387634780141525,
+      1.9427426239708439,
+      2.0038800509646535
+    ],
+    "lillymol/proto_fragments/aromaticity": [
+      2.397332603984978,
+      2.4001267770072445,
+      2.3314723820076324
+    ],
+    "rdkit/smiles/processed": [
+      13.405898551049177,
+      13.548801480967086,
+      13.837960634031333
+    ],
+    "rdkit/binary/processed": [
+      5.234222711995244,
+      5.258637188991997,
+      5.290082773950417
+    ]
+  },
+  "sizes": {
+    "lillymol_proto": {
+      "payload_bytes": 39709220,
+      "framed_bytes": 40509212,
+      "gzip_framed_bytes": 5331315
+    },
+    "lillymol_proto_fragments": {
+      "payload_bytes": 42980200,
+      "framed_bytes": 43780192,
+      "gzip_framed_bytes": 5653908
+    },
+    "rdkit_binary": {
+      "payload_bytes": 45771309,
+      "framed_bytes": 46571301,
+      "gzip_framed_bytes": 8140455
+    }
+  },
+  "atom_count_checksum": 2870984,
+  "cpu": "Intel Core i7-8700K @ 3.70GHz",
+  "lillymol_build": "-c opt --config=native",
+  "date": "2026-11-30",
+  "rdkit_binary_matches_previous_name_preserving_run": true,
+  "rdkit_binary_sha256": "8ca52f79391f682fc8ff9ce9b4f315e0b760ce46cee383830eb7854576d15255"
+}

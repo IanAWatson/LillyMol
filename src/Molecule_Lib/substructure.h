@@ -81,6 +81,10 @@ class Query_Atoms_Matched : public resizable_array<Substructure_Atom *>
     int increment_preference_value (int p) {_preference_value += p; return _preference_value;}
 };
 
+// True if the down the bond directives of every atom in `matched_query_atoms` are
+// satisfied. Used once a complete environment has been matched.
+int EnvironmentDownTheBondsSatisfied(const Query_Atoms_Matched& matched_query_atoms);
+
 
 /*
   The chiral centre object is a little strange. During building, all
@@ -427,6 +431,14 @@ class DownTheBond {
     int Matches(Molecule_to_Match& target,
                 Query_Atoms_Matched & matched_atoms,
                 int * visited);
+
+    // Same test, with the two atoms given directly as target atom numbers.
+    // Used where there is no Query_Atoms_Matched, for example environments.
+    int MatchesAtoms(Molecule_to_Match& target, atom_number_t a1, atom_number_t a2,
+                     int* visited);
+
+    int a1() const { return _a1; }
+    int a2() const { return _a2; }
 };
 
 }  // namespace down_the_bond
@@ -995,6 +1007,11 @@ class Substructure_Atom : public Substructure_Atom_Specifier
 
     resizable_array_p<Substructure_Atom> _children;
 
+    // Down the bond directives whose second atom is this atom, and whose first atom
+    // is our anchor. Only used for atoms in an environment, see
+    // Substructure_Atom::DownTheBondsSatisfied().
+    resizable_array_p<down_the_bond::DownTheBond> _down_the_bond;
+
 //  For alternate matches, we use the or id
 
     int _or_id;
@@ -1409,6 +1426,13 @@ class Substructure_Atom : public Substructure_Atom_Specifier
     int number_children () const { return _children.number_elements ();}
     Substructure_Atom * child (int i) const { return _children[i];}
     void add_child (Substructure_Atom * s) { _children.add(s);}
+
+    // Attach a down the bond directive whose second atom is this atom.
+    void add_down_the_bond(down_the_bond::DownTheBond* dtb) { _down_the_bond.add(dtb);}
+    int number_down_the_bond() const { return _down_the_bond.number_elements();}
+    // True if every directive attached to this atom is satisfied, given that this atom
+    // and its anchor are currently matched.
+    int DownTheBondsSatisfied();
 
     int number_ring_closure_bonds() const { return _bonds.number_elements();}
     const Substructure_Bond * ring_closure_bond(int i) const { return _bonds[i];}

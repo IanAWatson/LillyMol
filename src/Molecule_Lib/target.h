@@ -207,6 +207,10 @@ class Target_Atom
 
     Molecule * m () const { return _m;}
 
+    // The object that owns this atom. Needed by code that has only a Target_Atom,
+    // for example down the bond directives within an environment.
+    Molecule_to_Match * target () const { return _target;}
+
     const Atom * atom () const { return _my_atom;}
 
 //  We can sometimes speed things up by ensuring that a given atom doesn't match anything

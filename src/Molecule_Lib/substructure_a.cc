@@ -1822,6 +1822,44 @@ Substructure_Atom::assign_unique_id_from_atom_number_if_set(
   Make sure we return the number of children added
 */
 
+// Each directive attached to this atom joins this atom to its anchor, and the anchor
+// is the atom at the near end of the directive. Both must be matched.
+int
+Substructure_Atom::DownTheBondsSatisfied() {
+  if (_down_the_bond.number_elements() == 0) {
+    return 1;
+  }
+
+  if (_current_hold_atom == nullptr || _anchor == nullptr) {
+    return 0;
+  }
+
+  Molecule_to_Match* target = _current_hold_atom->target();
+  std::unique_ptr<int[]> visited = std::make_unique<int[]>(target->natoms());
+  const atom_number_t a1 = _anchor->atom_number();
+  const atom_number_t a2 = _current_hold_atom->atom_number();
+
+  for (down_the_bond::DownTheBond* dtb : _down_the_bond) {
+    if (! dtb->MatchesAtoms(*target, a1, a2, visited.get())) {
+      return 0;
+    }
+  }
+
+  return 1;
+}
+
+// Called once every atom of an environment is matched.
+int
+EnvironmentDownTheBondsSatisfied(const Query_Atoms_Matched& matched_query_atoms) {
+  for (Substructure_Atom* a : matched_query_atoms) {
+    if (a->number_down_the_bond() && ! a->DownTheBondsSatisfied()) {
+      return 0;
+    }
+  }
+
+  return 1;
+}
+
 int
 Substructure_Atom::add_your_children(Query_Atoms_Matched& alist) {
   for (Substructure_Atom* c : _children) {

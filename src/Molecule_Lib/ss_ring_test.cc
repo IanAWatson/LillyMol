@@ -880,6 +880,49 @@ INSTANTIATE_TEST_SUITE_P(TestRingCarbonylNcon, TestRingCarbonylNcon, testing::Va
   Data{"COC1CCCCC1", sys_ahc1_carbonyl, 6}
 ));
 
+// Down the bond directives inside a ring environment. The directive is evaluated down
+// the bond from the environment atom to the atom it is attached to. Used with
+// heteroatom_count: 0, so only the phenyl ring is a candidate.
+std::string RingEnvironmentProto(const std::string& environment) {
+  return std::string(R"pb(
+query {
+  smarts: "[/IWgid1]"
+  compress_embeddings: true
+  ring_specifier {
+    base {
+      heteroatom_count: 0
+      environment: ")pb") +
+         environment + R"pb("
+      set_global_id: 1
+    }
+  }
+}
+)pb";
+}
+
+INSTANTIATE_TEST_SUITE_P(TestRingEnvironmentDtb, TestRingCarbonylNcon, testing::Values(
+  // Ethyl: no heteroatom down the bond.
+  Data{"CCc1ccccc1-c1ccncc1", RingEnvironmentProto("0c!@-{h>0}C"), 6},
+  Data{"CCc1ccccc1-c1ccncc1", RingEnvironmentProto("0c!@-{h0}C"), 0},
+  Data{"CCc1ccccc1-c1ccncc1", RingEnvironmentProto("0c!@-C"), 0},
+  Data{"CCc1ccccc1-c1ccncc1", RingEnvironmentProto("0c!@-{h>0}[CD>1]"), 6},
+  // Propyl: still no heteroatom.
+  Data{"CCCc1ccccc1-c1ccncc1", RingEnvironmentProto("0c!@-{h>0}C"), 6},
+  // Hydroxyethyl: heteroatom down the bond on a chain carbon.
+  Data{"OCCc1ccccc1-c1ccncc1", RingEnvironmentProto("0c!@-{h>0}[CD>1]"), 0},
+  // Ethoxy: the oxygen is the far atom, and it is a heteroatom.
+  Data{"CCOc1ccccc1-c1ccncc1", RingEnvironmentProto("0c!@-{h>0}O"), 0}
+));
+
+// A directive that cannot be attached must be an error, not silently ignored.
+TEST(TestRingEnvironmentDtbParse, IncompleteDirectiveFails) {
+  SubstructureSearch::SubstructureQuery proto;
+  ASSERT_TRUE(google::protobuf::TextFormat::ParseFromString(
+      RingEnvironmentProto("0c!@-{h>0}"), &proto));
+  Substructure_Query query;
+  EXPECT_FALSE(query.ConstructFromProto(proto));
+}
+
 
 class TestRingSysOkZero: public testing::TestWithParam<Data> {
   protected:

@@ -751,12 +751,22 @@ DownTheBond::Matches(Molecule_to_Match& target,
 
   const atom_number_t a1 = matched_atoms[_a1]->current_hold_atom()->atom_number();
   const atom_number_t a2 = matched_atoms[_a2]->current_hold_atom()->atom_number();
+
+  return MatchesAtoms(target, a1, a2, visited);
+}
+
+// Atoms a1 and a2 are target atom numbers, a2 is the atom at the far end of the bond.
+int
+DownTheBond::MatchesAtoms(Molecule_to_Match& target, atom_number_t a1, atom_number_t a2,
+                          int* visited) {
+  Molecule& m = *target.molecule();
+
 #ifdef DEBUG_DOWN_THE_BOND_MATCHES
   cerr << "atoms " << a1 << " and " << a2 << '\n';
 #endif
 
   if (! m.ok_atom_number(a1) || ! m.ok_atom_number(a2)) {
-    cerr << "DownTheBond::Matches:invalid atom number " << a1 << " or " << a2 << '\n';
+    cerr << "DownTheBond::MatchesAtoms:invalid atom number " << a1 << " or " << a2 << '\n';
     return 0;
   }
 

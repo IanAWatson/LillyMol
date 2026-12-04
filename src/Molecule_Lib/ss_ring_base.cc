@@ -122,6 +122,11 @@ Substructure_Ring_Base::_environment_matches4(
 
       // the == condition is the only one which should ever happen
       if (atom_to_process >= matched_query_atoms.number_elements()) {
+        // Every atom is matched. Down the bond directives can only be checked now.
+        if (!EnvironmentDownTheBondsSatisfied(matched_query_atoms)) {
+          atom_to_process--;  // keep looking for another match of the last atom
+          continue;
+        }
         if (_environment_sets_global_id) {
           SetEnvMatchGlobalId(target, matched_query_atoms, matched_by_global_specs);
         }

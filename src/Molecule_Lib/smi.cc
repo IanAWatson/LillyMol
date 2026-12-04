@@ -3002,7 +3002,60 @@ Substructure_Atom::parse_smarts_specifier(const const_IWSubstring& smarts) {
 
   int notused = 0;
 
-  return parse_smarts_specifier(smarts, pst, notused);
+  if (!parse_smarts_specifier(smarts, pst, notused)) {
+    return 0;
+  }
+
+  // Down the bond directives are parsed into pst. Attach each one to the atom at its
+  // far end, where the environment matcher will check it. A directive that cannot be
+  // attached is an error. It must not be dropped silently.
+  auto& dtbs = pst.down_the_bond();
+  if (dtbs.number_elements() == 0) {
+    return 1;
+  }
+
+  // The list in pst does not own its directives. Check every directive before any is
+  // transferred, so that a failure leaves each directive with exactly one owner: pst
+  // until the transfer below, and then the atom it was attached to.
+  const auto& completed = pst.completed();
+  const int ncompleted = completed.number_elements();
+  const char* error = nullptr;
+  for (const down_the_bond::DownTheBond* dtb : dtbs) {
+    if (!dtb->Complete()) {
+      error = "incomplete down the bond";
+      break;
+    }
+    const int a1 = dtb->a1();
+    const int a2 = dtb->a2();
+    if (a1 < 0 || a1 >= ncompleted || a2 < 0 || a2 >= ncompleted ||
+        completed[a1] == nullptr || completed[a2] == nullptr) {
+      error = "cannot locate the atoms of a down the bond";
+      break;
+    }
+    if (completed[a2]->parent() != completed[a1]) {
+      error = "down the bond must join an atom to the atom it is attached to";
+      break;
+    }
+  }
+
+  if (error != nullptr) {
+    cerr << "Substructure_Atom::parse_smarts_specifier:" << error << " in '" << smarts
+         << "'\n";
+    for (down_the_bond::DownTheBond* dtb : dtbs) {
+      delete dtb;
+    }
+    dtbs.resize_keep_storage(0);
+    return 0;
+  }
+
+  // Every directive is valid. Each one now has exactly one owner, the atom at its far
+  // end. Nothing else refers to it once the list is cleared.
+  for (down_the_bond::DownTheBond* dtb : dtbs) {
+    completed[dtb->a2()]->add_down_the_bond(dtb);
+  }
+  dtbs.resize_keep_storage(0);
+
+  return 1;
 }
 
 void

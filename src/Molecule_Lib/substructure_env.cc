@@ -234,6 +234,11 @@ Substructure_Atom::environment_search(Query_Atoms_Matched & matched_query_atoms,
         atom_to_process++;
 
         if (atom_to_process >= matched_query_atoms.number_elements()) {      // the == condition is the only one which should ever happen
+          // Every atom is matched. Down the bond directives can only be checked now.
+          if (!EnvironmentDownTheBondsSatisfied(matched_query_atoms)) {
+            atom_to_process--;  // keep looking for another match of the last atom
+            continue;
+          }
           rc++;
           break;        // break from while (atom_to_process >= 0) loop, we are only interested in one embedding per start atom
         }

@@ -21,6 +21,7 @@ Substructure_Atom::_default_values() {
   _unique_id = -1;
   _initial_atom_number = -1;
   _current_hold_atom = nullptr;
+  _preference_value_current_match = 0;
 
   _atom_map_number = -1;
 
@@ -959,7 +960,14 @@ Substructure_Atom::_matches(Target_Atom& target, const int* already_matched) {
     }
 
     if (0 == m) {
-      return !_match_as_match_or_rejection;
+      // Accepted because this is a rejection criterion that did not fire. The atom
+      // still takes part in the match, so give it the same preference value as the
+      // success path below. Otherwise add_embedding() reads an unset value.
+      if (!_match_as_match_or_rejection) {
+        _preference_value_current_match = _preference_value;
+        return 1;
+      }
+      return 0;
     }
   }
 

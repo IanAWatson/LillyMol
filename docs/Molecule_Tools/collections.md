@@ -177,7 +177,7 @@ directory, with the rings database inside it:
 ```
 <collections>/<stem>/<stem>.rings.bdb
 ```
-Set `RINGS_COLLECTIONS_DIR=<collections>` or pass `--collections-dir=<collections>`.
+Set `LILLYMOL_COLLECTIONS_DIR=<collections>` or pass `--collections-dir=<collections>`.
 Each collection then gets a flag, `-<stem>`.
 
 ## Keeping options in step

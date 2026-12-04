@@ -65,7 +65,7 @@ struct LookupOptions {
   int _report_all_ring_uniqueness_measurements_looked_up = 1;
   IWString _urs_string = " URS:";
   int _append_largest_ring_size_if_no_match = 0;
-  int _max_exemplar_count = 20;
+  int _max_exemplar_count_for_reporting = 0;
 };
 
 static LookupOptions lookup_options;
@@ -571,7 +571,7 @@ smi2rings(Molecule& m, PerMoleculeData& mdata, IWString_and_File_Descriptor& out
   }
 
   acc_exemplar.extra(lowest_ring_count);
-  if (lowest_ring_count <= lookup_options._max_exemplar_count) {
+  if (lowest_ring_count <= lookup_options._max_exemplar_count_for_reporting) {
     ++exemplar_count[lowest_ring_count];
   }
 
@@ -1324,8 +1324,8 @@ smi2rings(int argc, char** argv) {
       cerr << "Exemplar count values btw " << acc_exemplar.minval() << " and "
            << acc_exemplar.maxval() << " average "
            << static_cast<float>(acc_exemplar.average()) << "\n";
-      cerr << "Note examplar counts are truncated at "
-           << lookup_options._max_exemplar_count << '\n';
+      cerr << "Note examplar count reporting here is truncated at "
+           << lookup_options._max_exemplar_count_for_reporting << '\n';
       for (int i = 0; i < exemplar_count.number_elements(); ++i) {
         if (exemplar_count[i]) {
           cerr << exemplar_count[i] << " rings had exemplar count " << i << '\n';

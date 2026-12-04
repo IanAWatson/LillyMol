@@ -51,6 +51,13 @@ embedding_symmetry_perception_status() {
 
 Substructure_Results::Substructure_Results()
 {
+  // Not set anywhere else before first use. add_embedding() reads _hits_found
+  // before reset() has ever been called.
+  _hits_found = 0;
+  _atoms_in_target_molecule = 0;
+  _complete = 0;
+  _embeddings_violating_distance_constraints = 0;
+
   _save_matched_atoms = 1;
 
   _symmetry_class = nullptr;

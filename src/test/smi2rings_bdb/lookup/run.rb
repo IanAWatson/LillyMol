@@ -39,4 +39,21 @@ filtered = run(exe, [*lookup, '-d', 'one.bdb', '-d', 'two.bdb', '-f', '2', query
 abort 'URS filter changed' unless counts(filtered) == {'fallback' => 2}
 bare = run(exe, ['-d', 'LOOKUP', '-d', 'one.bdb', '-d', 'two.bdb', '-n', '-j', 'ring', query])
 abort 'Bare-ring counts changed' unless counts(bare) == {'query' => 2, 'fallback' => 2, 'absent' => 0}
+# -j env=TYPE supplies the atom typing for -j env. With another qualifier it must
+# not switch on environment lookups, so -j ring and -j iso are not answered by
+# the environment key. On its own, env=TYPE still means environment labelling.
+typed_labels = ['-j', 'iso', '-j', 'ring', '-j', 'env', '-j', 'env=UST:achry']
+run(exe, ['-d', 'STORE', '-d', 'typed_one.bdb', '-n', *typed_labels, one])
+run(exe, ['-d', 'STORE', '-d', 'typed_two.bdb', '-n', *typed_labels, two])
+typed_dbs = ['-d', 'typed_one.bdb', '-d', 'typed_two.bdb']
+typed_lookup = ['-d', 'LOOKUP', '-n']
+ring_only = run(exe, [*typed_lookup, '-j', 'ring', *typed_dbs, query])
+ring_typed = run(exe, [*typed_lookup, '-j', 'ring', '-j', 'env=UST:achry', *typed_dbs, query])
+abort "env typing changed -j ring lookups: #{ring_typed}" unless counts(ring_typed) == counts(ring_only)
+iso_only = run(exe, [*typed_lookup, '-j', 'iso', *typed_dbs, query])
+iso_typed = run(exe, [*typed_lookup, '-j', 'iso', '-j', 'env=UST:achry', *typed_dbs, query])
+abort "env typing changed -j iso lookups: #{iso_typed}" unless counts(iso_typed) == counts(iso_only)
+env_alone = run(exe, [*typed_lookup, '-j', 'env=UST:achry', *typed_dbs, query])
+env_explicit = run(exe, [*typed_lookup, '-j', 'env', '-j', 'env=UST:achry', *typed_dbs, query])
+abort "env=TYPE alone no longer means environment: #{env_alone}" unless counts(env_alone) == counts(env_explicit)
 puts 'ring database lookup checks passed'

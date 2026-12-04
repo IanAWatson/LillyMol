@@ -59,9 +59,14 @@ When building a rings database, extract all representations, which one
 to use can be decided at lookup time.
 ```
 smi2rings_bdb -d STORE -d /dev/shm/collection.rings.bdb -g all -v -n \
-    -Y hash -j ring -j iso -j env=UST:achry -j double -j spiro \
+    -Y hash -j ring -j iso -j env -j env=UST:achry -j double -j spiro \
     -z 8 -N add collection.smi
 ```
+Each `-j` form is stored under its own key, so a single database answers every
+lookup form. The `-j env` and `-j env=UST:achry` pair is needed to store the
+environment form; see below. The options used for the shared collections are the STORE rule in
+`contrib/bin/Makefile.collection`. `contrib/bin/smi2rings_lookup.py` uses matching
+lookup options.
 
 ### -d STORE -d /dev/shm/collection.rings.bdb
 Specify the database to be built. Note that large Berkeley databases can
@@ -95,6 +100,12 @@ The atom type to use, 'achry' in this case, can be any atom typing supported
 in LillyMol. There is no 'right' or 'best' atom type to use. This one includes
 the aromaticity, number of connections, number of hydrogens, ring and compressed
 atomic number.
+
+`-j env=UST:achry` only chooses the atom typing used for the environment labels.
+On its own it also turns on environment labels, so `-j env=UST:achry` alone is the
+same as `-j env -j env=UST:achry`. When another labelling qualifier such as
+`-j ring` or `-j iso` is given, add `-j env` as well if the environment form is
+wanted. Without it, the atom typing has no effect.
 
 -z 8: do not store any ring with more than 8 atoms. Note that this means that
 during lookup if a ring contains more than 8 atoms, it will not be found.
@@ -146,7 +157,7 @@ For each collection, build a rings database. Note that the data in the
 database is a textproto representation, the unique smiles of the ring being the key.
 Depending on the -j options used during the build, this may be an un-annotated
 ring (-j ring), a ring with isotope 1 at the attachment points (-j iso), or isotopes
-indicating the atom types of what is attached (-j env=...).
+indicating the atom types of what is attached (-j env with -j env=...).
 ```
 C1=C2C3CCCCC3CCC2CCC1 n: 25 ex: "CHEMBL116328" 
 C1[1CH2]CC[1CH2]1 n: 3 ex: "CHEMBL168248"
@@ -178,12 +189,75 @@ write a tool that parsed the proto.
 During lookup, it can be handy to know how the processing is progressing, use
 `-Y rpt=<nn>` to have smi2rings_bdb report every <nn> molecules processed.
 
+## Building collections
+`contrib/bin/Makefile.collection` builds the files for a collection from a raw
+SMILES file. The rings database is one of the products. Each collection is a
+directory `<root>/<name>/` containing `<name>.rings.bdb`, and that layout is what
+`contrib/bin/smi2rings_lookup.py` expects.
+
+1. Create the collection directory and put the raw SMILES in `<name>_raw.smi`.
+   Each line is a SMILES, whitespace, then an identifier:
+   ```
+   CC(=O)Nc1ccc(O)cc1 CHEMBL112
+   c1ccccc1 CHEMBL113
+   ```
+2. Put the LillyMol executables on `PATH`, since the Makefile calls `fileconv`,
+   `tsubstructure`, `msort` and `smi2rings_bdb`:
+   ```
+   export PATH=$LILLYMOL_HOME/bin/Linux:$PATH
+   ```
+3. From the collection directory, build the rings database. `STEM` is the collection
+   name and must be given:
+   ```
+   cd <root>/<name>
+   make -f $LILLYMOL_HOME/contrib/bin/Makefile.collection STEM=<name> <name>.rings.bdb
+   ```
+   Add `-n` to print the commands without running them. The Makefile standardises
+   the input (`fileconv -g all`), keeps molecules with carbon and no more than 70 atoms,
+   writes `<name>gO.smi`, then builds the rings database with `-j ring -j iso -j env`
+   and `-z 10 -R 8`. A 3,000 molecule test collection took about a second. Large
+   collections take correspondingly longer.
+
+   The temporary database is written to `/dev/shm`, so that must have room for the
+   finished file. Other targets in the Makefile (`make ... all`) build the other
+   collection databases, which the lookup wrapper does not use.
+
+4. Make the collections visible to the lookup wrapper, either by setting
+   `RINGS_COLLECTIONS_DIR=<root>` or by passing `--collections-dir=<root>`. Each
+   collection then has a flag, `-<name>`, for example `-takeda`.
+
+Build options in the Makefile and the lookup options in `smi2rings_lookup.py`
+must agree. If you change one, change the other.
+
 ## Lookup
 Once the known collections have been profiled, new molecules can be looked up
 ```
-smi2rings_bdb -d LOOKUP -d collection1.bdb -d collection2.bdb... -v unknown.smi
+smi2rings_bdb -d LOOKUP -n -a -g all -j iso -d collection1.bdb -d collection2.bdb... -v unknown.smi
 ```
-specifying via the -j option(s) which ring forms to lookup
+Use the same non-labelling options as the build (`-c`, `-N add`, `-z`, `-R`,
+`-j double`, `-j spiro`). Standardise unknown molecules with `-g all`, since
+collections built from standardised input will not match unstandardised query
+structures.
+
+### Choosing the lookup form
+Choose a form with `-j`, one per lookup:
+
+- `-j ring`: the unsubstituted ring. It matches regardless of the substitution pattern.
+- `-j iso`: the ring with attachment points marked. The substitution pattern must match.
+- `-j env`: the ring with the environment of each attachment marked, using the atom
+  typing given by `-j env=UST:achry`.
+
+If more than one labelling qualifier is given, lookup tries the most specific form
+first and returns the first hit, in the order: environment, existing isotopes,
+attachment points, then bare ring. Choosing one form keeps the result easy to
+interpret.
+
+`contrib/bin/smi2rings_lookup.py` applies these options for you. `--match` selects
+one of `ring`, `substitution` (`-j iso`, the default) or `environment`, `-a` is
+added so that only the rarest ring system is reported (`--all-rings` reports all),
+and the build and standardisation options are fixed to match the collections. It
+accepts collection flags such as `-chembl` and `-takeda`, one for each rings database
+under the collections directory.
 
 ### Output
 Apologies in advance, the default output is kind of horrible. We have just added

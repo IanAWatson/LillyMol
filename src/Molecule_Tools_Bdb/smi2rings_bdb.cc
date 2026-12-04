@@ -726,10 +726,12 @@ display_dash_j_options(std::ostream& os) {
  -j isocon      isotope number is number of outside-system attachments.
  -j env         isotope number reflects environment of attachment.
  -j isoatt      isotope number is the highest isotope of attached atoms.
-                use '-j env=UST:achry' to specify an atom type for the env.
+ -j env=UST:achry  atom type used for the environment isotopes of -j env. On its
+                own it also enables -j env; with other qualifiers give -j env too.
  -j ring        always process the bare ring - in addition to isotopic forms.
 When building a database (-d STORE) use all of '-j ring', '-j iso' and '-j env'.
-When doing lookups use one or more of them.
+When doing lookups use one or more of them. Lookups try the most specific form
+first and return the first hit: environment, isoatt, iso, then ring.
 )";
   // clang-format on
 
@@ -806,6 +808,10 @@ smi2rings(int argc, char** argv) {
     }
   }
 
+  // Set by -j env=TYPE. The atom typing is separate from the choice of
+  // labelling, see below.
+  int atom_typing_given = 0;
+
   if (cl.option_present('j')) {
     int i = 0;
     const_IWSubstring j;
@@ -871,9 +877,11 @@ smi2rings(int argc, char** argv) {
           cerr << "Cannot determing atom typing for environment '" << j << "'\n";
           return 3;
         }
-        ring_extractor.options().set_label_attachment_points_with_environment(1);
+        // Only supplies the atom typing for -j env. Enabling environment labelling
+        // is left to -j env, see below.
+        atom_typing_given = 1;
         if (verbose) {
-          cerr << "Isotopic labels will reflect environment with type '" << j << "'\n";
+          cerr << "Environment atom typing is '" << j << "'\n";
         }
       } else if (j == "ring") {
         ring_extractor.options().set_always_process_unsubstituted_ring(1);
@@ -886,6 +894,19 @@ smi2rings(int argc, char** argv) {
         cerr << "Unrecognised -j qualifier '" << j << "'\n";
         display_dash_j_options(cerr);
       }
+    }
+  }
+
+  // -j env=TYPE alone still means environment labelling, as it always has. When
+  // another labelling qualifier is given, the typing alone does not enable
+  // environment labelling, so -j ring and -j iso lookups are not answered by the
+  // environment key.
+  if (atom_typing_given && !ring_extractor.options()._label_attachment_points &&
+      !ring_extractor.options()._label_attachment_points_with_existing_isotope &&
+      !ring_extractor.options()._always_process_unsubstituted_ring) {
+    ring_extractor.options().set_label_attachment_points_with_environment(1);
+    if (verbose) {
+      cerr << "Isotopic labels will reflect environment\n";
     }
   }
 

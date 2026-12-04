@@ -99,6 +99,77 @@ class TestNanobindBdb(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 lillymol_bdb.RingDatabase(os.path.join(tmpdir, "missing.bdb"))
 
+    def test_collection_and_variable_expansion(self):
+        tool = _runfile_path("Molecule_Tools_Bdb/smi2rings_bdb")
+        self.assertIsNotNone(tool)
+        names = ("LILLYMOL_COLLECTIONS_DIR", "RINGDB_TEST_DIR")
+        saved = {name: os.environ.get(name) for name in names}
+
+        def restore():
+            for name, value in saved.items():
+                if value is None:
+                    os.environ.pop(name, None)
+                else:
+                    os.environ[name] = value
+
+        def build(database, smiles, *labels):
+            source = database + ".smi"
+            with open(source, "w", encoding="utf-8") as writer:
+                for i, smi in enumerate(smiles):
+                    writer.write(f"{smi} mol{i}\n")
+            subprocess.run([tool, "-d", database, "-d", "STORE", *labels, "-n", source],
+                           check=True, capture_output=True)
+            return database
+
+        try:
+            with tempfile.TemporaryDirectory() as tmpdir:
+                collections = os.path.join(tmpdir, "collections")
+                os.makedirs(os.path.join(collections, "testcoll"))
+                build(os.path.join(collections, "testcoll", "testcoll.rings.bdb"),
+                      ["c1ccccc1"] * 2, "-j", "ring")
+                # Built with every form, as Makefile.collection does, from toluene
+                # only. Ethylbenzene shares the attachment-labelled key but not the
+                # environment key.
+                environment = build(os.path.join(tmpdir, "environment.bdb"),
+                                    ["Cc1ccccc1"], "-j", "ring", "-j", "iso",
+                                    "-j", "env", "-j", "env=UST:achry")
+                benzene = lillymol.MolFromSmiles("c1ccccc1 benzene")
+                ethylbenzene = lillymol.MolFromSmiles("CCc1ccccc1 ethylbenzene")
+
+                os.environ["LILLYMOL_COLLECTIONS_DIR"] = collections
+                with lillymol_bdb.RingDatabase("COLLECTION:testcoll",
+                                               bare_ring_fallback=True) as db:
+                    self.assertEqual(db.rarest_ring_count(benzene), 2)
+                for bad in ["COLLECTION:", "COLLECTION:missing", "COLLECTION:../testcoll",
+                            "COLLECTION:test/coll", "COLLECTION:9coll"]:
+                    with self.subTest(spec=bad):
+                        with self.assertRaises(ValueError):
+                            lillymol_bdb.RingDatabase(bad, bare_ring_fallback=True)
+                del os.environ["LILLYMOL_COLLECTIONS_DIR"]
+                with self.assertRaises(ValueError):
+                    lillymol_bdb.RingDatabase("COLLECTION:testcoll", bare_ring_fallback=True)
+
+                # ${VAR} is expanded in a path. $VAR is not.
+                os.environ["RINGDB_TEST_DIR"] = collections
+                with lillymol_bdb.RingDatabase("${RINGDB_TEST_DIR}/testcoll/testcoll.rings.bdb",
+                                               bare_ring_fallback=True) as db:
+                    self.assertEqual(db.rarest_ring_count(benzene), 2)
+                with self.assertRaises(RuntimeError):
+                    lillymol_bdb.RingDatabase("$RINGDB_TEST_DIR/testcoll/testcoll.rings.bdb",
+                                              bare_ring_fallback=True)
+                with self.assertRaises(ValueError):
+                    lillymol_bdb.RingDatabase("${RINGDB_NOT_SET_FOR_TEST}/x.bdb",
+                                              bare_ring_fallback=True)
+
+                # atom_typing turns attachment labels off unless they are asked for.
+                with lillymol_bdb.RingDatabase(environment, atom_typing="UST:achry") as db:
+                    self.assertEqual(db.rarest_ring_count(ethylbenzene), 0)
+                with lillymol_bdb.RingDatabase(environment, atom_typing="UST:achry",
+                                               attachment_labels=True) as db:
+                    self.assertGreater(db.rarest_ring_count(ethylbenzene), 0)
+        finally:
+            restore()
+
     def test_import_and_construct(self):
         self.assertIsNotNone(lillymol_bdb.Selimsteg())
         precedent = lillymol_bdb.SyntheticPrecedentDatabases()

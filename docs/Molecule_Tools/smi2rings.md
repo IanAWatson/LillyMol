@@ -451,11 +451,27 @@ All other arguments are keyword-only and configure the object at construction:
 | `remove_isotopes` | `False` | Remove input isotope labels before extraction. |
 | `remove_chirality` | `False` | Remove chirality before extraction. |
 | `largest_fragment` | `False` | Process only the largest fragment. |
-| `attachment_labels` | `True` | Query attachment-labelled ring keys. |
+| `attachment_labels` | `True`, or `False` when `atom_typing` is given | Query attachment-labelled ring keys. |
 | `bare_ring_fallback` | `False` | Also query unsubstituted ring keys after more specific keys miss. |
 | `max_ring_size` | Maximum integer | Exclude systems containing a ring larger than this limit; minimum 3. |
 | `max_rings_per_system` | Maximum integer | Exclude systems with more component rings; minimum 1. |
-| `atom_typing` | `""` | LillyMol atom-typing specification enabling environmental attachment labels. |
+| `atom_typing` | `""` | LillyMol atom-typing specification enabling environmental attachment labels. Environment labels are queried first, and attachment labels only if `attachment_labels=True`. |
+
+A database path can be given in three forms:
+
+- A plain path, for example `rings.bdb`.
+- A path containing `${VAR}`, which is replaced by the value of the environment
+  variable `VAR`. `$VAR` without braces is not expanded. If the variable is not set,
+  the constructor raises `ValueError`.
+- `COLLECTION:<name>`, which refers to the rings database of a collection built with
+  `contrib/bin/Makefile.collection`, at `$LILLYMOL_COLLECTIONS_DIR/<name>/<name>.rings.bdb`.
+  `LILLYMOL_COLLECTIONS_DIR` must be set. The name must start with a letter and
+  contain only letters, digits and underscores. An unknown collection raises `ValueError`.
+
+```python
+with RingDatabase("COLLECTION:chembl", bare_ring_fallback=True) as ring_database:
+    ...
+```
 
 Choose settings compatible with the database build. In particular, enabling
 bare-ring fallback broadens the definition of precedent: a ring may have

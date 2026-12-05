@@ -225,6 +225,61 @@ py_test(
     data = [":gfp_compare_collections", "testdata/compare_collections.gfp"],
 )
 
+cc_library(
+    name = "internal_diversity",
+    hdrs = ["internal_diversity.h"],
+    copts = select({
+        ":darwin": ["-Xclang", "-fopenmp"],
+        "//conditions:default": ["-fopenmp"],
+    }),
+    linkopts = select({
+        ":darwin": ["-Xclang", "-fopenmp"],
+        "//conditions:default": ["-lgomp"],
+    }),
+    deps = ["//Foundational/accumulator"] + select({
+        ":darwin": ["@homebrew_openmp"],
+        "//conditions:default": [],
+    }),
+    tags = ["omp"],
+)
+
+cc_binary(
+    name = "gfp_internal_diversity",
+    srcs = ["gfp_internal_diversity.cc"],
+    copts = select({
+        ":darwin": ["-Xclang", "-fopenmp"],
+        "//conditions:default": ["-fopenmp"],
+    }),
+    deps = [
+        ":internal_diversity",
+        "@fmt//:fmt",
+        ":gfp",
+        "//Foundational/cmdline:iwcmdline",
+        "//Foundational/data_source:iwstring_data_source",
+        "//Foundational/iw_tdt",
+        "//Foundational/iwmisc",
+    ],
+    tags = ["omp"],
+)
+
+cc_test(
+    name = "internal_diversity_test",
+    srcs = ["internal_diversity_test.cc"],
+    copts = select({
+        ":darwin": ["-Xclang", "-fopenmp"],
+        "//conditions:default": ["-fopenmp"],
+    }),
+    deps = [":internal_diversity", "@googletest//:gtest_main"],
+    tags = ["omp"],
+)
+
+py_test(
+    name = "gfp_internal_diversity_test",
+    srcs = ["gfp_internal_diversity_test.py"],
+    args = ["$(location :gfp_internal_diversity)", "$(location testdata/compare_collections.gfp)"],
+    data = [":gfp_internal_diversity", "testdata/compare_collections.gfp"],
+)
+
 cc_binary(
     name = "gfp_compare_collections",
     srcs = [

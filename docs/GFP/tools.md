@@ -35,6 +35,11 @@ The TFDataRecord output from these tools can be loaded by the
 [Truncated Distance Matrix](truncated_distance_matrix.md) API for repeated
 sparse pair-distance lookup.
 
+For a compact measure of internal diversity,
+[gfp_internal_diversity](gfp_internal_diversity.md) estimates the mean pairwise
+distance and optionally its distribution, stopping when an uncertainty bound
+reaches the requested tolerance. Small collections are examined exhaustively.
+
 ## Inter-Library similarity
 There are several tools for doing this. Generally we will be comparing a
 small set of molecules against a possibly much larger set of molecules.

@@ -238,6 +238,14 @@ class IW_General_Fingerprint
 
     int nfingerprints () const;
 
+    // Whether any fingerprint or property component has been populated.
+    bool HasComponents() const {
+      return _fingerprint || _sparse_fingerprint || _fixed_size_counted_fingerprint ||
+             _multiconformer_01 || _multiconformer_fixed_size_counted ||
+             _multiconformer_sparse || _molecular_properties_integer.active() ||
+             _molecular_properties_continuous.active();
+    }
+
     int number_sparse_fingerprints () const;
 
 //  Both of these functions will die if called when properties haven't been initialised

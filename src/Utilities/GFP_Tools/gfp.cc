@@ -2106,7 +2106,6 @@ IW_General_Fingerprint::_construct_from_tdt(IW_TDT& tdt, int& fatal) {
       }
       //    std::cout << "Fingerprint has " << _fingerprint[i].nbits() << " bits, nset "
       //    << _fingerprint[i].nset() << '\n'; _fingerprint[i].PrintOn(cout, '1', '0');
-      std::cout << '\n';
       if (0 != _fingerprint[i].nbits() % 32) {
         int b = _fingerprint[i].nbits();
 

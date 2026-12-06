@@ -11,6 +11,8 @@
 
 #include "Foundational/accumulator/accumulator.h"
 
+#include "diversity_sampling.h"
+
 namespace internal_diversity {
 
 enum class Criterion { kMean, kDistribution };
@@ -120,37 +122,15 @@ PairAt(uint32_t n, uint64_t index, uint32_t& row, uint32_t& column) {
   column = row + 1 + (index - RowStart(n, row));
 }
 
-inline uint64_t
-WorkerSeed(uint64_t seed, int worker) {
-  // SplitMix64 separates adjacent worker seeds. Each worker owns its engine.
-  uint64_t x = seed + 0x9e3779b97f4a7c15ULL * (uint64_t{1} + worker);
-  x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL;
-  x = (x ^ (x >> 27)) * 0x94d049bb133111ebULL;
-  return x ^ (x >> 31);
-}
-
-inline uint64_t
-Uniform(std::mt19937_64& rng, uint64_t bound) {
-  // Explicit rejection sampling avoids implementation-dependent distributions
-  // and modulo bias. The very occasional rejected draw is harmless.
-  const uint64_t threshold = -bound % bound;
-  uint64_t value;
-  do {
-    value = rng();
-  } while (value < threshold);
-  return value % bound;
-}
-
 inline void
 Uncertainty(const Options& options, Result& result) {
   ++result._checks;
   const double n = result._stats._distances.n();
-  const double k = result._checks;
   // Spend alpha/[k(k+1)] at check k (the sum over all k is alpha).
   // Split that budget between mean and CDF. Thus both bounds remain valid
   // jointly at every scheduled check, including the data-dependent stop.
   const double log_alpha =
-      std::log1p(-options._confidence) - std::log(k) - std::log(k + 1);
+      LogCheckFailureProbability(options._confidence, result._checks);
   const double mean_log = std::log(8.0) - log_alpha;
   const double variance = std::max(0.0, result._stats._distances.variance());
   // Two-sided empirical Bernstein (Maurer/Pontil, Theorem 4), scaled to [0,T].
@@ -191,7 +171,7 @@ Compute(uint32_t n, const Options& options, Distance distance) {
     const int tid = omp_get_thread_num();
     const int team = omp_get_num_threads();
     Worker& worker = workers[tid];
-    worker._rng.seed(WorkerSeed(options._seed, tid));
+    worker._rng.seed(StreamSeed(options._seed, tid));
 #pragma omp single
     result._threads = team;
     while (true) {

@@ -226,6 +226,11 @@ py_test(
 )
 
 cc_library(
+    name = "diversity_sampling",
+    hdrs = ["diversity_sampling.h"],
+)
+
+cc_library(
     name = "internal_diversity",
     hdrs = ["internal_diversity.h"],
     copts = select({
@@ -236,7 +241,7 @@ cc_library(
         ":darwin": ["-Xclang", "-fopenmp"],
         "//conditions:default": ["-lgomp"],
     }),
-    deps = ["//Foundational/accumulator"] + select({
+    deps = [":diversity_sampling", "//Foundational/accumulator"] + select({
         ":darwin": ["@homebrew_openmp"],
         "//conditions:default": [],
     }),
@@ -294,6 +299,9 @@ cc_binary(
         "//conditions:default": ["-lgomp"]
     }),
     deps = [
+        ":diversity_sampling",
+        "//Foundational/accumulator",
+        "@fmt//:fmt",
         ":gfp",
         ":gfp_standard",
         "//Foundational/cmdline:iwcmdline",

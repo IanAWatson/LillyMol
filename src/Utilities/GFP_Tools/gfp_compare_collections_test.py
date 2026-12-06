@@ -1,6 +1,8 @@
 """Input, sampling, and output regressions for gfp_compare_collections."""
 
 import csv
+import io
+import math
 import pathlib
 import re
 import subprocess
@@ -60,14 +62,18 @@ class CompareCollections(unittest.TestCase):
         self.assertAlmostEqual(sum(dist.values()), 1.0)
         self.assertEqual(len([value for value in dist.values() if value]), 2)
         mean = float(re.search(r"Average (\S+)", result.stderr).group(1))
-        self.assertAlmostEqual(mean, sum(d * f for d, f in dist.items()), places=5)
+        upper_edge_mean = sum(d * f for d, f in dist.items())
+        self.assertGreaterEqual(upper_edge_mean, mean)
+        self.assertLessEqual(upper_edge_mean - mean, .001)
+        single = self.summary(self.run_tool(_A, _B, stem="single"))
+        self.assertAlmostEqual(mean, float(single["mean"]) / 2, places=7)
 
     def test_final_partial_batch_is_included(self):
-        result = self.run_tool(_A, _A * 10 + _B, "-f", "10", "-n", "100", "-b", "7")
+        result = self.run_tool(_A, _A * 10 + _B, "-f", "10", "-n", "100", "-Y", "batch=7")
         self.assert_success(result)
         self.assertEqual(self.distribution()[0], 1)
         self.assertAlmostEqual(self.distribution("out1.csv")[0], 10 / 11, places=5)
-        self.assertIn("without convergence after 11", result.stderr)
+        self.assertEqual(self.summary(result)["stop"], "exact")
 
     def test_exact_sample_boundary_is_not_written_twice(self):
         result = self.run_tool(_A, _A * 10, "-f", "10")
@@ -78,23 +84,26 @@ class CompareCollections(unittest.TestCase):
     def test_sampling_counts_do_not_depend_on_batch_size(self):
         for batch in (1, 7, 100):
             with self.subTest(batch=batch):
-                result = self.run_tool(_A, _A * 30, "-f", "10", "-n", "3",
-                                       "-b", str(batch), stem=f"batch{batch}_")
+                result = self.run_tool(_A, _A * 30, "-f", "10", "-n", "3", "-M", "mean", "-a", ".5",
+                                       "-Y", "batch=" + str(batch), stem=f"batch{batch}_")
                 self.assert_success(result)
                 self.assertEqual(re.findall(r"Sample after (\d+)", result.stderr), ["10", "13"])
-                self.assertIn("Converged after 13", result.stderr)
+                self.assertEqual(self.summary(result)["queries"], "13")
+                self.assertEqual(self.summary(result)["stop"], "converged")
 
-    def test_relative_tolerance_rejects_newly_populated_bin(self):
-        result = self.run_tool(_A, _A * 10 + _B * 10, "-f", "10", "-n", "10", "-r", "0.01")
-        self.assert_success(result)
-        self.assertIn("without convergence after 20", result.stderr)
-        self.assertEqual(self.distribution("out1.csv")[0], 0.5)
+    def test_unchanged_profiles_do_not_imply_certainty(self):
+        result = self.run_tool(_A, _A * 30, "-f", "10", "-n", "10", "-N", "20")
+        row = self.summary(result)
+        self.assertEqual(row["queries"], "20")
+        self.assertEqual(row["stop"], "maximum")
+        self.assertGreater(float(row["cdf_error"]), .5)
 
     def test_absolute_tolerance_converges(self):
         result = self.run_tool(_A, _A * 10 + _B * 10 + _A * 10,
                                "-f", "10", "-n", "10", "-a", "0.6")
         self.assert_success(result)
-        self.assertIn("Converged after 20", result.stderr)
+        self.assertEqual(self.summary(result)["queries"], "20")
+        self.assertEqual(self.summary(result)["stop"], "converged")
         self.assertEqual(self.distribution("out1.csv")[0], 0.5)
 
     def test_reference_limit_equal_to_or_larger_than_file(self):
@@ -127,31 +136,35 @@ class CompareCollections(unittest.TestCase):
                 self.assert_failure(self.run_tool(reference, queries, *options))
         self.assertFalse((self._directory / "out0.csv").exists())
 
-    def test_no_retained_distances_is_an_error(self):
+    def test_distances_above_cap_are_retained(self):
         result = self.run_tool(_A, _B * 10, "-f", "10", "-T", "0.0001")
-        self.assert_failure(result)
-        self.assertIn("No distances retained", result.stderr)
-        self.assertFalse((self._directory / "out0.csv").exists())
+        row = self.summary(result)
+        self.assertAlmostEqual(float(row["mean"]), .0001)
+        self.assertEqual(float(row["capped_fraction"]), 1)
+        self.assertEqual(self.distribution()[.0001], 1)
+        self.assertEqual(sum(self.distribution().values()), 1)
 
-    def test_later_batches_can_supply_first_retained_distances(self):
+    def test_cap_retains_zero_distance_matches(self):
         result = self.run_tool(_A, _B * 10 + _A * 10, "-f", "10", "-n", "10", "-T", "0.0001")
-        self.assert_success(result)
-        self.assertEqual(self.distribution(), {0: 1})
-        self.assertIn("without convergence after 20", result.stderr)
+        row = self.summary(result)
+        self.assertAlmostEqual(float(row["mean"]), .00005)
+        self.assertEqual(float(row["capped_fraction"]), .5)
+        self.assertEqual(self.distribution("out1.csv")[0], .5)
+        self.assertEqual(self.distribution("out1.csv")[.0001], .5)
 
     def test_open_failure_returns_nonzero(self):
         for queries in (_A, _A * 20):
             with self.subTest(count=queries.count("|")):
                 result = self.run_tool(_A, queries, "-f", "10", "-n", "10", stem="missing/out")
                 self.assert_failure(result)
-                self.assertIn("cannot open", result.stderr)
+                self.assertIn("Cannot open", result.stderr)
 
     @unittest.skipUnless(pathlib.Path("/dev/full").exists(), "requires /dev/full")
     def test_buffered_write_failure_returns_nonzero(self):
         (self._directory / "out0.csv").symlink_to("/dev/full")
         result = self.run_tool()
         self.assert_failure(result)
-        self.assertIn("error writing", result.stderr)
+        self.assertIn("Error writing", result.stderr)
 
     def test_missing_components_are_errors_without_abort(self):
         for tag in ("FPIW", "FPMK", "FPMK2", "MPR"):
@@ -187,8 +200,10 @@ class CompareCollections(unittest.TestCase):
                 self.assertIn("Malformed", result.stderr)
 
     def test_invalid_numeric_options(self):
-        for option, value in (("-a", "nan"), ("-r", "inf"), ("-T", "nan"),
-                              ("-T", "0"), ("-b", "0"), ("-n", "0"), ("-f", "9")):
+        for option, value in (("-a", "nan"), ("-c", "inf"), ("-c", "1"), ("-T", "nan"),
+                              ("-T", "0"), ("-Y", "batch=0"), ("-n", "0"), ("-f", "9"),
+                              ("-k", "0"), ("-k", "-1"), ("-N", "9"), ("-M", "unknown"),
+                              ("-Y", "bins=0"), ("-Y", "seed=-1"), ("-Y", "unknown=1")):
             with self.subTest(option=option, value=value):
                 self.assert_failure(self.run_tool(_A, _A, option, value))
 
@@ -198,6 +213,108 @@ class CompareCollections(unittest.TestCase):
                                    stem=f"threads{threads}_", threads=threads)
             self.assert_success(result)
         self.assertEqual(self.distribution("threads1_0.csv"), self.distribution("threads4_0.csv"))
+
+    def summary(self, result):
+        self.assert_success(result)
+        return next(csv.DictReader(io.StringIO(result.stdout)))
+
+    def test_sampled_references_are_reproducible_across_threads_and_batches(self):
+        reference = _A * 150 + _B * 150
+        queries = _A * 11 + _B * 6
+        expected = None
+        expected_distribution = None
+        for threads, batch in ((1, 1), (4, 7), (4, 100)):
+            stem = f"sampled{threads}_{batch}_"
+            result = self.run_tool(reference, queries, "-k", "7", "-Y", "seed=123",
+                                   "-Y", f"batch={batch}", stem=stem, threads=threads)
+            row = self.summary(result)
+            self.assertEqual(row["comparisons"], "119")
+            self.assertEqual(row["reference_method"], "sampled")
+            self.assertEqual(row["stop"], "eof")
+            self.assertGreater(float(row["mean_error"]), 0)
+            row.pop("threads")
+            distribution = self.distribution(stem + "0.csv")
+            if expected is None:
+                expected, expected_distribution = row, distribution
+            else:
+                self.assertEqual(row, expected)
+                self.assertEqual(distribution, expected_distribution)
+
+    def test_query_count_controls_uncertainty_not_comparison_count(self):
+        errors = []
+        for sample in (1, 7):
+            row = self.summary(self.run_tool(_A * 150 + _B * 150, _A * 30,
+                                             "-k", str(sample), "-f", "10", "-N", "10"))
+            self.assertEqual(row["queries"], "10")
+            self.assertEqual(int(row["comparisons"]), 10 * sample)
+            errors.append((row["mean_error"], row["cdf_error"]))
+        self.assertEqual(errors[0], errors[1])
+        self.assertAlmostEqual(float(errors[0][0]), math.sqrt(math.log(160) / 20), places=7)
+
+    def test_exhaustive_reference_setting_and_small_set_fallback(self):
+        for setting in ("all", "2", "256"):
+            row = self.summary(self.run_tool(_A + _B, _A + _B, "-k", setting))
+            self.assertEqual(row["comparisons"], "4")
+            self.assertEqual(row["references_per_query"], "2")
+            self.assertEqual(row["reference_method"], "all")
+            self.assertEqual(row["stop"], "exact")
+            self.assertEqual(float(row["mean_error"]), 0)
+            self.assertEqual(float(row["cdf_error"]), 0)
+            self.assertAlmostEqual(self.distribution()[0], .5)
+
+    def test_default_reference_sample_size(self):
+        row = self.summary(self.run_tool(_A * 300, _A * 3))
+        self.assertEqual(row["references_per_query"], "256")
+        self.assertEqual(row["comparisons"], "768")
+        self.assertEqual(row["stop"], "eof")
+
+    def test_maximum_stops_without_reading_tail(self):
+        row = self.summary(self.run_tool(_A, _A * 10 + "malformed tail", "-f", "10", "-N", "10"))
+        self.assertEqual(row["queries"], "10")
+        self.assertEqual(row["stop"], "maximum")
+        self.assertGreater(float(row["mean_error"]), 0)
+
+    def test_histogram_counts_and_cdf_are_consistent(self):
+        result = self.run_tool(_A * 150 + _B * 150, _A * 3 + _B * 8, "-k", "7",
+                               "-Y", "bins=20", "-T", ".4")
+        row = self.summary(result)
+        with (self._directory / "out0.csv").open() as inp:
+            bins = list(csv.DictReader(inp))
+        self.assertEqual(len(bins), 21)
+        self.assertEqual(sum(int(b["Count"]) for b in bins), int(row["comparisons"]))
+        cumulative = 0
+        for bin in bins:
+            cumulative += int(bin["Count"])
+            self.assertAlmostEqual(float(bin["CumulativeFraction"]),
+                                   cumulative / int(row["comparisons"]), places=7)
+        self.assertEqual(float(bins[-1]["CumulativeFraction"]), 1)
+
+    def test_reference_sample_is_fresh_for_each_query(self):
+        row = self.summary(self.run_tool(_A * 150 + _B * 150, _A * 1000, "-k", "1"))
+        zero_fraction = self.distribution()[0]
+        self.assertGreater(zero_fraction, .4)
+        self.assertLess(zero_fraction, .6)
+        self.assertEqual(row["comparisons"], "1000")
+
+    def test_sampling_agrees_with_exact_cross_collection_distribution(self):
+        reference = _A * 200 + _B * 100
+        queries = _A * 40 + _B * 60
+        exact = self.summary(self.run_tool(reference, queries, "-k", "all", stem="exact"))
+        exact_mean = float(exact["mean"])
+        exact_zero = self.distribution("exact0.csv")[0]
+        for seed in range(10):
+            row = self.summary(self.run_tool(reference, queries, "-k", "7",
+                                             "-Y", f"seed={seed}", stem=f"seed{seed}_"))
+            self.assertLessEqual(abs(float(row["mean"]) - exact_mean), float(row["mean_error"]))
+            self.assertLessEqual(abs(self.distribution(f"seed{seed}_0.csv")[0] - exact_zero),
+                                 float(row["cdf_error"]))
+
+    def test_miscellaneous_help_requires_no_inputs(self):
+        result = subprocess.run([_EXECUTABLE, "-Y", "help", "-a", "invalid"],
+                                capture_output=True, text=True, timeout=20)
+        self.assert_success(result)
+        self.assertIn("seed=", result.stderr)
+        self.assertIn("batch=", result.stderr)
 
     def test_output_cannot_overwrite_query(self):
         query = self._directory / "out0.csv"

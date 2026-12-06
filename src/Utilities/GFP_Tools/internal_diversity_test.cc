@@ -8,6 +8,17 @@
 namespace internal_diversity {
 namespace {
 
+TEST(DiversitySampling, QueryBoundsUseQueryCountAndCoverAllEdges) {
+  const QueryBounds bounds = QueryUncertainty(100, 1, 1001, .95, 1);
+  EXPECT_NEAR(bounds._mean, std::sqrt(std::log(160.0) / 200), 1e-14);
+  EXPECT_NEAR(bounds._cdf, std::sqrt(std::log(160160.0) / 200), 1e-14);
+  const QueryBounds capped = QueryUncertainty(100, 1, 1001, .95, .25);
+  EXPECT_DOUBLE_EQ(capped._mean, .25 * bounds._mean);
+  EXPECT_DOUBLE_EQ(capped._cdf, bounds._cdf);
+  EXPECT_GT(QueryUncertainty(100, 2, 1001, .95, 1)._mean, bounds._mean);
+  EXPECT_LT(QueryUncertainty(1000, 1, 1001, .95, 1)._cdf, bounds._cdf);
+}
+
 TEST(InternalDiversity, ExactVisitsEveryUnorderedPairOnce) {
   for (uint32_t n : {2, 3, 7, 31}) {
     for (int threads : {1, 2, 4, 8}) {

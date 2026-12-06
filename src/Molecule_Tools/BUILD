@@ -3966,6 +3966,13 @@ cc_test(
     ],
 )
 
+py_test(
+    name = "minor_changes_cli_test",
+    srcs = ["minor_changes_cli_test.py"],
+    args = ["$(location :minor_changes)"],
+    data = [":minor_changes"],
+)
+
 cc_test(
     name = "minor_changes_test",
     srcs = [

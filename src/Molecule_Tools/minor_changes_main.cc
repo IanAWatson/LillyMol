@@ -41,7 +41,7 @@ Usage(int rc) {
  -q <query>    specify atoms that can change.
  -x            remove isotopes from product molecules.
  -u <support>  support level for inclusion from fragment libraries.
- -M <max>      maximum number of products per starting molecule.
+ -M <max>      soft product limit per starting molecule (may be exceeded; 0 is unlimited).
  -p            write the parent molecule.
  -c            remove chirality.
  -l            strip to largest fragment.

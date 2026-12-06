@@ -57,7 +57,9 @@ message MinorChangesData {
   // A list of fragment sizes that it is OK to remove.
   repeated uint32 remove_fragment = 16;
 
-  // The max number of variants generated for any molecule.
+  // Soft limit on variants per molecule. Checked periodically, not after each
+  // product; a transformation can take the total beyond this limit. Zero means
+  // unlimited. This does not request an exact number of products.
   optional uint32 max_variants = 17;
 
   // Fragments can be read from a file, or can come from the

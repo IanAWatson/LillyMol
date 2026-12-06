@@ -85,6 +85,156 @@ TEST_F(TestMinorChanges, TestNoProcessAmide) {
   ASSERT_EQ(_results.size(), 0u);
 }
 
+TEST_F(TestMinorChanges, RemoveRequestedTwoAtomFragment) {
+  ASSERT_TRUE(_m.build_from_smiles("CCCCCCCC"));
+  _proto.add_remove_fragment(2);
+  ASSERT_TRUE(_options.SetConfig(_proto));
+  ASSERT_EQ(_options.Process(_m, _results), 1);
+  ASSERT_EQ(_results.size(), 1u);
+  EXPECT_EQ(_results[0]->natoms(), 6);
+}
+
+TEST_F(TestMinorChanges, MixedRemovalSizesAreAllConsidered) {
+  ASSERT_TRUE(_m.build_from_smiles("CCCCCCCC"));
+  _proto.add_remove_fragment(1);
+  _proto.add_remove_fragment(2);
+  ASSERT_TRUE(_options.SetConfig(_proto));
+  ASSERT_EQ(_options.Process(_m, _results), 2);
+  EXPECT_THAT(std::vector<int>({_results[0]->natoms(), _results[1]->natoms()}),
+              UnorderedElementsAreArray(std::vector<int>({6, 7})));
+}
+
+TEST_F(TestMinorChanges, BothEndsOfTwoAtomMoleculeCanBeRemoved) {
+  ASSERT_TRUE(_m.build_from_smiles("CO"));
+  _proto.add_remove_fragment(1);
+  ASSERT_TRUE(_options.SetConfig(_proto));
+  ASSERT_EQ(_options.Process(_m, _results), 2);
+  std::vector<IWString> smiles;
+  for (Molecule* product : _results) {
+    smiles.push_back(product->unique_smiles());
+  }
+  EXPECT_THAT(smiles, UnorderedElementsAreArray(std::vector<IWString>({"C", "O"})));
+}
+
+TEST_F(TestMinorChanges, CarbonToNitrogenIsIndependentOfAtomOrder) {
+  _proto.set_change_carbon_to_nitrogen(true);
+  std::vector<IWString> expected;
+  for (const char* smi : {"C1CC1CCCC", "CCCCC1CC1"}) {
+    minor_changes::Options generator;
+    ASSERT_TRUE(generator.SetConfig(_proto));
+    Molecule mol;
+    ASSERT_TRUE(mol.build_from_smiles(smi));
+    resizable_array_p<Molecule> results;
+    ASSERT_EQ(generator.Process(mol, results), 4);
+    std::vector<IWString> smiles;
+    for (Molecule* product : results) {
+      smiles.push_back(product->unique_smiles());
+    }
+    if (expected.empty()) {
+      expected = smiles;
+    } else {
+      EXPECT_THAT(smiles, UnorderedElementsAreArray(expected));
+    }
+  }
+}
+
+TEST_F(TestMinorChanges, ConfigPositiveQueriesRestrictAtoms) {
+  ASSERT_TRUE(_m.build_from_smiles("CCCCCCCC"));
+  _proto.set_single_to_double_bond(true);
+  _proto.add_only_process_query("SMARTS:[N]");
+  ASSERT_TRUE(_options.SetConfig(_proto));
+  EXPECT_EQ(_options.Process(_m, _results), 0);
+  EXPECT_TRUE(_results.empty());
+}
+
+TEST_F(TestMinorChanges, ExclusionOnlyDoesNotDisableUnmatchedAtoms) {
+  ASSERT_TRUE(_m.build_from_smiles("CCCCCCCC"));
+  _proto.set_single_to_double_bond(true);
+  _proto.add_do_not_process_query("SMARTS:[N]");
+  ASSERT_TRUE(_options.SetConfig(_proto));
+  EXPECT_EQ(_options.Process(_m, _results), 4);
+}
+
+TEST_F(TestMinorChanges, NegativeQueriesOverridePositiveQueries) {
+  ASSERT_TRUE(_m.build_from_smiles("[1CH3]CC"));
+  _proto.set_change_carbon_to_oxygen(true);
+  _proto.add_only_process_query("SMARTS:[1]");
+  _proto.add_do_not_process_query("SMARTS:[1]");
+  ASSERT_TRUE(_options.SetConfig(_proto));
+  EXPECT_EQ(_options.Process(_m, _results), 0);
+  EXPECT_TRUE(_results.empty());
+}
+
+TEST_F(TestMinorChanges, InvalidConfigurationRemainsAnError) {
+  ASSERT_TRUE(_m.build_from_smiles("CCCC"));
+  _proto.add_only_process_query("SMARTS:[");
+  EXPECT_FALSE(_options.SetConfig(_proto));
+  EXPECT_LT(_options.Process(_m, _results), 0);
+  EXPECT_LT(_options.Process(_m, _results), 0);
+  EXPECT_TRUE(_results.empty());
+}
+
+TEST_F(TestMinorChanges, ProductLimitIsIntentionallySoft) {
+  ASSERT_TRUE(_m.build_from_smiles("CCCCCCCC"));
+  _proto.set_single_to_double_bond(true);
+  _proto.set_max_variants(1);
+  ASSERT_TRUE(_options.SetConfig(_proto));
+  EXPECT_EQ(_options.Process(_m, _results), 4);
+}
+
+TEST_F(TestMinorChanges, BivalentInsertionAllowsCarbonNitrogenJoins) {
+  ASSERT_TRUE(_m.build_from_smiles("CC"));
+  _proto.set_insert_fragments(true);
+  _proto.add_bivalent_fragment("[1NH2]C[1CH3]");
+  ASSERT_TRUE(_options.SetConfig(_proto));
+  EXPECT_GT(_options.Process(_m, _results), 0);
+  for (Molecule* product : _results) {
+    EXPECT_EQ(product->natoms(), 5);
+    EXPECT_TRUE(product->valence_ok());
+  }
+}
+
+TEST_F(TestMinorChanges, BivalentInsertionStillRejectsNitrogenNitrogenJoins) {
+  ASSERT_TRUE(_m.build_from_smiles("NN"));
+  _proto.set_insert_fragments(true);
+  _proto.add_bivalent_fragment("[1NH2]C[1CH3]");
+  ASSERT_TRUE(_options.SetConfig(_proto));
+  EXPECT_EQ(_options.Process(_m, _results), 0);
+}
+
+TEST_F(TestMinorChanges, InnerReplacementPreservesProtectedPathAtoms) {
+  ASSERT_TRUE(_m.build_from_smiles("C[5CH2]CCCC"));
+  _proto.set_replace_inner_fragments(true);
+  _proto.add_bivalent_fragment("[1NH3]");
+  _proto.add_do_not_process_query("SMARTS:[5]");
+  ASSERT_TRUE(_options.SetConfig(_proto));
+  ASSERT_GT(_options.Process(_m, _results), 0);
+  for (Molecule* product : _results) {
+    int labelled_atoms = 0;
+    for (int i = 0; i < product->natoms(); ++i) {
+      labelled_atoms += product->isotope(i) == 5;
+    }
+    EXPECT_EQ(labelled_atoms, 1);
+  }
+}
+
+TEST_F(TestMinorChanges, FusedRingRemovalRespectsAtomRestrictions) {
+  ASSERT_TRUE(_m.build_from_smiles("Cc1ccc2ccccc2c1"));
+  _proto.set_remove_fused_aromatics(true);
+  _proto.add_only_process_query("SMARTS:[CR0]");
+  ASSERT_TRUE(_options.SetConfig(_proto));
+  EXPECT_EQ(_options.Process(_m, _results), 0);
+}
+
+TEST_F(TestMinorChanges, CanRemoveUnsubstitutedPartnerOfHeavilySubstitutedRing) {
+  ASSERT_TRUE(_m.build_from_smiles("c1(C)c(C)c(C)c2ccccc2c1"));
+  _proto.set_remove_fused_aromatics(true);
+  ASSERT_TRUE(_options.SetConfig(_proto));
+  ASSERT_EQ(_options.Process(_m, _results), 1);
+  EXPECT_EQ(_results[0]->natoms(), 9);
+  EXPECT_EQ(_results[0]->nrings(), 1);
+}
+
 struct InputData {
   IWString smiles;
   std::string proto;
@@ -446,7 +596,7 @@ INSTANTIATE_TEST_SUITE_P(TestMinorChangesP, TestMinorChangesP, testing::Values(
   InputData{"CCCCO", R"pb(
     remove_fragment: [1, 2]
 )pb",
-    {"OCCC", "CCCC"}},
+    {"OCCC", "CCCC", "OCC", "CCC"}},
 
   // remove_fused_aromatics 1. #50
   InputData{"C1=CC=C2C(=C1C(N)=O)N=C(N2)C(C)(C)NC CHEMBL481081", R"pb(

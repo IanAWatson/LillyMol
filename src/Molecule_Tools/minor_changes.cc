@@ -65,7 +65,7 @@ Usage(int rc) {
   cerr << " -F <fname>    one or more DicerFragment textproto files (from get_substituents)\n";
   cerr << " -P <atype>    atom typing specification -needed if atom types in the get_substituents data\n";
   cerr << " -u <support>  support level for inclusion from fragment libraries\n";
-  cerr << " -M <max>      maximum number of products per starting molecule\n";
+  cerr << " -M <max>      soft product limit per starting molecule (may be exceeded; 0 is unlimited)\n";
   cerr << " -v            verbose output\n";
 // clang-format on
 
@@ -730,8 +730,7 @@ Options::Initialise(Command_Line& cl) {
   }
 
   if (cl.option_present('q')) {
-    static constexpr int kFlag = ' ';  // not used.
-    if (!process_queries(cl, _atoms_to_change, _verbose, kFlag)) {
+    if (!process_queries(cl, _atoms_to_change, _verbose, 'q')) {
       cerr << "Cannot read queries (-q)\n";
       return 0;
     }
@@ -782,10 +781,46 @@ Options::AnythingSpecified() const {
   return 0;
 }
 
+// Directory of a file, including files in the current or root directory.
+IWString
+DirectoryOf(IWString fname) {
+  const int slash = const_IWSubstring(fname).rindex('/');
+  if (slash < 0) {
+    return IWString(".");
+  }
+  fname.iwtruncate(slash == 0 ? 1 : slash);
+  return fname;
+}
+
+// Expand variables and prefer a path relative to the containing config/list.
+// Keep a working-directory fallback for existing standalone reaction paths.
+IWString
+ResolveFile(const IWString& specified, const IWString& dirname) {
+  IWString fname(specified);
+  if (auto expanded = fname.ExpandEnvironmentVariables(); expanded) {
+    fname = *expanded;
+  }
+  if (fname.starts_with('/')) {
+    return fname;
+  }
+  IWString relative(dirname);
+  relative << '/' << fname;
+  std::error_code error;
+  const std::filesystem::path path(std::string(relative.data(), relative.length()));
+  if (std::filesystem::exists(path, error)) {
+    return relative;
+  }
+  return fname;
+}
+
 // Either _config has been reset, or this is the first run with
 // default settings. Make sure settings are OK.
 int
 Options::CheckConditions() {
+  if (!SetupAtomsToChangeQueries() || !SetupAtomsNotChangingQueries()) {
+    return 0;
+  }
+
   if (_config.max_variants() == 0) {
     _config.set_max_variants(std::numeric_limits<uint32_t>::max());
   }
@@ -812,8 +847,7 @@ Options::CheckConditions() {
   }
 
   if (_config.reaction_size() > 0) {
-    IWString dirname(_config_fname);
-    dirname.truncate_at_last('/');
+    const IWString dirname = DirectoryOf(_config_fname);
 
     for (const std::string& fname : _config.reaction()) {
       const IWString s(fname);
@@ -825,10 +859,10 @@ Options::CheckConditions() {
   }
 
   if (_config.file_of_reactions_size() > 0) {
-    IWString dirname(_config_fname);
-    dirname.truncate_at_last('/');
+    const IWString dirname = DirectoryOf(_config_fname);
     for (const std::string& fname : _config.file_of_reactions()) {
-      if (! ReadFileOfReactions(fname)) {
+      const IWString resolved = ResolveFile(IWString(fname), dirname);
+      if (! ReadFileOfReactions(std::string(resolved.data(), resolved.length()))) {
         cerr << "Cannot read file of reactions '" << fname << "'\n";
         return 0;
       }
@@ -885,15 +919,18 @@ Options::ReadFileOfReactions(const std::string& fname) {
     return 0;
   }
 
-  s.truncate_at_last('/');
-
-  return ReadFileOfReactions(input, s);
+  return ReadFileOfReactions(input, DirectoryOf(s));
 }
 
 int
 Options::ReadFileOfReactions(iwstring_data_source& input, const IWString& dirname) {
   IWString buffer;
   while (input.next_record(buffer)) {
+    buffer.strip_leading_blanks();
+    buffer.strip_trailing_blanks();
+    if (buffer.empty() || buffer.starts_with('#')) {
+      continue;
+    }
     if (! ReadReaction(buffer, dirname)) {
       cerr << "Options::ReadFileOfReactions:cannot read reaction '" << buffer <<
               " in directory '" << dirname << "'\n";
@@ -906,28 +943,14 @@ Options::ReadFileOfReactions(iwstring_data_source& input, const IWString& dirnam
 
 int
 Options::ReadReaction(const IWString& buffer, const IWString& dirname) {
-  std::filesystem::path p(std::string(buffer.data(), buffer.length()));
-  if (std::filesystem::exists(p)) {
-    return ReadReaction(buffer, dirname);
-  }
-
-  if (std::optional<IWString> expanded = buffer.ExpandEnvironmentVariables(); expanded) {
-    std::filesystem::path p(std::string(expanded->data(), expanded->length()));
-    if (std::filesystem::exists(p)) {
-      return ReadReaction(*expanded, dirname);
-    }
-  }
-
-  IWString fname(dirname);
-  fname << '/' << buffer;
-
-  return ReadReactionInner(fname, dirname);
+  IWString fname = ResolveFile(buffer, dirname);
+  return ReadReactionInner(fname);
 }
 
 int
-Options::ReadReactionInner(IWString& fname, const IWString& dirname) {
+Options::ReadReactionInner(IWString& fname) {
   std::optional<ReactionProto::Reaction> maybe_proto = 
-      iwmisc::ReadTextProto<ReactionProto::Reaction>(fname);
+      iwmisc::ReadTextProtoCommentsOK<ReactionProto::Reaction>(fname);
   if (! maybe_proto) {
     cerr << "Cannot read reaction text proto '" << fname << "'\n";
     return 0;
@@ -936,7 +959,7 @@ Options::ReadReactionInner(IWString& fname, const IWString& dirname) {
   std::unique_ptr<IWReaction> rxn = std::make_unique<IWReaction>();
 
   Sidechain_Match_Conditions smc;
-  if (! rxn->ConstructFromProto(*maybe_proto, dirname, smc)) {
+  if (! rxn->ConstructFromProto(*maybe_proto, DirectoryOf(fname), smc)) {
     cerr << "Cannot build reaction from " << maybe_proto->ShortDebugString() << '\n';
     return 0;
   }
@@ -947,7 +970,7 @@ Options::ReadReactionInner(IWString& fname, const IWString& dirname) {
   return 1;
 }
 
-// Return true if results.size > max_variants
+// Periodic soft-limit check; transformations may add more than one product.
 int
 Options::GeneratedEnough(const resizable_array_p<Molecule>& results) const {
   return results.size() >= _config.max_variants();
@@ -1053,7 +1076,8 @@ Options::SetConfig(const minor_changes_data::MinorChangesData& proto) {
 
   _first_call = false;
 
-  return CheckConditions();
+  _configuration_ok = CheckConditions();
+  return _configuration_ok;
 }
 
 int
@@ -1109,8 +1133,8 @@ Options::ReadBivalentFragments(const_IWSubstring& fname) {
 int
 Options::ReadBivalentFragments(iwstring_data_source& input) {
   uint32_t max_size;
-  if (_config.max_fragment_lib_size() > 0) {
-    max_size = _config.max_fragment_lib_size();
+  if (_config.max_bivalent_fragment_lib_size() > 0) {
+    max_size = _config.max_bivalent_fragment_lib_size();
   } else {
     max_size = std::numeric_limits<uint32_t>::max();
   }
@@ -1330,11 +1354,12 @@ int
 Options::Process(Molecule& m,
                  resizable_array_p<Molecule>& results) {
   if (_first_call) {
-    if (! CheckConditions()) {
-      return 0;
-    }
-
+    _configuration_ok = CheckConditions();
     _first_call = false;
+  }
+
+  if (!_configuration_ok) {
+    return -1;
   }
 
   results.reserve(1000);  // arbitrary guess.
@@ -1368,23 +1393,27 @@ Options::Process(Molecule& m,
 // the results in `molecule_data`
 // When that is done we then do _atoms_not_changing and those queries
 // can override what might have been set by one of the _atoms_to_change
-// queries. Not sure if that is a bug or a feature.
+// queries: exclusions take precedence over inclusions.
 int
 Options::DetermineChangingAtoms(Molecule& m,
                                 MoleculeData& molecule_data) {
-  // Turn off all atoms. To be selectively enabled below.
-  std::fill_n(molecule_data.process_these_atoms(), m.natoms(), 0);
-
   Molecule_to_Match target(&m);
+  int* eligible = molecule_data.process_these_atoms();
 
-  int rc = 0;
-  for (Substructure_Query* q : _atoms_to_change) {
-    Substructure_Results sresults;
-    if (! q->substructure_search(target, sresults)) {
-      continue;
+  // Intersect positive matches with the initial eligibility rules (for example,
+  // exclusions for charged atoms). Exclusion-only queries start with that
+  // initial mask and must not disable atoms they do not match.
+  if (!_atoms_to_change.empty()) {
+    std::unique_ptr<int[]> selected(new_int(m.natoms()));
+    for (Substructure_Query* q : _atoms_to_change) {
+      Substructure_Results sresults;
+      if (q->substructure_search(target, sresults)) {
+        sresults.each_embedding_set_vector(selected.get(), 1);
+      }
     }
-    sresults.each_embedding_set_vector(molecule_data.process_these_atoms(), 1);
-    ++rc;
+    for (int i = 0; i < m.natoms(); ++i) {
+      eligible[i] = eligible[i] && selected[i];
+    }
   }
 
   for (Substructure_Query* q : _atoms_not_changing) {
@@ -1393,10 +1422,9 @@ Options::DetermineChangingAtoms(Molecule& m,
       continue;
     }
     sresults.each_embedding_set_vector(molecule_data.process_these_atoms(), 0);
-    ++rc;
   }
 
-  return rc;
+  return std::any_of(eligible, eligible + m.natoms(), [](int value) { return value != 0; });
 }
 
 int
@@ -1750,7 +1778,7 @@ Options::ChangeCarbonToNitrogen(Molecule& m,
     }
 
     if (m.in_ring_of_given_size(i, 3)) {
-      return 0;
+      continue;
     }
 
     if (m.is_aromatic(i) && a.ncon() != 2) {
@@ -2347,12 +2375,18 @@ Options::RemoveFragments(Molecule& m,
     // If either of these is terminal and we are removing terminal
     // groups, do it.
     if (molecule_data.remove_fragment(1)) {
+      bool terminal = false;
       if (m.ncon(a1) == 1) {
         rc += RemoveFragment(m, a2, a1, results);
-      } else if (m.ncon(a2) == 1) {
-        rc += RemoveFragment(m, a1, a2, results);
+        terminal = true;
       }
-      continue;
+      if (m.ncon(a2) == 1) {
+        rc += RemoveFragment(m, a1, a2, results);
+        terminal = true;
+      }
+      if (terminal) {
+        continue;
+      }
     }
 
     std::fill_n(frag.get(), matoms, 0);
@@ -2361,6 +2395,9 @@ Options::RemoveFragments(Molecule& m,
     if (frag_size > matoms / 2) {
       std::swap(a1, a2);
       frag_size = matoms - frag_size;
+      for (int i = 0; i < matoms; ++i) {
+        frag[i] = !frag[i];
+      }
     }
     if (! molecule_data.remove_fragment(frag_size)) {
       continue;
@@ -2372,7 +2409,7 @@ Options::RemoveFragments(Molecule& m,
 
     std::unique_ptr<Molecule> mcopy = std::make_unique<Molecule>(m);
     mcopy->remove_bond_between_atoms(a1, a2);
-    mcopy->remove_fragment_containing_atom(a2);
+    mcopy->remove_fragment_containing_atom(a1);
     // cerr << "TRANSFORM: RemoveFragments\n";
     rc += AddToResultsIfNew(mcopy, results);
   }
@@ -2800,10 +2837,10 @@ OkAdjacencies(Molecule& m,
   }
 
   // Do not join heteroatoms.
-  if (z1 != 6 || f1 != 6) {
+  if (z1 != 6 && f1 != 6) {
     return 0;
   }
-  if (z2 != 6 || f2 != 6) {
+  if (z2 != 6 && f2 != 6) {
     return 0;
   }
 
@@ -2995,6 +3032,9 @@ Options::ReplaceInnerFragments(Molecule& m,
 
         std::fill_n(shortest_path.get(), matoms, 0);
         if (! IdentifyPath(m, i, j, shortest_path.get())) {
+          continue;
+        }
+        if (!molecule_data.AllAtomsCanChange(shortest_path.get())) {
           continue;
         }
         if (OkAtomTypes(m, molecule_data, i, j, *frag)) {
@@ -3374,6 +3414,9 @@ Options::PerformReaction(Molecule& m,
   int rc = 0;
 
   for (const Set_of_Atoms* embedding : sresults.embeddings()) {
+    if (!molecule_data.AllAtomsCanChange(*embedding)) {
+      continue;
+    }
     std::unique_ptr<Molecule> mcopy = std::make_unique<Molecule>(m);
 
     if (! rxn.in_place_transformation(*mcopy, embedding)) {  // not sure it can fail.
@@ -3557,11 +3600,11 @@ Options::RemoveFusedRing(Molecule& m, MoleculeData& molecule_data,
 
   int rc = 0;
 
-  if (conn1.size() <= 2) {
+  if (conn1.size() <= 2 && molecule_data.AllAtomsCanChange(*r1)) {
     rc += RemoveFusedRing(m, *r1, c1, c2, anchor1, conn1, results);
   }
 
-  if (conn1.size() <= 2) {
+  if (conn2.size() <= 2 && molecule_data.AllAtomsCanChange(*r2)) {
     rc += RemoveFusedRing(m, *r2, c1, c2, anchor2, conn2, results);
   }
   
@@ -3694,8 +3737,8 @@ Options::RemoveFusedRing1(std::unique_ptr<Molecule>& m,
   int rc = AddToResultsIfNew(m, results);
 
   mcopy->add_bond(c2, exocyclic, SINGLE_BOND);
-  mcopy->remove_fragment_containing_atom(to_be_removed);
   UnsetAllImplicitHydrogenInformation(*mcopy, c2, exocyclic);
+  mcopy->remove_fragment_containing_atom(to_be_removed);
   // cerr << "TRANSFORM: RemoveFusedRing1\n";
   rc += AddToResultsIfNew(mcopy, results);
 

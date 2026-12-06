@@ -119,6 +119,35 @@ max_bivalent_fragment_lib_size: 200
 ```
 The proto definition is [GitHub](../../src/Molecule_Tools/minor_changes.proto)
 
+## Atom selection
+
+`-s <smarts>` and `-q <query>` identify atoms eligible for changes. Configuration
+files can use `only_process_query`, for example `"SMARTS:[C]"`. With no positive
+selection queries, all atoms allowed by the normal chemical eligibility rules
+are considered. Positive matches are intersected with those eligibility rules.
+
+`-n <smarts>` and the configuration's `do_not_process_query` protect matched
+atoms. They may be used alone; unmatched atoms remain eligible. Exclusions take
+precedence over positive selections. An unmatched positive selection produces
+no variants for that input molecule.
+
+External reactions require every atom in the query embedding to be eligible;
+this conservatively protects matched context atoms as well as changed atoms.
+Fused-ring removal requires eligibility of the ring being removed, and inner
+fragment replacement also checks the atoms along the removed path.
+
+## External reaction files
+
+`reaction` entries name scaffold-only textproto reactions. Relative reaction
+paths are resolved first against the configuration directory, with the working
+directory as a fallback. `file_of_reactions` paths follow the same rule; entries
+inside such a file are resolved against the list's directory. Environment
+variables are expanded, and blank lines and comment lines in lists are ignored.
+Queries referenced by a reaction are resolved against the reaction's directory.
+
+Invalid configuration queries or unreadable/invalid reaction files are errors,
+not successful runs producing zero products.
+
 ## Atom Typing.
 If library fragments are being added, it is recommended that the tool be used
 with atom typing enabled.  As seen in the proto above, I have been using
@@ -268,8 +297,13 @@ largest numbers of variants are done last, so that if you impose
 a limit on the number of variants per starting molecule, the most
 prolific variants are done last.
 
-Note that even if a max number of variants is specified, you may get more
-than that number produced, because the tool only checks periodically on
-the number if items generated.
+The product limit is intentionally **soft**. `-M N` overrides `max_variants` in
+the configuration file, and zero means unlimited. The tool checks the count
+periodically, between transformations or groups of fragment operations, rather
+than after every product. A completed transformation can therefore take the
+count beyond the requested limit. The overshoot depends on the transformation
+and fragment-library sizes; this is an output-size control, not a request for
+an exact number of products. For example, promoting single bonds in octane can
+produce four distinct products even with `-M 1`.
 
 More information about the transformations are in the [proto](../../src/Molecule_Tools/minor_changes.proto)

@@ -148,6 +148,7 @@ class Options {
     // The first time we are invoked, we need to do some
     // checks on the startup conditions.
     bool _first_call;
+    bool _configuration_ok = true;
 
     int _reduce_to_largest_fragment = 0;
 
@@ -242,7 +243,7 @@ class Options {
     int ReadFileOfReactions(const std::string& fname);
     int ReadFileOfReactions(iwstring_data_source& input, const IWString& dirname);
     int ReadReaction(const IWString& buffer, const IWString& dirname);
-    int ReadReactionInner(IWString& fname, const IWString& dirname);
+    int ReadReactionInner(IWString& fname);
 
     int SetupDoNotProcessQuery(const std::string& qry);
     int SetupAtomsToChangeQuery(const std::string& qry);

@@ -1117,12 +1117,19 @@ $$$$
         self.assertEqual(mol.implicit_hydrogens(0), 3)
         self.assertEqual(mol.explicit_hydrogens(0), 0)
         self.assertEqual(mol.hcount(0), 3)
-        self.assertTrue(mol.valence_ok())
-        self.assertTrue(mol.valence_ok(0))
+        self.assertIs(mol.valence_ok(), True)
+        self.assertIs(mol.valence_ok(0), True)
         self.assertEqual(mol.AddHs(), 6)
         self.assertEqual(mol.natoms(), 8)
         self.assertGreater(mol.RemoveHs(), 0)
         self.assertEqual(mol.natoms(), 2)
+
+    def test_invalid_valence_returns_bool(self):
+        mol = lillymol.MolFromSmiles("C(C)(C)(C)(C)C")
+        self.assertIsNotNone(mol)
+        self.assertIs(mol.valence_ok(), False)
+        self.assertIs(mol.valence_ok(0), False)
+        self.assertIs(mol.valence_ok(1), True)
 
     def test_ring_aliases_and_aromaticity(self):
         mol = lillymol.MolFromSmiles("c1ccccc1 benzene")

@@ -833,8 +833,10 @@ BindMolecule(nb::module_& m) {
       .def("to_graph",
            [](Molecule& mol, const Mol2Graph& mol2graph) { return mol.change_to_graph_form(mol2graph); },
            nb::arg("mol2graph"), "Convert to graph form under Mol2Graph control")
-      .def("valence_ok", nb::overload_cast<>(&Molecule::valence_ok))
-      .def("valence_ok", nb::overload_cast<atom_number_t>(&Molecule::valence_ok), nb::arg("atom"))
+      .def("valence_ok", [](Molecule& mol) { return static_cast<bool>(mol.valence_ok()); })
+      .def("valence_ok",
+           [](Molecule& mol, atom_number_t atom) { return static_cast<bool>(mol.valence_ok(atom)); },
+           nb::arg("atom"))
       .def("lipinski_num_h_donors", &Molecule::LipinskiNumHDonors,
            "Lipinski hydrogen bond donor count")
       .def("lipinski_num_h_acceptors", &Molecule::LipinskiNumHAcceptors,

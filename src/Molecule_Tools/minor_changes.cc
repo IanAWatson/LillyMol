@@ -503,8 +503,8 @@ MoleculeData::StoreLoseFragment(const minor_changes_data::MinorChangesData& prot
   }
 
   _remove_fragment = new_int(_matoms);
-  for (int f : proto.remove_fragment()) {
-    if (f < _matoms) {
+  for (uint32_t f : proto.remove_fragment()) {
+    if (f < static_cast<uint32_t>(_matoms)) {
       _remove_fragment[f] = 1;
     }
   }
@@ -531,7 +531,7 @@ MoleculeData::AllAtomsCanChange(const int* values) const {
   return true;
 }
 
-Options::Options() {
+Options::Options(bool remember_products) : _remember_products(remember_products) {
   _verbose = 0;
   _first_call = true;
   _reduce_to_largest_fragment = 0;
@@ -1071,8 +1071,10 @@ Options::SetupDoNotProcessQuery(const std::string& qry) {
 }
 
 int
-Options::SetConfig(const minor_changes_data::MinorChangesData& proto) {
+Options::SetConfig(const minor_changes_data::MinorChangesData& proto,
+                   const IWString& config_fname) {
   _config = proto;
+  _config_fname = config_fname;
 
   _first_call = false;
 
@@ -1360,6 +1362,10 @@ Options::Process(Molecule& m,
 
   if (!_configuration_ok) {
     return -1;
+  }
+
+  if (!_remember_products) {
+    _seen.clear();
   }
 
   results.reserve(1000);  // arbitrary guess.

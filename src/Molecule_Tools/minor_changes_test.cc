@@ -1,5 +1,6 @@
 // Tester for minor_changes
 
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -233,6 +234,41 @@ TEST_F(TestMinorChanges, CanRemoveUnsubstitutedPartnerOfHeavilySubstitutedRing) 
   ASSERT_EQ(_options.Process(_m, _results), 1);
   EXPECT_EQ(_results[0]->natoms(), 9);
   EXPECT_EQ(_results[0]->nrings(), 1);
+}
+
+TEST_F(TestMinorChanges, LargeUnsignedRemovalSizeCannotIndexBeforeArray) {
+  ASSERT_TRUE(_m.build_from_smiles("CCCC"));
+  _proto.add_remove_fragment(std::numeric_limits<uint32_t>::max());
+  ASSERT_TRUE(_options.SetConfig(_proto));
+  EXPECT_EQ(_options.Process(_m, _results), 0);
+  EXPECT_TRUE(_results.empty());
+}
+
+TEST_F(TestMinorChanges, NonpersistentCacheClearsForEachParent) {
+  minor_changes::Options generator(false);
+  _proto.set_single_to_double_bond(true);
+  ASSERT_TRUE(generator.SetConfig(_proto));
+  ASSERT_TRUE(_m.build_from_smiles("CCC"));
+  for (int i = 0; i < 2; ++i) {
+    resizable_array_p<Molecule> products;
+    EXPECT_EQ(generator.Process(_m, products), 1);
+    EXPECT_EQ(generator.MoleculeCacheSize(), 2u);
+  }
+  generator.ClearMoleculeCache();
+  EXPECT_EQ(generator.MoleculeCacheSize(), 0u);
+}
+
+TEST_F(TestMinorChanges, PersistentCacheIsTheCppDefault) {
+  _proto.set_single_to_double_bond(true);
+  ASSERT_TRUE(_options.SetConfig(_proto));
+  ASSERT_TRUE(_m.build_from_smiles("CCC"));
+  EXPECT_TRUE(_options.remember_products());
+  EXPECT_EQ(_options.Process(_m, _results), 1);
+  resizable_array_p<Molecule> second;
+  EXPECT_EQ(_options.Process(_m, second), 0);
+  EXPECT_TRUE(second.empty());
+  _options.ClearMoleculeCache();
+  EXPECT_EQ(_options.Process(_m, second), 1);
 }
 
 struct InputData {

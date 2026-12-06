@@ -198,6 +198,7 @@ proto_library(
 
 cc_proto_library(
     name = "minor_changes_cc_proto",
+    visibility = ["//visibility:public"],
     deps = [
         "minor_changes_proto",
     ],
@@ -3500,6 +3501,7 @@ cc_library(
 
 cc_library(
     name = "minor_changes_lib",
+    visibility = ["//visibility:public"],
     srcs = [
         "minor_changes.cc",
     ],

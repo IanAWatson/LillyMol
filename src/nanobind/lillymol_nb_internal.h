@@ -193,6 +193,7 @@ void BindStandardise(nb::module_& m);
 void BindFingerprint(nb::module_& m);
 void BindReaction(nb::module_& m);
 void BindTools(nb::module_& m);
+void BindMinorChanges(nb::module_& m);
 
 }  // namespace lillymol_nb
 

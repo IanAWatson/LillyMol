@@ -23,6 +23,7 @@ nanobind_extension(
         "lillymol_nb_internal.h",
         "lillymol_nb_io.cc",
         "lillymol_nb_molecule.cc",
+        "lillymol_nb_minor_changes.cc",
         "lillymol_nb_reaction.cc",
         "lillymol_nb_set_of_atoms.cc",
         "lillymol_nb_standardise.cc",
@@ -46,6 +47,8 @@ nanobind_extension(
         "//Molecule_Tools:iwdescr_lib_shared",
         "//Molecule_Tools:jwcats_lib",
         "//Molecule_Tools:medchemwizard_lib",
+        "//Molecule_Tools:minor_changes_lib",
+        "//Molecule_Tools:minor_changes_cc_proto",
         "//Molecule_Tools:mformula",
         "//Molecule_Tools:nvrtspsa",
         "//Molecule_Tools:qed_lib",
@@ -261,4 +264,11 @@ py_test(
         "examples/reactions/amide.textproto",
         "examples/reactions/amines.smi",
     ],
+)
+
+py_test(
+    name = "minor_changes_test",
+    srcs = ["lillymol_nb_minor_changes_test.py"],
+    main = "lillymol_nb_minor_changes_test.py",
+    data = [":lillymol"],
 )

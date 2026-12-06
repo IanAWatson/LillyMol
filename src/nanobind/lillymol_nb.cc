@@ -17,4 +17,5 @@ NB_MODULE(lillymol, m) {
   lillymol_nb::BindFingerprint(m);
   lillymol_nb::BindReaction(m);
   lillymol_nb::BindTools(m);
+  lillymol_nb::BindMinorChanges(m);
 }

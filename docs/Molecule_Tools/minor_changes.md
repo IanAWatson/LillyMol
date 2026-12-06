@@ -307,3 +307,114 @@ an exact number of products. For example, promoting single bonds in octane can
 produce four distinct products even with `-M 1`.
 
 More information about the transformations are in the [proto](../../src/Molecule_Tools/minor_changes.proto)
+
+## Python interface
+
+The nanobind module exposes `lillymol.MinorChanges`. Its default configuration
+requires no fragment files or reaction libraries:
+
+```python
+from lillymol import MinorChanges, MolFromSmiles
+
+mol = MolFromSmiles("CCC propane")
+generator = MinorChanges()
+products = generator.generate(mol)
+
+for product in products:
+    print(product.smiles(), product.name())
+```
+
+The explicit Python defaults enable carbon-to-nitrogen and carbon-to-oxygen
+changes, methylene insertion, and methylene removal, with a soft product limit of
+1,000. Existing chemical eligibility checks apply. These defaults are deliberately
+smaller than the CLI defaults: they do not enable bond-order changes, aromatic
+ring destruction, ring removal, or fragment-library operations.
+
+The constructor accepts keyword arguments:
+
+```python
+generator = MinorChanges(
+    config_file="changes.textproto",  # Omit or use None for Python defaults.
+    max_variants=5000,                 # Optional override; 0 means unlimited.
+    remember_products=True,            # Default False.
+)
+```
+
+A supplied file replaces the Python default configuration. If `max_variants` is
+omitted, the value in that file is retained; an absent or zero value means
+unlimited under the C++ rules. The override remains a soft limit: a completed
+transformation can exceed it. The valid override range is 0 through 4,294,967,295.
+
+Supplied configurations must explicitly enable at least one supported
+transformation. Empty files, comments-only files, configurations containing only
+limits or other settings, and configurations that enable only fragment operations
+without supplying fragments are rejected. This prevents an empty configuration
+from silently activating the broader C++ defaults. A valid configuration that
+finds no eligible transformations in a particular molecule returns an empty list.
+
+Configuration files can include the proto's inline `fragment` and
+`bivalent_fragment` SMILES, atom typing, atom-selection queries, and external
+reactions. Relative reaction and reaction-list paths follow the rules above.
+The CLI's separate `-F` and `-B` fragment-file arguments are not exposed by this
+initial Python interface. Configuration is fixed at construction; create a new
+generator to use a different configuration.
+
+### Duplicate cache
+
+Each generator has one structural-identity cache. Duplicate products within a
+call are always suppressed. The mode is selected at construction:
+
+- `remember_products=False`: clear the cache at the start of each generation
+  call. Repeated calls with the same molecule independently return the same
+  products. A structure processed as a previous parent can subsequently be
+  generated from another parent.
+- `remember_products=True`: retain identities across calls. Products already
+  encountered by that generator are suppressed. Parents entering generation
+  are also cached, so previously processed parents cannot subsequently appear
+  as products. The cache can grow substantially during long enumerations.
+
+```python
+mol = MolFromSmiles("CCC propane")
+generator = MinorChanges(remember_products=True)
+first = generator.generate(mol)
+assert generator.generate(mol) == []
+
+print(generator.molecule_cache_size())  # Includes cached parents and products.
+generator.clear_molecule_cache()
+assert generator.molecule_cache_size() == 0
+again = generator.generate(mol)
+assert len(again) == len(first)
+```
+
+`generator.remember_products` is a read-only Boolean property. The mode cannot
+be changed by an argument to `generate()`. `clear_molecule_cache()` clears only
+structural identities: configuration, loaded libraries, queries and statistics
+remain intact. With nonpersistent caching, `molecule_cache_size()` describes the
+latest call's cache; clearing explicitly is optional because the next call clears
+it anyway. Inputs with no eligible atoms can leave the cache empty.
+
+### Inputs, results and errors
+
+`generate(molecule)` leaves the input atoms, bonds, stereochemistry, isotopes and
+name unchanged. Derived information such as aromaticity and canonical SMILES may
+be calculated. No unconditional parent copy is needed, and no preprocessing is
+performed: apply standardisation, largest-fragment reduction, or chirality
+removal explicitly before generation if required. In particular, Python does
+not apply the CLI's default largest-fragment reduction.
+
+The result is a Python list of independently owned `Molecule` objects. Product
+pointers are transferred through `std::vector<std::unique_ptr<Molecule>>`;
+molecule contents are not copied to construct the return list. Products remain
+valid after the parent or generator is deleted or the cache is cleared. They
+initially retain the parent name; assign new identifiers in the caller when
+needed. Changing one product does not change another product or its parent.
+
+An unreadable primary configuration file raises an `OSError` subclass such as
+`FileNotFoundError`. Invalid configurations (including invalid referenced
+reactions or queries), invalid overrides and empty input molecules raise
+`ValueError`. An internal generation failure raises `RuntimeError`. Error
+handling is in the binding; the C++ backend continues to return status codes.
+
+Use generator instances sequentially. This initial binding keeps the Python GIL
+during generation and does not expose mutable configuration or concurrent
+processing on a generator.

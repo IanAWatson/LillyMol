@@ -1889,3 +1889,29 @@ context database was selected or no entry exists for the matched bit.
 See [substituent identification](../Molecule_Tools/substituent_identification.md#showing-the-donor-matching-context)
 for database-building and generation examples. Context annotations are independent
 of the lost/added fragment fields.
+
+
+## MinorChanges molecule generation
+
+`lillymol.MinorChanges` generates small molecular variants using the shared C++
+`minor_changes` library. The Python default enables carbon-to-nitrogen and
+carbon-to-oxygen substitutions, methylene insertion and removal, with a soft
+limit of 1,000 products per parent.
+
+```python
+from lillymol import MinorChanges, MolFromSmiles
+
+generator = MinorChanges()
+products = generator.generate(MolFromSmiles("CCC propane"))
+```
+
+Use `config_file="changes.textproto"` for an explicit configuration and optionally
+`max_variants=N` to override its soft limit. `remember_products=True` selects
+persistent duplicate suppression at construction; the default clears the single
+cache before each call. `molecule_cache_size()` and `clear_molecule_cache()` inspect
+and clear it without reloading configuration. Products are independently owned,
+retain the parent name, and remain valid after the generator is deleted. Input
+preprocessing is the caller's responsibility.
+
+See [the MinorChanges Python interface](../Molecule_Tools/minor_changes.md#python-interface)
+for configuration validation, cache semantics, ownership and errors.

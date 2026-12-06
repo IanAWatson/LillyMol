@@ -30,6 +30,14 @@ using std::cerr;
 
 void
 Usage(int rc) {
+// clang-format off
+#if defined(GIT_HASH) && defined(TODAY)
+  cerr << __FILE__ << " compiled " << TODAY << " git hash " << GIT_HASH << '\n';
+#else
+  cerr << __FILE__ << " compiled " << __DATE__ << " " << __TIME__ << '\n';
+#endif
+  // clang-format on
+  // clang-format off
   cerr << R"(Compare a streamed query collection with stored reference fingerprints.
 Requires standard MPR/FPIW/FPMK/FPMK2 fingerprints and randomised query order.
 Stops when query-level uncertainty reaches tolerance, at EOF, or at -N queries.
@@ -50,6 +58,8 @@ Stops when query-level uncertainty reaches tolerance, at EOF, or at -N queries.
  -v             timing and checkpoint diagnostics
 A final summary CSV is written to stdout. EOF/maximum need not mean convergence.
 )";
+  // clang-format on
+
   std::exit(rc);
 }
 

@@ -255,7 +255,7 @@ fill_intra_pool_histogram_nearest_neighbour(IWHistogram& histogram,
   }
 
   similarity_type_t* minval = new float[nfingerprints];
-  std::unique_ptr<similarity_type_t> free_minval(minval);
+  std::unique_ptr<similarity_type_t[]> free_minval(minval);
 
   std::fill_n(minval, nfingerprints, static_cast<similarity_type_t>(1.0));
 
@@ -391,7 +391,7 @@ fill_intra_pool_histogram_till_converged(IWHistogram& histogram,
                                          Accumulator<similarity_type_t>& stats)
 {
   double* current_value = new double[histogram.nbuckets()];
-  std::unique_ptr<double> free_current_value(current_value);
+  std::unique_ptr<double[]> free_current_value(current_value);
 
   std::fill_n(current_value, histogram.nbuckets(), static_cast<double>(0.0));
 
@@ -405,7 +405,7 @@ fill_intra_pool_histogram_till_converged(IWHistogram& histogram,
   }
 
   int* jstart = new int[nfingerprints];
-  std::unique_ptr<int> free_jstart(jstart);
+  std::unique_ptr<int[]> free_jstart(jstart);
 
   for (int i = 0; i < nfingerprints; i++) {
     jstart[i] = i + 1;
@@ -471,7 +471,7 @@ fill_intra_pool_histogram_randomly(IWHistogram& histogram,
                                    Accumulator<similarity_type_t>& stats)
 {
   int* idone = new_int(nfingerprints);
-  std::unique_ptr<int> free_idone(idone);
+  std::unique_ptr<int[]> free_idone(idone);
 
   int fingerprints_sampled = 0;
 

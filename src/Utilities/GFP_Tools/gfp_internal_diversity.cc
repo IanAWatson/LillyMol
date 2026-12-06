@@ -25,6 +25,14 @@ using Pool = std::unique_ptr<IW_General_Fingerprint[]>;
 
 void
 Usage(int rc) {
+// clang-format off
+#if defined(GIT_HASH) && defined(TODAY)
+  cerr << __FILE__ << " compiled " << TODAY << " git hash " << GIT_HASH << '\n';
+#else
+  cerr << __FILE__ << " compiled " << __DATE__ << " " << __TIME__ << '\n';
+#endif
+  // clang-format on
+  // clang-format off
   cerr << "Estimate internal diversity from uniform pairwise GFP distances\n"
        << "Usage: gfp_internal_diversity [options] collection.gfp ...\n"
        << " -s <n>         allocate/read up to n fingerprints; required for "
@@ -43,6 +51,8 @@ Usage(int rc) {
        << " -v             report loading/computation times and stopping reason\n"
        << "Confidence accounts for repeated checks; maximum-budget results may\n"
        << "not have reached tolerance. Records, including duplicates, are retained.\n";
+  // clang-format on
+
   std::exit(rc);
 }
 

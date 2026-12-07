@@ -101,8 +101,6 @@ static IWString_and_File_Descriptor stream_for_too_hard;
 
 static int show_number_bits_missing_for_missing_bits = 0;
 
-static int parallel_group_size = 0;
-
 static int flush_output_each_molecule = 0;
 
 static int include_score_with_normal_results = 0;
@@ -115,80 +113,6 @@ static int include_score_with_normal_results = 0;
 static int check_monotonicity_bits_found = 0;
 
 static int per_atom_counts = 0;
-
-/*
-  A per-thread mechanism for accumulating outputs
-*/
-
-class SF_Results {
- private:
-  IWString _to_stdout;
-
-  int _accumulate_rejected_molecules;
-
-  IWString _to_rejected_stream;
-  double _score;
-
- public:
-  SF_Results();
-
-  int
-  accumulate_rejected_molecules() const {
-    return _accumulate_rejected_molecules;
-  }
-
-  void
-  set_accumulate_rejected_molecules(int s) {
-    _accumulate_rejected_molecules = s;
-  }
-
-  void reset();
-
-  double
-  score() const {
-    return _score;
-  }
-
-  void
-  set_score(double s) {
-    _score = s;
-  }
-
-  IWString&
-  to_stdout() {
-    return _to_stdout;
-  }
-
-  const IWString&
-  to_stdout() const {
-    return _to_stdout;
-  }
-
-  IWString&
-  to_rejected_stream() {
-    return _to_rejected_stream;
-  }
-
-  const IWString&
-  to_rejected_stream() const {
-    return _to_rejected_stream;
-  }
-};
-
-SF_Results::SF_Results() {
-  _score = -9.0;
-  _accumulate_rejected_molecules = 0;
-
-  return;
-}
-
-void
-SF_Results::reset() {
-  _to_stdout.resize_keep_storage(0);
-  _to_rejected_stream.resize_keep_storage(0);
-
-  return;
-}
 
 class Score_Related {
  private:
@@ -803,8 +727,6 @@ class Lookup_Calculation_Results {
   template <typename T>
   int normal_output(Molecule& m, T& output) const;
 
-  int handle_failed_molecule(Molecule& m, SF_Results& res) const;
-
   template <typename T>
   int handle_failed_molecule(Molecule& m, T& stream_for_too_hard) const;
 };
@@ -1042,17 +964,6 @@ Lookup_Calculation_Results::_do_write_per_radius_data(T& output) const {
   return 1;
 }
 
-int
-Lookup_Calculation_Results::handle_failed_molecule(Molecule& m, SF_Results& res) const {
-  if (!res.accumulate_rejected_molecules()) {
-    return 0;
-  }
-
-  return handle_failed_molecule(m, res.to_rejected_stream());
-
-  // cerr << "RJ stream now " << res.to_rejected_stream();
-}
-
 template <typename T>
 int
 Lookup_Calculation_Results::handle_failed_molecule(Molecule& m, T& output) const {
@@ -1085,23 +996,6 @@ do_lookup_no_examples(Molecule& m, Set_of_Databases& sodb,
 
   return lcr.normal_output(m, output);
 }
-
-/*static int
-do_lookup_no_examples (Molecule & m,
-                       Set_of_Databases & sodb,
-                       Fingerprint_Characteristics & fpc,
-                       Lookup_Calculation_Results & lcr,
-                       SF_Results & res)
-{
-  lcr.do_lookups_calculate_score(m, fpc, sodb);
-
-  const double score = lcr.score();
-
-  if (! score_related.okscore(score))
-    return lcr.handle_failed_molecule(m, res);
-
-  return lcr.normal_output(m, res.to_stdout());
-}*/
 
 // #define DEBUG_DO_LOOKUP_WITH_EXAMPLES
 
@@ -1529,116 +1423,6 @@ iwecfp(data_source_and_type<Molecule>& input, Set_of_Databases& sodb,
 }
 
 static int
-iwecfp_single_molecule(Molecule& m, Set_of_Databases& sodb,
-                       Fingerprint_Characteristics& fpc, Lookup_Calculation_Results& lcr,
-                       SF_Results& res) {
-  lcr.do_lookups_calculate_score(m, fpc, sodb);
-
-  res.reset();
-
-  if (!score_related.okscore(lcr.score())) {
-    return lcr.handle_failed_molecule(m, res);
-  }
-
-  molecules_written++;
-
-  return lcr.normal_output(m, res.to_stdout());
-}
-
-static int
-get_next_group_of_molecules(data_source_and_type<Molecule>& input,
-                            resizable_array_p<Molecule>& mgrp, const int nget) {
-  mgrp.resize_keep_storage(0);
-
-  int rc = 0;
-
-  Molecule* m;
-  while (nullptr != (m = input.next_molecule())) {
-    if (!preprocess_molecule(*m)) {
-      cerr << "Skipping non organic or too large '" << m->name() << "'\n";
-      delete m;
-      continue;
-    }
-
-    mgrp.add(m);
-
-    rc++;
-
-    if (rc >= nget) {
-      return rc;
-    }
-  }
-
-  return rc;
-}
-
-static int
-transfer_to_output_streams(const SF_Results* res, const int n,
-                           IWString_and_File_Descriptor& output,
-                           IWString_and_File_Descriptor& stream_for_too_hard) {
-  for (int i = 0; i < n; ++i) {
-    const IWString& s = res[i].to_stdout();
-    if (s.length()) {
-      output << s;
-      output.write_if_buffer_holds_more_than(4096);
-      molecules_written++;
-    } else if (stream_for_too_hard
-                   .active())  // nothing on stdout, is the reject stream open?
-    {
-      const IWString& r = res[i].to_rejected_stream();
-      if (r.length()) {
-        stream_for_too_hard << r;
-        stream_for_too_hard.write_if_buffer_holds_more_than(32768);
-      }
-    }
-  }
-
-  return 1;
-}
-
-/*
-  When doing parallel execution, need to hve per-thread instances of everything
-*/
-
-static int
-iwecfp_chunked(data_source_and_type<Molecule>& input, Set_of_Databases& sodb,
-               Fingerprint_Characteristics& fpc, IWString_and_File_Descriptor& output) {
-  // cerr << "Running chunked " << parallel_group_size << '\n';
-
-  SF_Results* res = new SF_Results[parallel_group_size];
-  std::unique_ptr<SF_Results[]> free_res(res);
-  Lookup_Calculation_Results* lcr = new Lookup_Calculation_Results[parallel_group_size];
-  std::unique_ptr<Lookup_Calculation_Results[]> free_lcr(lcr);
-
-  for (int i = 0; i < parallel_group_size; ++i) {
-    lcr[i].initialise(fpc);
-    if (stream_for_too_hard.active()) {
-      res[i].set_accumulate_rejected_molecules(1);
-    }
-  }
-
-  resizable_array_p<Molecule> m;
-
-  while (get_next_group_of_molecules(input, m, parallel_group_size)) {
-    const int n = m.number_elements();
-
-    molecules_read += n;
-
-    if (report_progress()) {
-      cerr << "Processed " << iwstring::with_commas(molecules_read) << " molecules\n";
-    }
-
-    for (int i = 0; i < n; ++i) {
-      iwecfp_single_molecule(*(m[i]), sodb, fpc, lcr[i], res[i]);
-    }
-
-    transfer_to_output_streams(res, n, output, stream_for_too_hard);
-  }
-
-  return 1;
-}
-
-static int
 iwecfp(const char* fname, FileType input_type, Set_of_Databases& sodb,
        Fingerprint_Characteristics& fpc, IWString_and_File_Descriptor& output) {
   data_source_and_type<Molecule> input(input_type, fname);
@@ -1648,11 +1432,7 @@ iwecfp(const char* fname, FileType input_type, Set_of_Databases& sodb,
     return 0;
   }
 
-  if (parallel_group_size > 0) {
-    return iwecfp_chunked(input, sodb, fpc, output);
-  } else {
-    return iwecfp(input, sodb, fpc, output);
-  }
+  return iwecfp(input, sodb, fpc, output);
 }
 
 static void

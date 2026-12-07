@@ -536,6 +536,20 @@ Sparse_Fingerprint_Creator::FixedWidthFingerprint(int nbits) const {
   return result;
 }
 
+int
+Sparse_Fingerprint_Creator::ToFixedBinary(int* bits, int nbits) const {
+  if (nbits <= 0) {
+    return 0;
+  }
+
+  std::fill_n(bits, nbits, 0);
+  for (const auto& [bit, _] : _fp) {
+    bits[bit % nbits] = 1;
+  }
+
+  return 1;
+}
+
 IWString
 Sparse_Fingerprint_Creator::BitsWithoutCounts() const {
   unsigned int* bits = new unsigned int[_fp.size()];

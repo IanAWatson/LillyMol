@@ -71,6 +71,12 @@ class Sparse_Fingerprint_Creator
     // Return a Daylight encoded string of a dense vector of the bits hashed to `nbits`.
     IWString FixedWidthFingerprint(int nbits) const;
 
+    // Fold into `bits`, an array of `nbits` 0/1 flags (one entry per bit index),
+    // via the same `bit % nbits` hashing as FixedWidthFingerprint. Suitable for
+    // passing directly to fixed_bit_vector::FixedBitVector::ConstructFromArrayIWBitsOrder
+    // (e.g. via gfp_context::FixedBitVector::BuildFromArray).
+    int ToFixedBinary(int* bits, int nbits) const;
+
     // Write a fixed width binary fingerprint with `nbits` bits to `output`.
     template <typename O>
     int write_constant_width_fingerprint(uint32_t nbits, const IWString & tag, O&  output) const;

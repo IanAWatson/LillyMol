@@ -86,13 +86,13 @@ def xgboost_evaluate(mdir: str, fname: str)->bool:
     logging.error("Invalid mode in %s", mdir)
     return False
 
-  print(f"classification {proto.classification}")
+  logging.info("classification %s", proto.classification)
   if proto.classification:
     xref = read_class_label_translation(mdir)
     classes = [False] * 2
-    print(f"xref {xref}")
+    logging.info("xref %s", xref)
     for k, v in enumerate(xref.to_numeric):
-      print(f"k #{k} v #{v}")
+      logging.info("k #%d v #%s", k, v)
       classes[k] = v
 
   data = pd.read_csv(fname, sep=' ', header=0)

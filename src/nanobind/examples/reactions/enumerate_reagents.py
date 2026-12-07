@@ -8,7 +8,7 @@ from lillymol import (MolFromSmiles, Reaction, ReactionIterator,
 def main():
     directory = Path(__file__).parent
     reaction = Reaction()
-    assert reaction.read(str(directory / "amide.textproto"))
+    assert reaction.read_proto(str(directory / "amide.textproto"))
     conditions = SidechainMatchConditions()
     count = reaction.add_sidechain_reagents(
         0, str(directory / "amines.smi"), conditions)

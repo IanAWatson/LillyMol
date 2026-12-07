@@ -73,7 +73,7 @@ from lillymol import MolFromSmiles, Reaction
 def main():
     reaction = Reaction()
     reaction_file = Path(__file__).with_name("chlorine_to_fluorine.textproto")
-    assert reaction.read(str(reaction_file))
+    assert reaction.read_proto(str(reaction_file))
     molecule = MolFromSmiles("ClCCCCl dichloropropane")
     assert reaction.in_place_transformations(molecule)
     assert molecule.unique_smiles() == MolFromSmiles("FCCCF").unique_smiles()
@@ -252,7 +252,7 @@ from lillymol import (MolFromSmiles, Reaction, ReactionIterator,
 def main():
     directory = Path(__file__).parent
     reaction = Reaction()
-    assert reaction.read(str(directory / "amide.textproto"))
+    assert reaction.read_proto(str(directory / "amide.textproto"))
     conditions = SidechainMatchConditions()
     count = reaction.add_sidechain_reagents(
         0, str(directory / "amines.smi"), conditions)

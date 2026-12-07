@@ -187,6 +187,12 @@ cc_library(
     ],
 )
 
+cc_test(
+    name = "md5_test",
+    srcs = ["md5_test.cc"],
+    deps = [":sparse_fp_creator", "@googletest//:gtest_main"],
+)
+
 cc_library(
     name = "iw_tabular_data",
     srcs = [

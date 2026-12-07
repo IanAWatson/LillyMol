@@ -39,10 +39,9 @@ typedef struct {
 extern "C" {
 #endif
 
-extern void MD5Init PROTO_LIST ((MD5_CTX *));
-extern void MD5Update PROTO_LIST
-  ((MD5_CTX *, unsigned char *, unsigned int));
-extern void MD5Final PROTO_LIST ((unsigned char [16], MD5_CTX *));
+extern void MD5Init(MD5_CTX *context);
+extern void MD5Update(MD5_CTX *context, unsigned char *input, unsigned int inputLen);
+extern void MD5Final(unsigned char digest[16], MD5_CTX *context);
 
 #if defined(__cplusplus)
 }

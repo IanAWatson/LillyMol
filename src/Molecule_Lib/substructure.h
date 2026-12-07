@@ -1223,6 +1223,11 @@ class Substructure_Atom : public Substructure_Atom_Specifier
     int  add_ncon_preference_object (int n, int p);
 
     int atom_map_number() const { return _atom_map_number;}
+    // Assign a specific, externally-determined map number. Unlike
+    // assign_atom_map_numbers(int&), which only auto-increments atoms that
+    // are still unmapped, this sets an exact value - used by the SMIRKS
+    // heuristic atom-mapper adapter in reaction_from_smirks.cc.
+    void set_atom_map_number(int m) { _atom_map_number = m; }
     int global_id_match() const { return _global_id_match;}
 
     int number_descendants () const;

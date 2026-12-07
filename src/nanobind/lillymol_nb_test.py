@@ -2312,6 +2312,253 @@ sidechain {
         self.assertIsNotNone(product)
         self.assertEqual(product.unique_smiles(), "O=C(Nc1ccc(C)cc1)c1ccccc1")
 
+    # An unmapped LHS smirks atom whose element does not appear anywhere in
+    # the product (e.g. [U] in a dummy-atom-connector smirks) must be
+    # removed as a single atom - not left in the product, and not have its
+    # whole FRAGMENT removed (which, by the time removal runs, is the
+    # already-joined product molecule - see
+    # reaction_from_smirks.cc:IdentifyUnmappedLeavingAtoms).
+
+    def test_reaction_smirks_two_component_dummy_connector(self):
+        # The original bug report: both [U] atoms were left in the product
+        # and the join bond was formed onto an uninvolved copy of the
+        # scaffold/sidechain, e.g. "[U]C(CN)C1([U])=CC=CC=C1" instead of
+        # phenethylamine.
+        scaffold = lillymol.MolFromSmiles("[U]CCN")
+        sidechain = lillymol.MolFromSmiles("[U]c1ccccc1")
+        reaction = lillymol.Reaction()
+        self.assertTrue(reaction.construct_from_smirks(
+            "[U]-[*:1].[U]-[*:2]>>[*:1]-[*:2]"))
+        product = reaction.perform_reaction(scaffold, [sidechain])
+        self.assertIsNotNone(product)
+        self.assertEqual(product.unique_smiles(), "NCCc1ccccc1")
+
+    def test_reaction_smirks_single_component_unmapped_leaving_atom(self):
+        scaffold = lillymol.MolFromSmiles("[U]CCN")
+        reaction = lillymol.Reaction()
+        self.assertTrue(reaction.construct_from_smirks("[U]-[*:1]>>[*:1]"))
+        self.assertTrue(reaction.in_place_transformations(scaffold))
+        self.assertEqual(scaffold.unique_smiles(), "NCC")
+
+    def test_reaction_smirks_scaffold_side_atom_explicitly_mapped(self):
+        # The scaffold's own dummy is given an explicit (and then dropped)
+        # map number; only the sidechain's dummy is left unmapped. Exercises
+        # the unmapped-removal path on the sidechain side only.
+        scaffold = lillymol.MolFromSmiles("[U]CCN")
+        sidechain = lillymol.MolFromSmiles("[U]c1ccccc1")
+        reaction = lillymol.Reaction()
+        self.assertTrue(reaction.construct_from_smirks(
+            "[U:3]-[*:1].[U]-[*:2]>>[*:1]-[*:2]"))
+        product = reaction.perform_reaction(scaffold, [sidechain])
+        self.assertIsNotNone(product)
+        self.assertEqual(product.unique_smiles(), "NCCc1ccccc1")
+
+    def test_reaction_smirks_sidechain_side_atom_explicitly_mapped(self):
+        # Mirror of the above: only the scaffold's dummy is left unmapped.
+        scaffold = lillymol.MolFromSmiles("[U]CCN")
+        sidechain = lillymol.MolFromSmiles("[U]c1ccccc1")
+        reaction = lillymol.Reaction()
+        self.assertTrue(reaction.construct_from_smirks(
+            "[U]-[*:1].[U:4]-[*:2]>>[*:1]-[*:2]"))
+        product = reaction.perform_reaction(scaffold, [sidechain])
+        self.assertIsNotNone(product)
+        self.assertEqual(product.unique_smiles(), "NCCc1ccccc1")
+
+    def test_reaction_smirks_wildcard_dummy_atom(self):
+        # Same idiom with a generic wildcard/isotope dummy instead of
+        # element U - confirms the fix is not specific to any one
+        # placeholder element.
+        scaffold = lillymol.MolFromSmiles("[1*]CCN")
+        sidechain = lillymol.MolFromSmiles("[1*]c1ccccc1")
+        reaction = lillymol.Reaction()
+        self.assertTrue(reaction.construct_from_smirks(
+            "[#0]-[*:1].[#0]-[*:2]>>[*:1]-[*:2]"))
+        product = reaction.perform_reaction(scaffold, [sidechain])
+        self.assertIsNotNone(product)
+        self.assertEqual(product.unique_smiles(), "NCCc1ccccc1")
+
+    def test_reaction_smirks_double_bond_connector(self):
+        # The repository's own src/test/trxn/smirks_disappearing_element
+        # fixture (N=[U] + NC(N)=[U] -> N=C(N)N via a DOUBLE bond join),
+        # confirming the fix is not specific to single bonds.
+        r1 = lillymol.MolFromSmiles("N=[U]")
+        r2 = lillymol.MolFromSmiles("NC(N)=[U]")
+        reaction = lillymol.Reaction()
+        self.assertTrue(reaction.construct_from_smirks(
+            "[U]=[*:1].[U]=[*:2]>>[*:1]=[*:2]"))
+        product = reaction.perform_reaction(r1, [r2])
+        self.assertIsNotNone(product)
+        self.assertEqual(product.unique_smiles(), "N=C(N)N")
+
+    def test_reaction_smirks_retained_unmapped_substituent_survives(self):
+        # Regression guard: an ORDINARY unmapped atom whose element DOES
+        # appear elsewhere in the product (so it is not a leaving group)
+        # must be left alone - a plain, very common "untouched substituent
+        # next to the reacting centre" pattern. The retained substituent's
+        # carbon is tied to a MAPPED carbon (CH2:9) to avoid a separate,
+        # pre-existing LillyMol smirks limitation where an atom left
+        # unmapped on BOTH the reactant and product sides (e.g. a plain,
+        # unmapped "c" appearing unchanged on both sides) is not recognised
+        # as the same atom and gets duplicated - that is not what this test
+        # is checking.
+        scaffold = lillymol.MolFromSmiles("C[CH2:9]Br")
+        reaction = lillymol.Reaction()
+        self.assertTrue(reaction.construct_from_smirks(
+            "[CH2:9][Br:1]>>[CH2:9][Cl:1]"))
+        self.assertTrue(reaction.in_place_transformations(scaffold))
+        self.assertEqual(scaffold.natoms(), 3)
+        self.assertEqual(scaffold.unique_smiles(), "ClCC")
+
+    def test_reaction_smirks_ring_atoms_survive(self):
+        # Regression guard: unmapped RING atoms (carbon, same element as
+        # other mapped/retained atoms in the product) must not be removed.
+        # The ring attachment atom is mapped (c:9) for the same reason as
+        # above - this test is about ring-atom survival, not the separate
+        # both-sides-unmapped duplication limitation.
+        scaffold = lillymol.MolFromSmiles("c1ccccc1CO")
+        reaction = lillymol.Reaction()
+        self.assertTrue(reaction.construct_from_smirks(
+            "[c:9][CH2:1][OH:2]>>[c:9][CH2:1][Cl]"))
+        self.assertTrue(reaction.in_place_transformations(scaffold))
+        self.assertEqual(scaffold.natoms(), 8)  # 6 ring + CH2 + Cl, ring intact
+        self.assertEqual(scaffold.unique_smiles(), "ClCc1ccccc1")
+
+    def test_reaction_smirks_heuristic_mapper_resolves_unique_pair(self):
+        # No explicit atom map numbers at all. Before the heuristic atom
+        # mapper pre-pass, this was refused outright (Br unmapped on the
+        # LHS, Cl unmapped on the RHS - "unmapped on both sides" ambiguity).
+        # There is exactly one unmapped carbon on each side too, and the
+        # per-element unmapped-atom counts match on both sides (1 C, 1
+        # halogen each), so the mapper's connectivity hash can uniquely,
+        # and correctly, resolve both pairs, allowing construction to
+        # succeed.
+        reaction = lillymol.Reaction()
+        self.assertTrue(reaction.construct_from_smirks("C[Br:1]>>C[Cl:1]"))
+        scaffold = lillymol.MolFromSmiles("CBr")
+        match = reaction.substructure_search_matches(scaffold)[0]
+        product = reaction.perform_reaction(scaffold, match)
+        self.assertIsNotNone(product)
+        self.assertEqual(product.natoms(), 2)
+        self.assertEqual(product.unique_smiles(), "ClC")
+
+    def test_reaction_smirks_heuristic_mapper_rejects_unequal_unmapped_counts(self):
+        # The heuristic mapper's hash tiers are purely local (element,
+        # connectivity, neighbour shells) with no check that the number of
+        # unmapped atoms of a given element is even the same on both sides.
+        # Two unmapped carbons on the LHS (ncon 1 and ncon 2) versus one on
+        # the RHS (ncon 1) lets a naive connectivity hash "uniquely" - but
+        # wrongly - pair the LHS's terminal methyl carbon with the RHS
+        # carbon, instead of the carbon actually attached to the leaving
+        # bromine. This must be refused, not silently produce a malformed
+        # product (confirmed directly during development: an earlier,
+        # unguarded version of this feature produced a bogus 3-membered
+        # ring "Cl1CC1" here instead of refusing).
+        reaction = lillymol.Reaction()
+        self.assertFalse(reaction.construct_from_smirks("CC[Br:1]>>C[Cl:1]"))
+
+    def test_reaction_smirks_heuristic_mapper_still_refuses_genuine_ambiguity(self):
+        # No explicit map numbers anywhere, and the per-element unmapped
+        # counts are balanced (1 C either side) - the count-match guard
+        # alone would not catch this. But it is still genuinely ambiguous:
+        # an entire unmapped substituent/ring present unchanged on both
+        # sides has no mapped anchor anywhere nearby for the mapper's
+        # connectivity hashing to key off; whether the heuristic mapper
+        # resolves it or not, construction must not silently duplicate the
+        # substituent (the original bug this session's "fail loudly"
+        # ambiguity check was written to catch).
+        reaction = lillymol.Reaction()
+        self.assertFalse(reaction.construct_from_smirks("Cc1ccccc1>>Nc1ccccc1"))
+
+    def test_reaction_smirks_multiple_roots_in_one_component(self):
+        # A scaffold (or sidechain/product) component's SMARTS can have more
+        # than one dot-disconnected root fragment, grouped by parens into one
+        # reactant template, e.g. two separate connector pairs both living in
+        # the scaffold side: "([U]-[*:1].[Np]-[*:2])". Confirmed a real bug
+        # during development: every tree-walking helper in
+        # reaction_from_smirks.cc (leaving-atom removal, the ambiguity-
+        # refusal check, IdentifyMissingElements/SetRemoveAtomicNumber, and
+        # the heuristic atom-mapper adapter) only ever looked at
+        # root_atom(0), silently ignoring the second root - the real mod_sss
+        # "b1" reaction produced a malformed product (leftover connector
+        # atom, broken aromaticity) because of this. Minimal repro: a plain
+        # (non-aromatic) version of the same two-connector-pair topology.
+        reaction = lillymol.Reaction()
+        self.assertTrue(reaction.construct_from_smirks(
+            "([U]-[*:1].[Np]-[*:2]).[U]-[*:3].[Np]-[*:4]>>([*:1]-[*:3].[*:2]-[*:4])"))
+        scaffold = lillymol.MolFromSmiles("[U]CC[Np]")
+        s2 = lillymol.MolFromSmiles("[U]N")
+        s3 = lillymol.MolFromSmiles("[Np]O")
+        products = reaction.perform_reaction_to_list(scaffold, [s2, s3])
+        self.assertEqual(len(products), 1)
+        self.assertEqual(products[0].natoms(), 4)
+        self.assertEqual(products[0].unique_smiles(), "OCCN")
+
+    def test_reaction_to_textproto_round_trips_smirks_construction(self):
+        # BuildProto (bound as to_textproto) previously only reproduced a
+        # reaction's smarts text for proto-constructed reactions - a SMIRKS-
+        # constructed Reaction had an empty _smarts retained, so the emitted
+        # textproto silently omitted the scaffold/sidechain `smarts` field
+        # entirely, making construct_from_textproto on that output fail to
+        # find any query to match. Fixed by having construct_from_smirks
+        # itself retain each component's smarts text (Reaction_Site::
+        # retain_smarts), the same mechanism ConstructFromProto already used.
+        # Also confirms a separate, independently-found bug is gone:
+        # Sidechain_Reaction_Site::BuildProto called the base
+        # Reaction_Site::BuildProto twice, duplicating every remove_atom (and
+        # similar) entry for any sidechain with something to remove.
+        reaction = lillymol.Reaction()
+        self.assertTrue(reaction.construct_from_smirks(
+            "[U]-[*:1].[U]-[*:2]>>[*:1]-[*:2]"))
+        text = reaction.to_textproto()
+        self.assertIsNotNone(text)
+        self.assertEqual(text.count("remove_atom"), 2)  # one per component, not duplicated
+        self.assertIn('smarts: "[U]-[*:1]"', text)
+        self.assertIn('smarts: "[U]-[*:2]"', text)
+
+        roundtrip = lillymol.Reaction()
+        self.assertTrue(roundtrip.construct_from_textproto(text))
+
+        scaffold = lillymol.MolFromSmiles("[U]CCN")
+        sidechain = lillymol.MolFromSmiles("[U]c1ccccc1")
+        original = reaction.perform_reaction_to_list(scaffold, [sidechain])
+        rebuilt = roundtrip.perform_reaction_to_list(scaffold, [sidechain])
+        self.assertEqual([m.unique_smiles() for m in original],
+                         [m.unique_smiles() for m in rebuilt])
+        self.assertEqual([m.unique_smiles() for m in original], ["NCCc1ccccc1"])
+
+    def test_reaction_perform_reaction_rejects_wrong_sidechain_count(self):
+        # A sidechains list whose length does not match the reaction's own
+        # number_sidechains() is a caller programming error (wrong number of
+        # reagents for this reaction), distinct from add_sidechain_reagent
+        # later rejecting an individual reagent for not matching its
+        # sidechain's query (a legitimate "does not fit this role" outcome,
+        # left to report via None/empty return - see the test below).
+        reaction = lillymol.Reaction()
+        self.assertTrue(reaction.construct_from_smirks(
+            "[U]-[*:1].[U]-[*:2]>>[*:1]-[*:2]"))
+        scaffold = lillymol.MolFromSmiles("[U]CCN")
+        sidechain = lillymol.MolFromSmiles("[U]c1ccccc1")
+        with self.assertRaises(ValueError):
+            reaction.perform_reaction(scaffold, [sidechain, sidechain])
+        with self.assertRaises(ValueError):
+            reaction.perform_reaction_to_list(scaffold, [])
+        with self.assertRaises(ValueError):
+            reaction.perform_reaction_to_list(scaffold, [sidechain, sidechain])
+        with self.assertRaises(ValueError):
+            reaction.perform_reaction([scaffold, sidechain, sidechain])
+
+    def test_reaction_perform_reaction_returns_none_for_nonmatching_reagent(self):
+        # A reagent that does not match its sidechain's substructure query
+        # is a legitimate chemistry outcome, not a caller error - confirms
+        # this still returns None (does not raise) after the error-handling
+        # tightening above.
+        reaction = lillymol.Reaction()
+        self.assertTrue(reaction.construct_from_smirks(
+            "[U]-[*:1].[U]-[*:2]>>[*:1]-[*:2]"))
+        scaffold = lillymol.MolFromSmiles("[U]CCN")
+        not_a_fit = lillymol.MolFromSmiles("CCCC")
+        self.assertIsNone(reaction.perform_reaction(scaffold, [not_a_fit]))
+
     def test_reaction_accepts_embedding_lists(self):
         reaction = lillymol.Reaction()
         self.assertTrue(reaction.construct_from_smirks("[Cl:1]>>[F:1]"))

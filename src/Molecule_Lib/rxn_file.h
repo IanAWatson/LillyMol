@@ -963,6 +963,16 @@ class RXN_File
     int build_from_reaction_smiles(const const_IWSubstring & buffer,
                                    int component_grouping_is_plus);
 
+    // Adopt a single already-built reagent and a single already-built
+    // product molecule (no file/smiles parsing - the caller has built
+    // these programmatically, e.g. a synthetic molecule derived from a
+    // SMIRKS query tree) as this RXN_File's sole reagent/product, ready for
+    // prepare_for_reaction_construction() to run its heuristic atom mapper
+    // over them. Unlike build_from_reaction_smiles, does not touch
+    // _do_automatic_atom_mapping - it is left at its constructor default.
+    bool AdoptReagentAndProduct(ISIS_RXN_FILE_Molecule&& reagent,
+                                ISIS_RXN_FILE_Molecule&& product);
+
     int do_write(std::ostream &) const;
     int do_write(const char * fname) const;
 

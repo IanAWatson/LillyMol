@@ -2375,6 +2375,50 @@ identify_reagent_and_atom_number(int t, int &m, int &a) {
 /*
   We have an unmapped, or poorly mapped reaction. See if we can
   establish some atom mapping
+
+  KNOWN LIMITATION, by design, not something we plan to fix: this and
+  _map_unmapped_atoms below hash each UNMAPPED atom by an increasingly
+  specific, but still purely LOCAL, signature (element, then
+  element+aromaticity, then element+connections+bonds, then expanding
+  neighbour-shells - see Just_Atomic_Number/Atomic_Number_and_Aromaticity/
+  Connections_and_Bonds/Neighbours_and_Connections/Shell_Based below) and
+  commits to a match whenever that signature happens to be unique on both
+  the reagent and product side. There is no global conservation check
+  anywhere in this process - not even "the same number of atoms of this
+  element are unmapped on both sides" - so a rearrangement (a [1,2]-shift,
+  ring contraction/expansion, neighbouring-group participation, or any case
+  where the chemically correct correspondence is topologically CROSSED
+  relative to what plain shape-similarity suggests) can produce a
+  confident, locally-unique, but chemically WRONG pairing. This is not a
+  bug to patch: detecting it in general requires knowing the reaction
+  mechanism or the correct answer, which is exactly why robust reaction
+  atom-mapping is its own hard, separately-studied problem (see e.g.
+  RXNMapper and similar tools) rather than something a handful of local
+  hash tiers can solve. A caller that also knows the per-element unmapped
+  atom counts going in (e.g. reaction_from_smirks.cc's
+  ResolveUnmappedAtomsViaHeuristicMapper) can and does defend against the
+  common, cheaply-detectable instance of this - unequal unmapped-atom
+  counts between the two sides, which is sufficient to flag the specific
+  case found during development (CC[Br:1]>>C[Cl:1] previously mismapped
+  the wrong carbon) - but that guard is necessarily partial: a rearrangement
+  with EQUAL per-element unmapped counts on both sides is not caught by it,
+  and cannot be, by any comparably cheap check.
+  We considered, and deliberately decided against, adding a weaker partial
+  signal here: flagging (to stderr) any match that was only established by
+  one of the deeper, structure-assuming tiers (Connections_and_Bonds or
+  Shell_Based) rather than trivial element-only uniqueness, since those
+  deeper tiers are where rearrangement-sensitivity actually lives. That
+  would be a noisy risk indicator, not a correctness check - real false
+  positives (flagging genuinely correct matches) and real false negatives
+  (a confound that still looks locally unique several shells deep) - and
+  this mapper is already a secondary fallback (the primary source of atom
+  maps has historically been a commercial tool; this is only invoked when
+  that has not already supplied them), so we chose not to invest further
+  tuning effort into it. If you are relying on this mapper for correctness-
+  critical MDL/.rxn reaction files (its original use case) rather than as a
+  best-effort pre-pass, be aware of this limitation and verify its output
+  independently rather than trusting it blindly, particularly for anything
+  involving a rearrangement.
 */
 
 int
@@ -3022,33 +3066,6 @@ molecules_with_at_least_one_inter_fragment_change(const ISIS_RXN_FILE_Molecule *
   }
 
   return rc;
-}
-
-static int
-report_mapping_result(ISIS_RXN_FILE_Molecule *m, const int n, std::ostream &output) {
-  int atoms_in_set = 0;
-  int atoms_mapped = 0;
-
-  for (int i = 0; i < n; i++) {
-    const ISIS_RXN_FILE_Molecule &mi = m[i];
-
-    const int matoms = mi.natoms();
-
-    atoms_in_set += matoms;
-
-    const int atoms_mapped_this_molecule =
-        count_non_zero_occurrences_in_array(mi.atom_map(), matoms);
-
-    //  output << "Component " << i << " " << matoms << " atoms, " <<
-    //  atoms_mapped_this_molecule << " atoms mapped\n";
-
-    atoms_mapped += atoms_mapped_this_molecule;
-  }
-
-  output << n << " molecules, " << atoms_in_set << " atoms, " << atoms_mapped
-         << " atoms mapped\n";
-
-  return output.good();
 }
 
 static int
@@ -3724,9 +3741,6 @@ RXN_File::prepare_for_reaction_construction() {
 
       h = highest_atom_map;
     }
-
-    report_mapping_result(_reagent, _nr, cerr);
-    report_mapping_result(_product, _np, cerr);
 
     transfer_atom_numbers(_reagent, _nr);
     transfer_atom_numbers(_product, _np);

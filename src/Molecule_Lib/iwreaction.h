@@ -1106,7 +1106,22 @@ class Reaction_Site : public Substructure_Query
     int unique_id () const { return _unique_id;}
     void set_unique_id (int s) { _unique_id = s;}
 
+    // Retain the smarts text used to build this component's query, so
+    // BuildProto can reproduce it later - populated today only by the
+    // proto-construction path (ConstructFromProto) and by
+    // construct_from_smirks; a component built some other way (e.g. the
+    // MSI/.qry file formats) will have an empty _smarts here and BuildProto
+    // will omit its smarts field, same as always.
+    void retain_smarts(const IWString& s) { _smarts << new IWString(s); }
+
     int will_remove_atoms () const { return _atoms_to_be_removed.number_elements() + _fragments_to_be_removed.number_elements();}
+
+    // Read-only access to the pending atom-removal list, so callers (e.g.
+    // the SMIRKS heuristic atom-mapper adapter) can skip atoms already
+    // marked for removal without waiting for removal to actually happen -
+    // add_atom_to_be_removed only queues an atom number here, it does not
+    // touch the query tree itself.
+    const resizable_array<int>& atoms_to_be_removed() const { return _atoms_to_be_removed; }
 
     int adjust_matched_atoms_in_component (const extending_resizable_array<int> & xref);
 
@@ -1652,8 +1667,7 @@ class IWReaction : public Scaffold_Reaction_Site
                                     const Substructure_Atom_Specifier & q1,
                                     const Substructure_Atom_Specifier & q2);
 
-    void IdentifyMissingElements(const Substructure_Atom& product_molecule, resizable_array<atomic_number_t>& atomic_numbers_lost);
-    void IdentifyUnmappedAtomsThatDisappear(const Substructure_Atom& product_molecule, resizable_array<int>& atoms_lost);
+    void IdentifyMissingElements(const Substructure_Query& product_molecule, resizable_array<atomic_number_t>& atomic_numbers_lost);
 
     int SetRemoveAtomicNumber(atomic_number_t z);
 
@@ -1878,8 +1892,31 @@ extern void set_iwreaction_display_take_first_reagent_from_each_sidechain_warnin
 // Does not work very well, creates problems in several cases. TODO:ianwatson fix (low priority).
 extern void set_smirks_remove_elements_in_lhs_but_missing_in_rhs(int s);
 
-// Specific to smirks parsing.
-// Will remove U in something like  [U]-[C:1]>>[*:1]
-// extern void set_smirks_remove_unmapped_atoms_in_lhs(int s);
+// Specific to smirks parsing. An unmapped LHS atom whose element does not
+// appear anywhere in the product (e.g. U in [U]-[*:1].[U]-[*:2]>>[*:1]-[*:2],
+// the common dummy-atom-connector idiom) is removed as a single atom.
+// Correctly handles the inter-particle-bond case this is normally used for
+// (the dummy's own fragment gets merged with another reactant's fragment
+// via the new bond, so a WHOLE-FRAGMENT removal - as used for explicitly
+// mapped leaving atoms, see smirks_lost_atom_means_remove_frgment above -
+// would delete the entire joined product; this path always removes just
+// the one atom). On by default (remove_unmapped_atoms_in_lhs = 1 in
+// reaction_from_smirks.cc); setter kept for anyone who needs to disable it.
+extern void set_smirks_remove_unmapped_atoms_in_lhs(int s);
+
+// Specific to smirks parsing. Before refusing an ambiguous unmapped-on-
+// both-sides SMIRKS, try LillyMol's existing RXN_File heuristic atom
+// mapper (the same machinery used for .rxn files and reaction-smiles) on a
+// synthetic molecule pair derived from the query trees, to see if it can
+// uniquely resolve some of the currently-unmapped atoms on its own. Best-
+// effort heuristic, not a robust/complete atom mapper: safe to fail
+// (atoms it can't resolve fall through to the refusal check unchanged),
+// but in principle could assign a confidently-wrong mapping via its
+// synthetic-element labeling for atoms with no concrete element, or its
+// single-bond default for an ambiguous SMARTS bond like "-,=" (see
+// reaction_from_smirks.cc for the full discussion). On by default
+// (resolve_unmapped_atoms_via_heuristic_mapper = 1); setter kept for
+// anyone who needs strictly conservative behaviour.
+extern void set_smirks_resolve_unmapped_atoms_via_heuristic_mapper(int s);
 
 #endif  // MOLECULE_LIB_IWREACTION_H_

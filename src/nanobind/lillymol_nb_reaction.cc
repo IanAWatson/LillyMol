@@ -8,6 +8,8 @@
 #include <string>
 #include <vector>
 
+#include "google/protobuf/text_format.h"
+
 #include "Foundational/iwmisc/proto_support.h"
 #include "Molecule_Lib/iwreaction.h"
 
@@ -48,6 +50,21 @@ ConstructReactionFromTextProto(IWReaction& reaction, const std::string& textprot
   IWString dirname(".");
   Sidechain_Match_Conditions smc;
   return reaction.ConstructFromTextProto(textproto, dirname, smc);
+}
+
+std::optional<std::string>
+ReactionToTextProto(const IWReaction& reaction) {
+  ReactionProto::Reaction proto;
+  if (!reaction.BuildProto(proto)) {
+    return std::nullopt;
+  }
+
+  std::string result;
+  if (!google::protobuf::TextFormat::PrintToString(proto, &result)) {
+    return std::nullopt;
+  }
+
+  return result;
 }
 
 bool
@@ -142,7 +159,7 @@ ReactionSubstructureSearchEmbeddings(IWReaction& reaction, Molecule& mol) {
 }
 
 std::optional<Molecule>
-PerformReactionWithEmbedding(IWReaction& reaction, Molecule& scaffold,
+PerformReactionWithEmbedding(IWReaction& reaction, const Molecule& scaffold,
                              const Set_of_Atoms& embedding) {
   Molecule product;
   if (!reaction.perform_reaction(&scaffold, &embedding, product)) {
@@ -152,7 +169,7 @@ PerformReactionWithEmbedding(IWReaction& reaction, Molecule& scaffold,
 }
 
 bool
-PerformReactionWithProduct(IWReaction& reaction, Molecule& scaffold,
+PerformReactionWithProduct(IWReaction& reaction, const Molecule& scaffold,
                            const Set_of_Atoms& embedding, Molecule& product) {
   return reaction.perform_reaction(&scaffold, &embedding, product);
 }
@@ -196,16 +213,36 @@ CheckNoNullMolecules(const std::vector<Molecule*>& mols, const char* caller) {
   }
 }
 
+// A `sidechains` list whose length does not match the reaction's own
+// number_sidechains() is a caller programming error (the wrong number of
+// reagents for this reaction), not a chemistry outcome - distinct from
+// add_sidechain_reagent later rejecting an individual reagent because it
+// does not match that sidechain's substructure query, which IS a
+// legitimate "this reagent does not fit this role" result and is left to
+// report as a None/empty return, not an exception.
+void
+CheckSidechainCount(const IWReaction& reaction, size_t n, const char* caller) {
+  const int expected = reaction.number_sidechains();
+  if (static_cast<int>(n) != expected) {
+    throw nb::value_error((std::string(caller) + ":expected " +
+                           std::to_string(expected) + " sidechain reagent(s), got " +
+                           std::to_string(n)).c_str());
+  }
+}
+
+
 std::optional<Molecule>
-PerformReactionWithSidechainVectorAndEmbedding(IWReaction& reaction, Molecule& scaffold,
+PerformReactionWithSidechainVectorAndEmbedding(IWReaction& reaction, const Molecule& scaffold,
                                                const Set_of_Atoms& scaffold_embedding,
                                                std::vector<Molecule*> sidechains) {
   CheckNoNullMolecules(sidechains, "perform_reaction");
+  CheckSidechainCount(reaction, sidechains.size(), "perform_reaction");
   Sidechain_Match_Conditions smc;
   for (uint32_t i = 0; i < sidechains.size(); ++i) {
     if (!reaction.add_sidechain_reagent(i, *sidechains[i], smc)) {
-      std::cerr << "perform_reaction:cannot add sidechain reagent "
-                << sidechains[i]->name() << '\n';
+      // Reagent does not match this sidechain's substructure query - a
+      // legitimate "this reagent does not fit this role" outcome, not a
+      // caller error, so report it via the return value, not an exception.
       reaction.remove_all_reagents();
       return std::nullopt;
     }
@@ -218,7 +255,6 @@ PerformReactionWithSidechainVectorAndEmbedding(IWReaction& reaction, Molecule& s
     return result;
   }
 
-  std::cerr << "Cannot react " << scaffold.name() << '\n';
   return std::nullopt;
 }
 
@@ -226,11 +262,10 @@ std::optional<Molecule>
 PerformReactionWithSidechainVector(IWReaction& reaction, Molecule& scaffold,
                                    std::vector<Molecule*> sidechains) {
   CheckNoNullMolecules(sidechains, "perform_reaction");
+  CheckSidechainCount(reaction, sidechains.size(), "perform_reaction");
   Sidechain_Match_Conditions smc;
   for (uint32_t i = 0; i < sidechains.size(); ++i) {
     if (!reaction.add_sidechain_reagent(i, *sidechains[i], smc)) {
-      std::cerr << "perform_reaction:cannot add sidechain reagent "
-                << sidechains[i]->name() << '\n';
       reaction.remove_all_reagents();
       return std::nullopt;
     }
@@ -238,7 +273,9 @@ PerformReactionWithSidechainVector(IWReaction& reaction, Molecule& scaffold,
 
   Substructure_Results sresults;
   if (reaction.substructure_search(scaffold, sresults) != 1) {
-    std::cerr << "perform_reaction:not 1 match to scaffold " << scaffold.name() << '\n';
+    // Zero matches, or more than one - both legitimate outcomes (this
+    // overload requires exactly one scaffold embedding; use the explicit-
+    // embedding overload when there is more than one), not caller errors.
     reaction.remove_all_reagents();
     return std::nullopt;
   }
@@ -250,7 +287,6 @@ PerformReactionWithSidechainVector(IWReaction& reaction, Molecule& scaffold,
     return result;
   }
 
-  std::cerr << "Cannot react " << scaffold.name() << '\n';
   return std::nullopt;
 }
 
@@ -258,6 +294,7 @@ std::vector<Molecule>
 PerformReactionToList(IWReaction& reaction, Molecule& scaffold,
                       std::vector<Molecule*> sidechains) {
   CheckNoNullMolecules(sidechains, "perform_reaction_to_list");
+  CheckSidechainCount(reaction, sidechains.size(), "perform_reaction_to_list");
   std::vector<Molecule> result;
 
   Sidechain_Match_Conditions smc;
@@ -266,8 +303,9 @@ PerformReactionToList(IWReaction& reaction, Molecule& scaffold,
   int number_reagents = 0;
   for (uint32_t i = 0; i < sidechains.size(); ++i) {
     if (!reaction.add_sidechain_reagent(i, *sidechains[i], smc)) {
-      std::cerr << "perform_reaction:cannot add sidechain reagent "
-                << sidechains[i]->name() << '\n';
+      // Reagent does not match this sidechain's query - legitimate
+      // outcome, not a caller error; returns an empty/partial list rather
+      // than raising.
       reaction.remove_all_reagents();
       return result;
     }
@@ -281,7 +319,6 @@ PerformReactionToList(IWReaction& reaction, Molecule& scaffold,
 
   Substructure_Results sresults;
   if (reaction.substructure_search(scaffold, sresults) == 0) {
-    std::cerr << "perform_reaction:no match to scaffold " << scaffold.name() << '\n';
     reaction.remove_all_reagents();
     return result;
   }
@@ -308,10 +345,10 @@ PerformReactionWithReagents(IWReaction& reaction, std::vector<Molecule*> reagent
   if (reagents.empty()) {
     throw std::invalid_argument("perform_reaction requires at least one reagent");
   }
+  CheckSidechainCount(reaction, reagents.size() - 1, "perform_reaction");
 
   Substructure_Results scaffold_sresults;
   if (reaction.substructure_search(*reagents[0], scaffold_sresults) == 0) {
-    std::cerr << "perform_reaction::no match to scaffold " << reagents[0]->name() << '\n';
     return std::nullopt;
   }
 
@@ -322,14 +359,12 @@ PerformReactionWithReagents(IWReaction& reaction, std::vector<Molecule*> reagent
 
   for (size_t i = 1; i < reagents.size(); ++i) {
     if (!reaction.add_sidechain_reagent(i - 1, *reagents[i], smc)) {
-      std::cerr << "perform_reaction:cannot add " << reagents[i]->name() << '\n';
       return std::nullopt;
     }
   }
 
   Molecule product;
   if (!reaction.perform_reaction(reagents[0], scaffold_sresults.embedding(0), product)) {
-    std::cerr << "perform_reaction:reaction failed\n";
     reaction.remove_all_reagents();
     return std::nullopt;
   }
@@ -394,9 +429,6 @@ BindReaction(nb::module_& m) {
       })
       .def("name", &ReactionName, "Name")
       .def("set_name", &SetReactionName, nb::arg("name"), "Assign new reaction name")
-      .def("read", [](IWReaction& reaction, const std::string& fname) -> bool {
-             return ReadReaction(fname, reaction);
-           }, nb::arg("fname"), "Read textproto reaction")
       .def("read_proto", [](IWReaction& reaction, const std::string& fname) -> bool {
              return ReadReaction(fname, reaction);
            }, nb::arg("fname"), "Read textproto reaction")
@@ -404,6 +436,8 @@ BindReaction(nb::module_& m) {
            "Build from SMIRKS")
       .def("construct_from_textproto", &ConstructReactionFromTextProto,
            nb::arg("textproto"), "Build from a reaction textproto string")
+      .def("to_textproto", &ReactionToTextProto,
+           "Return this reaction as a textproto string, or None on failure")
       .def("write_msi", &WriteReactionMsi, nb::arg("fname"))
       .def("sidechain_name", &SidechainName, nb::arg("sidechain_number"),
            nb::arg("reagent_number"),
@@ -453,11 +487,11 @@ BindReaction(nb::module_& m) {
            "Generate product based on embedding and iterator")
       // Accept search-result lists here without introducing implicit conversion
       // to Set_of_Atoms throughout the Python API.
-      .def("perform_reaction", [](IWReaction& reaction, Molecule& scaffold,
+      .def("perform_reaction", [](IWReaction& reaction, const Molecule& scaffold,
                                    const std::vector<int>& embedding, Molecule& product) {
              return PerformReactionWithProduct(reaction, scaffold, Set_of_Atoms(embedding), product);
            }, nb::arg("scaffold"), nb::arg("embedding"), nb::arg("product"))
-      .def("perform_reaction", [](IWReaction& reaction, Molecule& scaffold,
+      .def("perform_reaction", [](IWReaction& reaction, const Molecule& scaffold,
                                    const std::vector<int>& embedding) {
              return PerformReactionWithEmbedding(reaction, scaffold, Set_of_Atoms(embedding));
            }, nb::arg("scaffold"), nb::arg("embedding"))
@@ -466,7 +500,7 @@ BindReaction(nb::module_& m) {
                                    const Reaction_Iterator& iterator) {
              return PerformReactionWithIterator(reaction, scaffold, Set_of_Atoms(embedding), iterator);
            }, nb::arg("scaffold"), nb::arg("embedding"), nb::arg("iterator"))
-      .def("perform_reaction", [](IWReaction& reaction, Molecule& scaffold,
+      .def("perform_reaction", [](IWReaction& reaction, const Molecule& scaffold,
                                    const std::vector<int>& embedding,
                                    std::vector<Molecule*> sidechains) {
              return PerformReactionWithSidechainVectorAndEmbedding(
@@ -492,6 +526,16 @@ BindReaction(nb::module_& m) {
         &set_smirks_remove_elements_in_lhs_but_missing_in_rhs,
         nb::arg("value"),
         "Unmapped reagent atoms with elements not in RHS are removed");
+  m.def("set_smirks_remove_unmapped_atoms_in_lhs",
+        &set_smirks_remove_unmapped_atoms_in_lhs,
+        nb::arg("value"),
+        "An unmapped LHS atom whose element does not appear anywhere in the "
+        "product is removed (the dummy-atom-connector idiom). On by default.");
+  m.def("set_smirks_resolve_unmapped_atoms_via_heuristic_mapper",
+        &set_smirks_resolve_unmapped_atoms_via_heuristic_mapper,
+        nb::arg("value"),
+        "Before refusing an ambiguous unmapped-on-both-sides SMIRKS, try "
+        "LillyMol's heuristic atom mapper to resolve it. On by default.");
 }
 
 }  // namespace lillymol_nb

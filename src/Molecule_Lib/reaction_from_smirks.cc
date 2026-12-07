@@ -2,6 +2,8 @@
 
 #include <iostream>
 #include <memory>
+#include <unordered_map>
+#include <vector>
 
 #include "Foundational/iwmisc/misc.h"
 
@@ -14,6 +16,7 @@
 
 #include "iwreaction.h"
 #include "molecule_to_query.h"
+#include "rxn_file.h"
 
 using std::cerr;
 
@@ -32,12 +35,47 @@ set_smirks_remove_elements_in_lhs_but_missing_in_rhs(int s) {
   remove_elements_in_lhs_but_missing_in_rhs = s;
 }
 
-// This can also deal with [U]-[C:1>>[*:1]
-static int remove_unmapped_atoms_in_lhs = 0;
+// This can also deal with [U]-[C:1]>>[*:1] - an unmapped atom on the LHS
+// whose element does not appear anywhere in the product is a leaving-group/
+// connector atom and is removed. On by default: this is the correct,
+// expected handling of the common "anonymous dummy-atom connector" SMIRKS
+// idiom (e.g. [U]-[*:1].[U]-[*:2]>>[*:1]-[*:2]), not an optional behaviour.
+// Retained for anyone who needs to disable it.
+static int remove_unmapped_atoms_in_lhs = 1;
 void
 set_smirks_remove_unmapped_atoms_in_lhs(int s) {
   remove_unmapped_atoms_in_lhs = s;
 }
+
+// Before refusing an ambiguous unmapped-on-both-sides SMIRKS (see the check
+// in construct_from_smirks below), try LillyMol's existing, admittedly
+// rudimentary, RXN_File heuristic atom mapper (the same machinery used
+// today for .rxn files and reaction-smiles) to see if it can uniquely
+// resolve some of the currently-unmapped atom correspondences. On by
+// default; this is a best-effort pre-pass, not a robust/complete atom
+// mapper - it cannot make things worse than today's refusal (an atom it
+// can't resolve is simply left unmapped, falling through to the refusal
+// check unchanged), but it is a heuristic, so disable it here if strictly
+// conservative behaviour is required.
+static int resolve_unmapped_atoms_via_heuristic_mapper = 1;
+void
+set_smirks_resolve_unmapped_atoms_via_heuristic_mapper(int s) {
+  resolve_unmapped_atoms_via_heuristic_mapper = s;
+}
+
+// Forward declarations - defined later in this file, alongside
+// IdentifyElementsInQuery/IdentifyMissingElements/SetRemoveAtomicNumberInner,
+// which they are closely related to; used earlier, from
+// IWReaction::construct_from_smirks.
+static void IdentifyElementsInQuery(const Substructure_Atom& qry,
+                                    resizable_array<atomic_number_t>& result);
+static void IdentifyAllElementsInQuery(const Substructure_Atom& qry,
+                                        resizable_array<atomic_number_t>& result);
+static void IdentifyUnmappedLeavingAtoms(const Substructure_Atom& qry,
+                                         const resizable_array<atomic_number_t>& product_elements,
+                                         Reaction_Site& srs);
+static void ResolveUnmappedAtomsViaHeuristicMapper(IWReaction& rxn,
+                                                    Substructure_Query& product_molecule);
 
 int
 IWReaction::construct_from_smirks(const const_IWSubstring& smirks) {
@@ -316,6 +354,10 @@ IWReaction::construct_from_smirks(const const_IWSubstring& reagents,
          << "'\n";
     return 0;
   }
+  // Retain the scaffold's own smarts text so BuildProto (and therefore
+  // to_textproto in the Python bindings) can faithfully round-trip a
+  // SMIRKS-constructed reaction, not just a proto-constructed one.
+  this->retain_smarts(s);
 
   for (auto i = 1; i < smarts.number_elements(); ++i) {
     std::unique_ptr<Sidechain_Reaction_Site>r = std::make_unique<Sidechain_Reaction_Site>();
@@ -326,6 +368,7 @@ IWReaction::construct_from_smirks(const const_IWSubstring& reagents,
            << (*smarts[i]) << "'\n";
       return 0;
     }
+    r->retain_smarts(*smarts[i]);
 
     _sidechains << r.release();
   }
@@ -349,6 +392,59 @@ IWReaction::construct_from_smirks(const const_IWSubstring& reagents,
     cerr << "IWReaction::construct_from_smirks:RHS has multiple elements, "
             "impossible\n";
     return 0;
+  }
+
+  // An unmapped reactant atom whose element never appears anywhere in the
+  // product is a leaving-group/connector atom (e.g. [U] in
+  // [U]-[*:1].[U]-[*:2]>>[*:1]-[*:2]) and should be removed. This must run
+  // before atom map numbers are gathered below, and is independent of that
+  // bookkeeping - removal here is driven directly by each reactant's own
+  // Reaction_Site, the same mechanism construct_from_proto uses.
+  if (remove_unmapped_atoms_in_lhs) {
+    resizable_array<atomic_number_t> product_elements;
+    // A scaffold/sidechain/product component can have more than one root
+    // atom - a dot-disconnected group inside one component's SMARTS, e.g.
+    // the "([U]-[*:1].[Np]-[*:2])" half of a two-connector-pair scaffold.
+    // Every such root must be walked, not just root_atom(0) (confirmed a
+    // real bug: ignoring the other root(s) here previously produced a
+    // malformed product - leftover connector atom, broken aromaticity -
+    // on exactly this shape of SMIRKS).
+    for (int i = 0; i < product_molecule.item(0)->root_atoms(); ++i) {
+      IdentifyAllElementsInQuery(*(product_molecule.item(0)->root_atom(i)), product_elements);
+    }
+
+    Reaction_Site& me = *this;
+    for (int i = 0; i < this->item(0)->root_atoms(); ++i) {
+      IdentifyUnmappedLeavingAtoms(*(this->item(0)->root_atom(i)), product_elements, me);
+    }
+    for (Sidechain_Reaction_Site* srs : _sidechains) {
+      for (int i = 0; i < srs->item(0)->root_atoms(); ++i) {
+        IdentifyUnmappedLeavingAtoms(*(srs->item(0)->root_atom(i)), product_elements, *srs);
+      }
+    }
+  }
+
+  // Before the ambiguity-refusal check below gives up on an unmapped atom,
+  // try LillyMol's existing (admittedly rudimentary) RXN_File heuristic
+  // atom mapper to see if it can uniquely resolve some of these unmapped
+  // correspondences on its own - e.g. a single halogen on each side with
+  // otherwise unique connectivity. This is a best-effort heuristic: it can
+  // safely fail to resolve an atom (falls through to the refusal check
+  // below unchanged), but in principle could assign a confidently-wrong
+  // mapping via its two known soft spots - the synthetic placeholder
+  // element it invents for a query atom with no concrete element
+  // (collisions there are safe, just reduce how much it can resolve, never
+  // wrong), and defaulting an ambiguous SMARTS bond (e.g. "-,=") to a
+  // single bond for hashing purposes, which could rarely produce a
+  // wrong-but-unique connectivity hash match elsewhere in the molecule.
+  // Must run after the leaving-atom-removal block above so a dummy/
+  // connector atom (e.g. [U]) is not mistakenly paired with some unrelated
+  // same-placeholder-element atom before it is recognized as a leaving
+  // atom; note add_atom_to_be_removed only queues atom numbers for later
+  // removal, it does not prune the query tree itself, so the adapter below
+  // independently skips atoms already queued for removal.
+  if (resolve_unmapped_atoms_via_heuristic_mapper) {
+    ResolveUnmappedAtomsViaHeuristicMapper(*this, product_molecule);
   }
 
   // GAther up all the atom map numbers that are in use on both sides
@@ -401,6 +497,47 @@ IWReaction::construct_from_smirks(const const_IWSubstring& reagents,
 #ifdef DEBUG_CONSTRUCT_FROM_SMIRKS
   cerr << "Highest atom map number in use " << h << '\n';
 #endif
+
+  // Detect the ambiguous case BEFORE assigning synthetic map numbers below:
+  // an atom left unmapped in a reactant query and an atom left unmapped in
+  // the product query, of the same element, cannot be distinguished as
+  // "the same unchanged atom, just not bothered to map" vs "the LHS atom
+  // disappears and an unrelated new RHS atom of the same element appears".
+  // The code below (assign_atom_map_numbers on the product, followed by
+  // the orphan-atom loop) silently assumes the latter for every such atom,
+  // which is correct when a genuinely new atom is being introduced, but
+  // SILENTLY DUPLICATES an unmapped substituent/ring that was meant to be
+  // carried through unchanged (confirmed directly: an entire unmapped
+  // benzyl group present unchanged on both sides of a smirks was fully
+  // duplicated in the product, not merely one atom). Rather than guess,
+  // fail the construction so the ambiguity is visible and the caller can
+  // add an explicit atom map number to disambiguate.
+  {
+    resizable_array<atomic_number_t> unmapped_reactant_elements;
+    for (int i = 0; i < this->item(0)->root_atoms(); ++i) {
+      IdentifyElementsInQuery(*(this->item(0)->root_atom(i)), unmapped_reactant_elements);
+    }
+    for (const Sidechain_Reaction_Site* srs : _sidechains) {
+      for (int i = 0; i < srs->item(0)->root_atoms(); ++i) {
+        IdentifyElementsInQuery(*(srs->item(0)->root_atom(i)), unmapped_reactant_elements);
+      }
+    }
+    resizable_array<atomic_number_t> unmapped_product_elements;
+    for (int i = 0; i < product_molecule.item(0)->root_atoms(); ++i) {
+      IdentifyElementsInQuery(*(product_molecule.item(0)->root_atom(i)), unmapped_product_elements);
+    }
+
+    for (atomic_number_t z : unmapped_product_elements) {
+      if (unmapped_reactant_elements.contains(z)) {
+        cerr << "IWReaction::construct_from_smirks:ambiguous smirks - atomic number "
+             << z << " is unmapped on both the reactant and product sides. "
+             << "Add an explicit atom map number to disambiguate whether this is "
+             << "the same atom carried through unchanged, or a leaving atom plus "
+             << "an unrelated new atom; otherwise it would be silently duplicated.\n";
+        return 0;
+      }
+    }
+  }
 
   // We need to assign atom map numbers to unmapped atoms in the product. These are, by
   // definition orphan atoms.
@@ -685,7 +822,7 @@ IWReaction::_identify_changes_from_smirks(
   resizable_array<atomic_number_t> atomic_numbers_lost;
 
   if (remove_elements_in_lhs_but_missing_in_rhs) {
-    IdentifyMissingElements(*product_molecule[0]->root_atom(0), atomic_numbers_lost);
+    IdentifyMissingElements(product_molecule, atomic_numbers_lost);
   }
 
   if (atomic_numbers_lost.size() > 0) {
@@ -693,12 +830,6 @@ IWReaction::_identify_changes_from_smirks(
       SetRemoveAtomicNumber(z);
     }
   }
-
-// Not yet implemented.
-//if (remove_unmapped_atoms_in_lhs) {
-//  IdentifyUnmappedAtomsThatDisappear(*(product_molecule[0]->root_atom(0)), atoms_lost);
-//}
-
 
 #ifdef DEBUG_CONSTRUCT_FROM_SMIRKS
   for (int i = 1; i < istop; ++i) {
@@ -848,18 +979,390 @@ IdentifyElementsInQuery(const Substructure_Atom& qry, resizable_array<atomic_num
   }
 }
 
-// We have atomic numbers in the LHS that are not in the RHS. Add them to `atoms_lost`.
-void
-IWReaction::IdentifyMissingElements(const Substructure_Atom& product_molecule,
-                resizable_array<atomic_number_t>& atomic_numbers_lost) {
-  resizable_array<atomic_number_t> lhs;
-  IdentifyElementsInQuery(*(this->item(0)->root_atom(0)), lhs);
-  for (const Sidechain_Reaction_Site* srs : _sidechains) {
-    IdentifyElementsInQuery(*(srs->item(0)->root_atom(0)), lhs);
+// Gather every element specified ANYWHERE in `qry` - mapped or unmapped.
+// Used to ask "does this element appear at all in the product", which is a
+// different, looser question than IdentifyElementsInQuery's "what element
+// does this UNMAPPED atom have" - we need to know about mapped RHS atoms
+// too, since an unmapped LHS atom might have the same element as a mapped,
+// retained RHS atom even though it is not itself the counterpart of that
+// atom (e.g. [U]-[CH3:1]>>[*:1] with a second, genuinely unmapped carbon
+// substituent elsewhere in the same reactant - that carbon's element, C,
+// must not be reported as "missing from the product" just because this
+// particular carbon atom has no direct product counterpart).
+static void
+IdentifyAllElementsInQuery(const Substructure_Atom& qry,
+                            resizable_array<atomic_number_t>& result) {
+  if (const Element* e = qry.first_specified_element()) {
+    result.add_if_not_already_present(e->atomic_number());
   }
 
+  for (int i = 0; i < qry.number_children(); ++i) {
+    IdentifyAllElementsInQuery(*qry.child(i), result);
+  }
+}
+
+// Walk one reactant's query tree. For every UNMAPPED atom whose element is
+// not present anywhere in `product_elements`, mark it for removal in `srs`
+// - this is the fix for the "[U]-[*:1].[U]-[*:2]>>[*:1]-[*:2]" dummy-atom-
+// connector idiom: each [U] is unmapped and its element (92) does not
+// appear anywhere in the product, so it is correctly identified as a
+// leaving-group atom and removed, while an ordinary unmapped RETAINED atom
+// (e.g. a methyl substituent next to a reacting centre) has an element
+// (carbon) that DOES appear elsewhere in the product (via other mapped
+// carbon atoms), so it is correctly left alone - confirmed against both
+// cases directly before writing this.
+//
+// Deliberately scoped to one reactant at a time (not a single whole-
+// reaction LHS/RHS element comparison, which is what the older, cruder
+// remove_elements_in_lhs_but_missing_in_rhs flag does): this avoids that
+// flag's documented failure mode (IdentifyElementsInQuery's own comment,
+// above) where an atom's fate depends on elements present in a SEPARATE
+// reactant's query, and does not require crawling cross-reactant map-number
+// bookkeeping to get a correct per-atom answer.
+static void
+IdentifyUnmappedLeavingAtoms(const Substructure_Atom& qry,
+                             const resizable_array<atomic_number_t>& product_elements,
+                             Reaction_Site& srs) {
+  if (qry.atom_map_number() <= 0) {
+    const Element* e = qry.first_specified_element();
+    if (e != nullptr && !product_elements.contains(e->atomic_number())) {
+      // Deliberately always single-atom removal here, never fragment
+      // removal (ignoring smirks_lost_atom_means_remove_frgment, which only
+      // applies to the EXPLICITLY MAPPED leaving-atom case below, where a
+      // whole leaving-group fragment may genuinely be intended). An
+      // unmapped connector atom is, by construction, about to be replaced
+      // by an inter-particle bond to a different reactant's fragment -
+      // Reaction_Site::add_fragment_to_be_removed resolves against the
+      // fully-ASSEMBLED PRODUCT molecule (confirmed directly:
+      // IWReaction::_do_directed_atom_removals calls
+      // result.remove_fragment_containing_atom() on `result`, the product,
+      // not on the original separate reagent molecules), so by the time
+      // fragment removal runs the join bond has already merged this atom's
+      // original fragment with whatever it was joined to - "remove the
+      // fragment containing this atom" would then delete the entire
+      // product. Confirmed by direct reproduction: with
+      // smirks_lost_atom_means_remove_frgment left at its default (1),
+      // '[U]-[*:1].[U]-[*:2]>>[*:1]-[*:2]' on '[U]CCN' + '[U]c1ccccc1'
+      // produced an empty molecule, logging "fragment ... being deleted
+      // multiple times"; switching to plain atom removal for this specific
+      // code path (while leaving the flag, and the mapped-atom-loss
+      // behaviour above, untouched) produces the correct
+      // 'C(CN)C1=CC=CC=C1'.
+      srs.add_atom_to_be_removed(qry.initial_atom_number());
+    }
+  }
+
+  for (int i = 0; i < qry.number_children(); ++i) {
+    IdentifyUnmappedLeavingAtoms(*qry.child(i), product_elements, srs);
+  }
+}
+
+// Build a short, deterministic placeholder Element symbol for a query atom
+// that has no first_specified_element() (e.g. plain [R], [*], [A]). This is
+// a hashing label ONLY, for feeding the RXN_File heuristic atom mapper
+// below - never written to any real molecule/output. Two atoms with
+// identical specifier state collide to the same synthetic element, which is
+// always safe: it can only make the mapper's hash buckets less unique (so
+// it resolves fewer atoms), never cause two genuinely different atoms to be
+// treated as a wrong-but-unique match from this cause. Uses the few
+// "representative value" accessors Substructure_Atom already exposes for
+// exactly this kind of query-walking purpose (aromaticity(),
+// first_specified_formal_charge(), first_specified_isotope()) rather than
+// adding new accessors for every specifier field just for this heuristic.
+static const Element*
+SyntheticElementForUnspecifiedAtom(const Substructure_Atom& qry) {
+  IWString symbol;
+  symbol << "Zq" << qry.aromaticity() << '_' << qry.first_specified_formal_charge()
+         << '_' << qry.first_specified_isotope();
+
+  // The synthetic symbol is longer than the 2-character limit normal
+  // elements have, so arbitrary-length symbols must be enabled too -
+  // auto_create_new_elements() alone is not sufficient (confirmed directly:
+  // without this, create_element_with_symbol silently returns nullptr for
+  // any symbol over 2 characters, which previously crashed downstream when
+  // passed straight into ISIS_RXN_FILE_Molecule::add()).
+  set_auto_create_new_elements(1);
+  set_atomic_symbols_can_have_arbitrary_length(1);
+  const Element* e = create_element_with_symbol(symbol);
+  if (e != nullptr) {
+    return e;
+  }
+
+  // Should not happen given the above, but never hand a null Element* to a
+  // caller that is about to dereference it - fall back to a fixed, always-
+  // creatable 2-character placeholder symbol instead. Look it up first in
+  // case an earlier call already created it (create_element_with_symbol
+  // would otherwise report "already present" and return nullptr again).
+  isotope_t unused_isotope;
+  e = get_element_from_symbol("Zq", unused_isotope);
+  if (e != nullptr) {
+    return e;
+  }
+  return create_element_with_symbol("Zq");
+}
+
+// Resolve the concrete bond type to use for `b` in a synthetic molecule
+// built for the heuristic atom mapper below. If exactly one bond type is
+// specified, use it; if the SMARTS bond is ambiguous (e.g. "-,="), default
+// to a single bond - a deliberate, deterministic choice. This can rarely
+// cause the mapper's bond-order-sensitive hash tiers to produce a
+// wrong-but-unique match (accepted, documented risk), but never behaves
+// worse than the mapper simply failing to resolve the atom, which is always
+// safe.
+static bond_type_t
+ResolveSyntheticBondType(const Substructure_Bond& b) {
+  switch (b.types_matched()) {
+    case SINGLE_BOND:
+      return SINGLE_BOND;
+    case DOUBLE_BOND:
+      return DOUBLE_BOND;
+    case TRIPLE_BOND:
+      return TRIPLE_BOND;
+    case AROMATIC_BOND:
+      return AROMATIC_BOND;
+    default:
+      return SINGLE_BOND;
+  }
+}
+
+// Pre-order traversal of one query tree, appending atoms to `synthetic`
+// (an ISIS_RXN_FILE_Molecule being built for the heuristic atom mapper),
+// recording each original Substructure_Atom* and its synthetic atom index.
+// Atoms already queued for removal in `removed` (Reaction_Site's
+// add_atom_to_be_removed list - which only queues a number, it does not
+// prune the query tree) are skipped entirely: they are leaving/connector
+// atoms and must not be offered to the mapper as something it could pair
+// with an unrelated atom.
+static void
+AddAtomsPreOrder(const Substructure_Atom& qry, const resizable_array<int>& removed,
+                 ISIS_RXN_FILE_Molecule& synthetic,
+                 std::vector<Substructure_Atom*>& atoms_in_order,
+                 std::unordered_map<const Substructure_Atom*, int>& index) {
+  if (!removed.contains(qry.initial_atom_number())) {
+    const Element* e = qry.first_specified_element();
+    if (e == nullptr) {
+      e = SyntheticElementForUnspecifiedAtom(qry);
+    }
+
+    const int ndx = synthetic.natoms();
+    synthetic.add(e);
+    if (qry.atom_map_number() > 0) {
+      synthetic.set_atom_map(ndx, qry.atom_map_number());
+    }
+
+    atoms_in_order.push_back(const_cast<Substructure_Atom*>(&qry));
+    index[&qry] = ndx;
+  }
+
+  for (int i = 0; i < qry.number_children(); ++i) {
+    AddAtomsPreOrder(*qry.child(i), removed, synthetic, atoms_in_order, index);
+  }
+}
+
+// Second pass: add bonds. Every Substructure_Bond lives in exactly one
+// atom's own bonds() array (a parent bond is owned by the child, a ring-
+// closure bond by the closing atom only - substructure.h's own comment on
+// _bonds confirms "only the second atom knows about a ring closure"), so
+// one pass over every atom's own bonds() visits each edge exactly once.
+static void
+AddBonds(const std::vector<Substructure_Atom*>& atoms_in_order,
+         const std::unordered_map<const Substructure_Atom*, int>& index,
+         ISIS_RXN_FILE_Molecule& synthetic) {
+  for (const Substructure_Atom* a : atoms_in_order) {
+    const auto a_it = index.find(a);
+    if (a_it == index.end()) {
+      continue;
+    }
+    const int a_ndx = a_it->second;
+
+    for (int i = 0; i < a->bonds().number_elements(); ++i) {
+      const Substructure_Bond* b = a->bonds()[i];
+      const Substructure_Atom* other = b->a();
+
+      const auto o_it = index.find(other);
+      if (o_it == index.end()) {
+        continue;  // other endpoint removed (leaving atom) or not yet seen
+      }
+      const int o_ndx = o_it->second;
+
+      if (synthetic.are_bonded(a_ndx, o_ndx)) {
+        continue;
+      }
+
+      const bond_type_t bt = ResolveSyntheticBondType(*b);
+      synthetic.add_bond(a_ndx, o_ndx, bt, bt, 0);
+    }
+  }
+}
+
+// Before the ambiguity-refusal check in construct_from_smirks gives up on
+// an unmapped atom, try LillyMol's existing RXN_File heuristic atom mapper
+// (today used for .rxn files and reaction-smiles) to see if it can
+// uniquely resolve some of these currently-unmapped atoms on its own. Any
+// atom successfully resolved here is given a real atom map number via
+// Substructure_Atom::set_atom_map_number, so it is no longer "unmapped" by
+// the time the refusal check runs.
+static void
+ResolveUnmappedAtomsViaHeuristicMapper(IWReaction& rxn, Substructure_Query& product_molecule) {
+  std::vector<Substructure_Atom*> reactant_atoms_in_order;
+  std::unordered_map<const Substructure_Atom*, int> reactant_index;
+  ISIS_RXN_FILE_Molecule synthetic_reactant;
+
+  Reaction_Site& me = rxn;
+  // A scaffold/sidechain/product component can have more than one root
+  // atom (a dot-disconnected group within one component's SMARTS) - every
+  // root must be walked, not just root_atom(0).
+  for (int i = 0; i < rxn.item(0)->root_atoms(); ++i) {
+    AddAtomsPreOrder(*(rxn.item(0)->root_atom(i)), me.atoms_to_be_removed(),
+                     synthetic_reactant, reactant_atoms_in_order, reactant_index);
+  }
+  for (const Sidechain_Reaction_Site* srs : rxn.sidechains()) {
+    if (srs->empty()) {
+      continue;  // orphan sidechain, no query tree - see IdentifyMissingElements above
+    }
+    for (int i = 0; i < srs->item(0)->root_atoms(); ++i) {
+      AddAtomsPreOrder(*(srs->item(0)->root_atom(i)), srs->atoms_to_be_removed(),
+                       synthetic_reactant, reactant_atoms_in_order, reactant_index);
+    }
+  }
+  AddBonds(reactant_atoms_in_order, reactant_index, synthetic_reactant);
+
+  std::vector<Substructure_Atom*> product_atoms_in_order;
+  std::unordered_map<const Substructure_Atom*, int> product_index;
+  ISIS_RXN_FILE_Molecule synthetic_product;
+
+  const resizable_array<int> no_removals;  // products are never marked for removal
+  for (int i = 0; i < product_molecule.item(0)->root_atoms(); ++i) {
+    AddAtomsPreOrder(*(product_molecule.item(0)->root_atom(i)), no_removals,
+                     synthetic_product, product_atoms_in_order, product_index);
+  }
+  AddBonds(product_atoms_in_order, product_index, synthetic_product);
+
+  RXN_File rxn_file;
+  if (!rxn_file.AdoptReagentAndProduct(std::move(synthetic_reactant),
+                                       std::move(synthetic_product))) {
+    return;
+  }
+
+  // The mapper's hash tiers are purely local (element, then
+  // element+aromaticity, then connections+bonds, then expanding
+  // neighbour-shells) and accept any hash bucket that happens to contain
+  // exactly one unmapped atom on each side - there is no check anywhere
+  // that the overall number of unmapped atoms of a given element is even
+  // the same on both sides. When it is NOT (e.g.
+  // "CC[Br:1]>>C[Cl:1]" - two unmapped carbons in the reactant, one in the
+  // product), a hash tier can still report a confident, unique-looking
+  // match that is chemically the WRONG atom (confirmed directly: this
+  // exact smirks previously produced a bogus 3-membered ring "Cl1CC1"
+  // instead of ethyl chloride). This is a materially different, worse
+  // failure mode than "fails to resolve" - it is a silent wrong answer
+  // with no error - so the mapper's results are only trusted, per element,
+  // when the pre-call unmapped-atom count for that element is equal on
+  // both the reactant and product side. Computed here, before
+  // prepare_for_reaction_construction mutates anything, from each atom's
+  // ORIGINAL (pre-call) Substructure_Atom::atom_map_number() and the
+  // element actually given to its synthetic counterpart.
+  //
+  // This guard is necessarily PARTIAL, not a general fix - see the longer
+  // discussion above RXN_File::_establish_atom_mapping in rxnfile.cc for
+  // why a rearrangement with EQUAL per-element unmapped counts on both
+  // sides can still be mismapped, and why we are not attempting to close
+  // that gap further.
+  std::unordered_map<atomic_number_t, int> reactant_unmapped_count;
+  for (size_t i = 0; i < reactant_atoms_in_order.size(); ++i) {
+    if (reactant_atoms_in_order[i]->atom_map_number() > 0) {
+      continue;
+    }
+    const atomic_number_t z = rxn_file.reagent(0).atomi(static_cast<int>(i))->atomic_number();
+    ++reactant_unmapped_count[z];
+  }
+  std::unordered_map<atomic_number_t, int> product_unmapped_count;
+  for (size_t i = 0; i < product_atoms_in_order.size(); ++i) {
+    if (product_atoms_in_order[i]->atom_map_number() > 0) {
+      continue;
+    }
+    const atomic_number_t z = rxn_file.product(0).atomi(static_cast<int>(i))->atomic_number();
+    ++product_unmapped_count[z];
+  }
+
+  resizable_array<atomic_number_t> untrusted_elements;
+  for (const auto& [z, count] : reactant_unmapped_count) {
+    const auto it = product_unmapped_count.find(z);
+    const int product_count = (it == product_unmapped_count.end()) ? 0 : it->second;
+    if (count != product_count) {
+      untrusted_elements.add_if_not_already_present(z);
+    }
+  }
+  for (const auto& [z, count] : product_unmapped_count) {
+    const auto it = reactant_unmapped_count.find(z);
+    const int reactant_count = (it == reactant_unmapped_count.end()) ? 0 : it->second;
+    if (count != reactant_count) {
+      untrusted_elements.add_if_not_already_present(z);
+    }
+  }
+
+  if (!rxn_file.prepare_for_reaction_construction()) {
+    return;
+  }
+
+  for (size_t i = 0; i < reactant_atoms_in_order.size(); ++i) {
+    Substructure_Atom* qa = reactant_atoms_in_order[i];
+    if (qa->atom_map_number() > 0) {
+      continue;  // already mapped before this call, not newly resolved
+    }
+    const atomic_number_t z = rxn_file.reagent(0).atomi(static_cast<int>(i))->atomic_number();
+    if (untrusted_elements.contains(z)) {
+      continue;
+    }
+    const int m = rxn_file.reagent(0).atom_map(static_cast<int>(i));
+    if (m > 0) {
+      qa->set_atom_map_number(m);
+    }
+  }
+  for (size_t i = 0; i < product_atoms_in_order.size(); ++i) {
+    Substructure_Atom* qa = product_atoms_in_order[i];
+    if (qa->atom_map_number() > 0) {
+      continue;
+    }
+    const atomic_number_t z = rxn_file.product(0).atomi(static_cast<int>(i))->atomic_number();
+    if (untrusted_elements.contains(z)) {
+      continue;
+    }
+    const int m = rxn_file.product(0).atom_map(static_cast<int>(i));
+    if (m > 0) {
+      qa->set_atom_map_number(m);
+    }
+  }
+}
+
+// We have atomic numbers in the LHS that are not in the RHS. Add them to `atoms_lost`.
+void
+IWReaction::IdentifyMissingElements(const Substructure_Query& product_molecule,
+                resizable_array<atomic_number_t>& atomic_numbers_lost) {
+  resizable_array<atomic_number_t> lhs;
+  // A scaffold/sidechain can have more than one root atom (a dot-
+  // disconnected group within one component's SMARTS) - every root must be
+  // walked, not just root_atom(0).
+  for (int i = 0; i < this->item(0)->root_atoms(); ++i) {
+    IdentifyElementsInQuery(*(this->item(0)->root_atom(i)), lhs);
+  }
+  for (const Sidechain_Reaction_Site* srs : _sidechains) {
+    // The orphan sidechain built in _identify_changes_from_smirks for RHS-only
+    // atoms (see construct_from_smirks, orphan_atoms handling) is populated via
+    // set_single_reagent() on an already-built Molecule, not create_from_smarts(),
+    // so it has no Substructure_Query content at all - item(0) would dereference
+    // a null query. Such a sidechain contributes nothing to "elements on the LHS".
+    if (srs->empty()) {
+      continue;
+    }
+    for (int i = 0; i < srs->item(0)->root_atoms(); ++i) {
+      IdentifyElementsInQuery(*(srs->item(0)->root_atom(i)), lhs);
+    }
+  }
   resizable_array<atomic_number_t> rhs;
-  IdentifyElementsInQuery(product_molecule, rhs);
+  for (int i = 0; i < product_molecule.item(0)->root_atoms(); ++i) {
+    IdentifyElementsInQuery(*(product_molecule.item(0)->root_atom(i)), rhs);
+  }
 
   cerr << "LHS elements";
   for (atomic_number_t z : lhs) {
@@ -906,19 +1409,22 @@ SetRemoveAtomicNumberInner(Reaction_Site& srs,
 int
 IWReaction::SetRemoveAtomicNumber(atomic_number_t z) {
   Reaction_Site& me = *this;
-  SetRemoveAtomicNumberInner(me, *(this->item(0)->root_atom(0)), z);
+  for (int i = 0; i < this->item(0)->root_atoms(); ++i) {
+    SetRemoveAtomicNumberInner(me, *(this->item(0)->root_atom(i)), z);
+  }
   for (Sidechain_Reaction_Site* srs : _sidechains) {
-    SetRemoveAtomicNumberInner(*srs, *(srs->item(0)->root_atom(0)), z);
+    // Same orphan-sidechain case as IdentifyMissingElements above: it has no
+    // Substructure_Query content, so there is nothing to mark for removal.
+    if (srs->empty()) {
+      continue;
+    }
+    for (int i = 0; i < srs->item(0)->root_atoms(); ++i) {
+      SetRemoveAtomicNumberInner(*srs, *(srs->item(0)->root_atom(i)), z);
+    }
   }
 
   return 1;
 }
-
-#ifdef IdentifyUnmappedAtomsThatDisappear_NOT_IMPLEMENTED
-void
-IWReaction::IdentifyUnmappedAtomsThatDisappear(const Substructure_Atom& product_molecule, resizable_array<int>& atoms_lost) {
-}
-#endif
 
 /*
   This is complicated, because we do not know which reaction component

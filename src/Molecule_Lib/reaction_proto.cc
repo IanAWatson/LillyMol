@@ -225,9 +225,9 @@ SidechainInternallyConsistent(const ReactionProto::SidechainReactionSite& proto,
 
   // Replace atoms are different. They MUST be removed in the scaffold.
   for (const auto& replace_atom : proto.replace_atom()) {
-    if (!replace_atom.has_a1()) {
+    if (replace_atom.has_a1()) {
       uint32_t a1 = replace_atom.a1();
-      if (changing_in_scaffold.atom_being_removed.contains(a1)) {
+      if (!changing_in_scaffold.atom_being_removed.contains(a1)) {
         cerr << "Scaffold replace atom " << a1 << " NOT being removed\n";
         return false;
       }
@@ -1882,8 +1882,6 @@ IWReaction::BuildProto(ReactionProto::Reaction& proto) const {
     }
   }
 
-  cerr << "Reaction has " << _sidechains.size() << " sidechains\n";
-
   int id = 1;
   for (const Sidechain_Reaction_Site* sidechain : _sidechains) {
     auto* s = proto.add_sidechain();
@@ -2137,8 +2135,6 @@ Sidechain_Reaction_Site::BuildProto(ReactionProto::SidechainReactionSite& proto)
       proto.add_reagent(tmp.data(), tmp.size());
     }
   }
-
-  Reaction_Site::BuildProto(proto);
 
   if (! _match_conditions.IsDefault()) {
     _match_conditions.BuildProto(*proto.mutable_match_conditions());

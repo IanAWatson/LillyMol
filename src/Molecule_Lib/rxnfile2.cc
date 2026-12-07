@@ -346,6 +346,31 @@ RXN_File::build_from_reaction_smiles(const const_IWSubstring &buffer,
   return 1;
 }
 
+bool
+RXN_File::AdoptReagentAndProduct(ISIS_RXN_FILE_Molecule&& reagent,
+                                 ISIS_RXN_FILE_Molecule&& product) {
+  // Deliberately do NOT call transfer_atom_map_data_to_global_array() here:
+  // that copies from each Atom's own _atom_map (populated by smiles parsing,
+  // e.g. "[C:1]") into the ISIS_RXN_FILE_Molecule's _atom_map array,
+  // overwriting it. Our caller builds these molecules directly via add()/
+  // set_atom_map(), which already populates _atom_map and never touches the
+  // underlying Atom's own map field - calling the transfer would clobber the
+  // seeded values with zeros.
+  _nr = 1;
+  _reagent = new ISIS_RXN_FILE_Molecule[1];
+  _reagent[0] = std::move(reagent);
+  _reagent[0].allocate_mdl_atom_array();
+  unset_implicit_hydrogen_information(_reagent[0]);
+
+  _np = 1;
+  _product = new ISIS_RXN_FILE_Molecule[1];
+  _product[0] = std::move(product);
+  _product[0].allocate_mdl_atom_array();
+  unset_implicit_hydrogen_information(_product[0]);
+
+  return true;
+}
+
 ChemAxonFragmentData::ChemAxonFragmentData() {
   _only_fragents_that_are_grouped_become_components = 1;
 }

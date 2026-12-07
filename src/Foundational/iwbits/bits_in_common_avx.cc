@@ -1,28 +1,23 @@
 #include <cstdint>
 #include <cstddef>
 
-// immintrin.h is x86 only - on other architectures it is a hard #error, not an
-// empty header. The AVX512 functions below are already guarded, so this file
-// contributes nothing off x86 and the include must be skipped too. Without this
-// the whole library fails to compile on arm64, Apple silicon included.
-#if defined(__x86_64__) || defined(__i386__) || defined(_M_X64) || defined(_M_IX86)
+#if defined(__x86_64__) || defined(__i386__)
 #include <immintrin.h>
-#endif
-
-#if __has_include(<bit>)
-  #include <bit>
 #endif
 
 namespace iwbits {
 
 // ------------------------------------------------------------
 // Thanks ChatGPT
-// Unfortunately it looks like this does not make any difference between
-// the 64 bit version.
 
-#if defined(__AVX512F__) && defined(__AVX512VPOPCNTDQ__)
+#if defined(__x86_64__) || defined(__i386__)
 
-uint64_t
+// Compiled unconditionally regardless of -march - the target attribute lets
+// gcc/clang emit AVX-512 VPOPCNTDQ instructions for just this function, with
+// no build-wide -mavx512* flags required. Guarded by a runtime CPU check in
+// BitsInCommonAvx below, so this is never called on hardware that lacks it.
+__attribute__((target("avx512f,avx512vpopcntdq")))
+static uint64_t
 intersection_popcount_avx512(const uint64_t* a,
                              const uint64_t* b,
                              std::size_t n_words) {
@@ -39,18 +34,22 @@ intersection_popcount_avx512(const uint64_t* a,
 
     // Tail
     for (; i < n_words; ++i) {
-        total += _mm_popcnt_u64(a[i] & b[i]);
+        total += __builtin_popcountll(a[i] & b[i]);
     }
 
     return total;
 }
 
-uint64_t
+#endif  // x86
+
+// Portable scalar fallback - no -mpopcnt or other -march flags required,
+// so this always compiles regardless of target CPU.
+static uint64_t
 IntersectionPopcount(const uint64_t* a, const uint64_t* b, std::size_t nwords) {
   uint64_t rc = 0;
 
-  for (uint64_t i = 0; i < nwords; ++i) {
-    rc += _mm_popcnt_u64(a[i] & b[i]);
+  for (std::size_t i = 0; i < nwords; ++i) {
+    rc += __builtin_popcountll(a[i] & b[i]);
   }
 
   return rc;
@@ -58,17 +57,14 @@ IntersectionPopcount(const uint64_t* a, const uint64_t* b, std::size_t nwords) {
 
 uint64_t
 BitsInCommonAvx(const uint64_t* a, const uint64_t* b, std::size_t nwords) {
-  uint64_t bic;
-  if (nwords < 8) {
-    bic = IntersectionPopcount(a, b, nwords);
-  } else {
-     bic = intersection_popcount_avx512(a, b, nwords);
+#if defined(__x86_64__) || defined(__i386__)
+  static const bool have_avx512_vpopcntdq = __builtin_cpu_supports("avx512vpopcntdq");
+  if (have_avx512_vpopcntdq && nwords >= 8) {
+    return intersection_popcount_avx512(a, b, nwords);
   }
-
-  return bic;
-}
-
-#else
 #endif
+
+  return IntersectionPopcount(a, b, nwords);
+}
 
 }  // namespace iwbits

@@ -18,6 +18,7 @@ cc_library(
         "swap_byte_order.cc",
     ],
     hdrs = [
+        "bits_in_common_avx.h",
         "dy_fingerprint.h",
         "fixed_bit_vector.h",
         "iwbits.h",

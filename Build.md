@@ -88,6 +88,12 @@ Other system components that are needed
 * libz-dev
 * xz
 
+If you update your O/S version you will almost certainly need to discard the
+bazel cache
+```
+bazel clean --expunge
+```
+
 ## macOS
 LillyMol runs under [macOS](docs/macOS.md).
 
@@ -157,7 +163,7 @@ about NFS filesystems).
 
 ```
 # Inside Lilly use the private repo
-git clone https://github.com/EliLillyCo/LillyMol
+git clone https://github.com/EliLillyCo/LillyMolPrivate
 
 cd /path/to/LillyMol
 make
@@ -196,11 +202,12 @@ via that mechanism. Today that includes
 - **absl**: Google's c++ library - we use crc32c and some data structures.
 - **benchmark**: Google's c++ benchmarking tool suite.
 - **eigen**: matrix operations
+- **fmt**: consistent number formatting
 - **googletest**: Google's c++ unit tests
 - **protobuf**: Google's Protocol Buffers
 - **highwayhash**: Google's fast fingerprint hash.
 - **onetbb**: Threaded Building Blocks for multi-threading
-- **pybind11**: c++ interface to python.
+- **nanobind_bazel**: c++ interface to python.
 - **re2**: Google's regular expression library.
 - **tomlplusplus**: a TOML library.
 - **zlib**: compression
@@ -256,9 +263,19 @@ so edit 'build_linux.sh' to specify a local directory for
 `--output_user_root`. Again, only needed if you are on an NFS file system.
 You can also enter this value in Bazel's configuration file `.bazelrc`.
 
+If you have a custom location where you wish to store the bazel cache
+see the script output_user_root.sh which can be used as
+```
+bazelisk $(./output_user_root.sh) build ...
+```
+See the script for details.
+
 By default, Bazel will use all cores available on the local machine.
 If needed, limit the number of cores with the `--jobs` option inside
 'build_linux.sh'
+
+That script also attempts to determine how many cores are available for
+building. In most cases, that should be sufficient.
 
 Optionally set shell variables BUILD_BDB, BUILD_XGBOOST and BUILD_PYTHON to enable
 building of optional features, or just use `make all`.
@@ -276,7 +293,8 @@ The script will
 3. build the python bindings
 4. install executables into the `/path/to/LillyMol/bin/$(uname)` directory
 5. copy python related shared libraries to /path/to/LillyMol/lib (if BUILD_PYTHON)
-6. run python unit tests (if BUILD_PYTHON)
+6. copy compiled protocol buffers to required locations
+7. run python unit tests (if BUILD_PYTHON)
 
 Step 5 is done via the [copy_shared_libraries.sh](/src/copy_shared_libraries.sh)
 script. It also copies some python compiled protos. Adjust as needed.
@@ -295,6 +313,7 @@ bazelisk --output_user_root=/node/scratch/${USER}
          build
          --jobs=8
          -c opt
+         --config=native
          --cxxopt=-DGIT_HASH=\"$(git rev-parse --short --verify HEAD)\"
          --cxxopt=-DTODAY=\"$(date +%Y-%b-%d)\"
          Molecule_Tools:all     <-  or some other target

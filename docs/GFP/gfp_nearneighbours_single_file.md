@@ -17,6 +17,11 @@ For anything beyond very small files, prefer the TBB version,
 took 5.5 seconds with the serial tool and 1.9 seconds with the TBB tool using
 `-h 8`.
 
+There are two separate binaries, and **their option sets are not
+interchangeable** - see [Options](#options) below. Most importantly, `-h` means
+two different things depending on which binary you run; see
+[Worker Count (-h)](#worker-count--h).
+
 ## Basic Usage
 
 Find the single nearest neighbour of every molecule in a file:
@@ -43,32 +48,40 @@ when the output should represent a truncated symmetric distance matrix.
 gfp_nearneighbours_single_file_tbb -T 0.4 -h 8 file.gfp > file.nn
 ```
 
-## Neighbours for selected identifiers
+## TBB Version
 
-The serial `gfp_nearneighbours_single_file` tool accepts `-O` to restrict which
-fingerprints are used as queries while searching the entire loaded pool:
+`gfp_nearneighbours_single_file_tbb` uses TBB to split the all-against-all work
+across worker tasks. Most, but not all, options are shared with the serial
+tool - see [Options](#options).
 
-```shell
-gfp_nearneighbours_single_file -n 10 -O mol1 fingerprints.gfp > mol1.nn
-gfp_nearneighbours_single_file -n 10 -O mol1,mol2 -O mol3 fingerprints.gfp > selected.nn
-```
+### Worker Count (-h)
 
-Repeat `-O`, use comma-separated IDs, or combine both forms. Identifiers match
-exactly as read by the tool. Repeated requested IDs are processed once, and
-results appear in input-file order rather than command-line order. Empty IDs,
-missing IDs, and requested IDs matching multiple pool records are errors. All
-requested IDs are resolved before calculations start or output files are opened.
-If `-s` limits the loaded pool, IDs must be present in that loaded pool.
+`-h <nworkers>` controls the number of worker tasks. Allowed values are
+`1, 2, 3, 4, 6, 8, 16, 32`. If `-h` is not given, the tool defaults to `2`
+workers, not full parallelism, so it is worth always setting `-h` explicitly.
+Most of these values are generated automatically (see below); `3` and `6` are
+supported but unlikely to be a useful choice on typical hardware. The
+effective parallelism is approximately half the `-h` value: on an 8-core
+machine, `-h 16` is usually close to full machine utilisation, but scaling is
+not perfectly linear.
 
-Unselected fingerprints remain available as neighbours. Existing neighbour counts,
-distance thresholds, self-exclusion, Tversky settings, index output, and text or
-`-S` TFDataRecord output are unchanged. Without `-O`, every fingerprint remains a
-query. `-O` cannot be combined with the separate all-pairs `-p` mode.
+**`-h` is not the same option as in the serial tool.** In
+`gfp_nearneighbours_single_file`, `-h` is a boolean flag meaning "discard
+neighbours with zero distance and the same id as the target" - it takes no
+value. In `gfp_nearneighbours_single_file_tbb`, `-h` requires a numeric worker
+count. Carrying a `-h <number>` invocation over to the serial tool, or a bare
+`-h` over to the TBB tool, will not do what you expect.
 
-For M selected queries and N loaded fingerprints, the search performs roughly
-M times N comparisons rather than searching for every query. The complete pool
-still resides in memory. This option is currently implemented in the serial tool;
-it is not an option of `gfp_nearneighbours_single_file_tbb`.
+### Scaling
+
+![speed](Images/gfp_nearneighbours_single_file_tbb.png)
+
+In the benchmark shown above, serial execution took 85 seconds. Ideal 8-way
+speedup would give about 10.6 seconds; the observed 11.22 seconds is close
+enough to ideal to count as unusually good scaling for this workload.
+
+The TBB source is generated for a fixed set of worker counts. The Ruby generator
+is [gfp_nearneighbours_single_file_tbb.rb](/src/Utilities/GFP_Tools/gfp_nearneighbours_single_file_tbb.rb).
 
 ## TFDataRecord Output
 
@@ -89,7 +102,15 @@ gfp_nearneighbours_single_file_tbb -T 0.4 -h 8 -S indexed -S file.nn.tfdata file
 `-S indexed` writes `nnbr::NearNeighboursIndices` protos. The target record still
 contains its name and smiles, but each neighbour is stored as an input row number
 rather than an identifier string. This makes the file smaller and faster to load.
-`-S indexed` is currently supported by the TBB version.
+`-S indexed` is only supported by the TBB version.
+
+`-S` can be repeated, in any order, to combine keywords with the output
+filename. `-S stdout` (TBB only) additionally writes the ordinary text
+neighbour list to stdout while the TFDataRecord file is written, for example:
+
+```shell
+gfp_nearneighbours_single_file_tbb -T 0.4 -h 8 -S indexed -S stdout -S file.nn.tfdata file.gfp > file.nn
+```
 
 Do not use `-z` when producing files for `TruncatedDistanceMatrix` unless omitted
 molecules are genuinely irrelevant. The matrix loader needs one record for every
@@ -101,59 +122,60 @@ The ordinary text-output `-o` option is separate from `-S indexed`. `-o` writes
 neighbours as index numbers in the text neighbour-list output. `-S indexed`
 changes the TFDataRecord proto type.
 
+`-d` ("do NOT write neighbour smiles in the -S file, makes the file much
+smaller") is **only available in the serial tool**. There is currently no way
+to exclude neighbour smiles from `-S` output produced by
+`gfp_nearneighbours_single_file_tbb`. If minimising TFDataRecord file size
+matters more than the speed of the TBB tool, the serial tool with `-d` may
+still be the better choice for that step.
+
 ## Options
+
+Both binaries accept `-F ...` and `-V ...` for fingerprint weighting and
+Tversky specification respectively (enter `-F help` for details); `-V` is
+listed under serial-only below since the TBB tool does not currently
+implement Tversky distances.
+
+### Common to both tools
 
 ```text
  -n <number>      specify how many neighbours to find
  -t <dis>         discard distances shorter than <dis>
  -T <dis>         discard distances longer than <dis>
- -r <number>      ensure that all molecules have at least <number> neighbours
  -z               don't write molecules with no neighbours
  -H <fname>       write histogram of closest distances to <fname>
  -b               write minimal histogram data - two columns
  -N <tag>         write number neighbours as <tag>
  -A <TAG>         write average neighbour distance to <TAG>
  -p               write all pair-wise distances in 3 column form
- -j <digits>      decimal places for text distances (default 4)
+ -j <precision>   output precision for distances
  -y               allow arbitrary distances
- -R <number>      report progress every <number> items processed
  -S <fname>       write nnbr::NearNeighbours TFDataRecord serialized protos to <fname>
- -S indexed       TBB version: write nnbr::NearNeighboursIndices protos, with neighbour indices
- -d               do NOT write neighbour smiles in the -S file (makes the file much smaller)
  -x               exclude smiles from the output
  -F ...           gfp options, enter '-F help' for details
- -V ...           Tversky specification, enter '-V help' for details
- -K ...           options for converting sparse fingerprints to fixed
- -X <distance>    abandon distance computation if any component > distance
- -o               text output: cross-referencing a single file, write neighbours as index numbers
+ -o               cross-referencing a single file, write neighbours as index numbers
  -s <number>      specify number of fingerprints in input - not necessary
  -I <tag>         specify identifier dataitem (default 'PCN<)
  -v               verbose output
 ```
 
-## TBB Version
+### Serial-only (`gfp_nearneighbours_single_file`)
 
-`gfp_nearneighbours_single_file_tbb` uses TBB to split the all-against-all work
-across worker tasks. Most options are the same as the serial tool. The most
-important TBB-specific option is `-h`, which controls the number of worker tasks.
+```text
+ -h               discard neighbours with zero distance and the same id as the target
+ -r <number>      ensure that all molecules have at least <number> neighbours
+ -R <number>      report progress every <number> items processed
+ -d               do NOT write neighbour smiles in the -S file (makes the file much smaller)
+ -V ...           Tversky specification, enter '-V help' for details
+ -K ...           options for converting sparse fingerprints to fixed
+ -X <distance>    abandon distance computation if any component > distance
+```
 
-Currently `-h` can be one of `1, 2, 4, 8, 16, 32`. The effective parallelism is
-approximately half the `-h` value. On an 8-core machine, `-h 16` is usually close
-to full machine utilisation, but scaling is not perfectly linear.
+### TBB-only (`gfp_nearneighbours_single_file_tbb`)
 
-![speed](Images/gfp_nearneighbours_single_file_tbb.png)
-
-In the benchmark shown above, serial execution took 85 seconds. Ideal 8-way
-speedup would give 10.1 seconds; the observed 11.22 seconds is unusually good
-scaling for this workload.
-
-The TBB source is generated for a fixed set of worker counts. The Ruby generator
-is [gfp_nearneighbours_single_file_tbb.rb](/src/Utilities/GFP_Tools/gfp_nearneighbours_single_file_tbb.rb).
-
-Text distances use `Fraction_as_String`, as in the TBB implementation, to
-produce consistent formatting on Linux and Mac. This applies to `DIST<...>`
-records, three-column `-p` output, and average-distance tags from `-A`.
-The default is four decimal places; `-j` selects the number of decimal places
-(at least two), and trailing zeros are removed. For example, `-j 3` writes
-`0.0854` as `0.085`, rather than retaining three significant digits. Binary
-TFDataRecord distances retain their original floating-point values.
+```text
+ -h <nworkers>    number of worker tasks: 1, 2, 3, 4, 6, 8, 16, or 32 (default 2)
+ -S indexed       write nnbr::NearNeighboursIndices protos, with neighbour indices
+ -S stdout        also write the ordinary text neighbour list to stdout
+ -u               include number of neighbours with target identifier
+```

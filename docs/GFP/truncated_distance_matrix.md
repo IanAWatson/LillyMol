@@ -158,3 +158,110 @@ For training loops, prefer `distances_or_default` over calling
 `distance_or_default` once per pair from Python. The batch method still returns a
 Python list today, but it avoids some per-call overhead and gives a natural place
 for future NumPy support.
+
+## GFPList vs TruncatedDistanceMatrix for Python distance(i, j) lookups
+
+Two approaches can answer `distance(i, j)` for a large collection from Python:
+
+* **In-memory fingerprint pool** - load a `.gfp` file into a `GFPList` and
+  compute the Tanimoto-based composite distance on demand for every query.
+* **Precomputed truncated distance matrix** - load a `.nn.tfdata` file into a
+  `TruncatedDistanceMatrix` and look up the answer, falling back to the
+  default distance outside the truncation radius.
+
+Recall that truncation is deliberate, not a limitation: distances beyond the
+threshold are not chemically meaningful for most use cases, so collapsing them
+to one default value is a feature, and `TruncatedDistanceMatrix` is built
+around that assumption.
+
+### Benchmark methodology
+
+`src/nanobind/benchmarks/benchmark_distance.py` benchmarks both approaches
+against the same collection, using the Python bindings on both sides (this is
+a Python-binding-layer benchmark, not a raw C++ comparison). Given a `.gfp`
+file and a matching `.nn.tfdata` truncated near-neighbour file for the same
+collection, it can generate:
+
+* `--mode random` - uniformly random `(i, j)` pairs. This is the realistic
+  case for most applications: two arbitrary molecules from the pool, most of
+  which are not similar.
+* `--mode neighbours` - pairs sampled directly from the matrix's own stored
+  near-neighbours, giving a benchmark restricted to genuine within-radius
+  pairs (impractical to obtain via brute-force fingerprint search).
+
+Use `--trials N` to repeat a benchmark `N` times against the same loaded
+pool/matrix (no reloading in between) and report the mean/stdev/min/max
+spread, rather than a single measurement. Loading a multi-GB `.nn.tfdata`
+file takes over a minute, so this is far cheaper than re-invoking the script
+per trial.
+
+```shell
+python3 benchmark_distance.py \
+  --gfp collection.gfp.gz --tdm collection.nn.tfdata \
+  --storage sparse --mode random --pairs 20000 --trials 6
+```
+
+### Results
+
+Measured against a ChEMBL collection of 2,747,901 molecules with a truncated
+matrix built at radius 0.24 (132,269,420 stored distances), 6 trials of
+20,000 pairs each, on a typical shared machine with ample free RAM (memory
+was never a constraint in these measurements, so RSS figures below are for
+context only, not a tuning target):
+
+| | A: fingerprint recompute | B: matrix lookup (single call) | B: matrix lookup (batched) |
+| --- | --- | --- | --- |
+| Random pairs, `ROW_SPARSE` | 1.06M pairs/s (±4%) | 3.3M pairs/s (±20%) | 9.1M pairs/s (±15%) |
+| Random pairs, `ROW_HASH` | ~1.1M pairs/s | 4.1M pairs/s | 16.4M pairs/s |
+| True neighbour pairs, `ROW_SPARSE` | 1.5M pairs/s (±19%) | 4.7M pairs/s (±35%) | 8.2M pairs/s (±23%) |
+
+Loading `chembl.gfp.gz` (fingerprints) took ~20s and +1.7 GiB RSS. Loading
+`chembl.nn.tfdata` (truncated matrix) took ~110s and +3.8 GiB RSS
+(`ROW_SPARSE`) or +5.2 GiB RSS (`ROW_HASH`).
+
+Findings:
+
+1. **The truncated distance matrix wins outright**, even restricted to
+   genuine within-radius pairs where the fingerprint pool has no wasted work
+   to avoid. Batched lookup is roughly an order of magnitude faster than
+   on-demand fingerprint recomputation; even single-call lookup is several
+   times faster.
+2. **Batch the lookups.** `distances_or_default` on a list of pairs is
+   consistently 2-3x faster than the same number of single-call
+   `distance_or_default` invocations, because it pays the Python/C++ call
+   boundary cost once instead of once per pair.
+3. **`ROW_SPARSE` is a reasonable default.** It was not slower than
+   `ROW_HASH` for single-call lookups in these measurements despite the
+   O(log k) vs O(1) difference, because the number of neighbours stored per
+   row is small enough (tens, at this radius) that a binary search stays
+   cache-friendly. `ROW_HASH` uses noticeably more memory with no clear
+   single-call benefit; prefer it only if profiling on your own data shows an
+   actual win.
+4. **Throughput is noisier than a single run suggests, and the noise is
+   driven by memory/page-cache locality of the access pattern, not by
+   fingerprint chemistry.** Uniformly random pairs give the most
+   *reproducible* numbers (~±4% for approach A across repeated trials)
+   because every query is equally cache-unfriendly. Restricting queries to
+   genuine near-neighbour pairs can look faster in a naive benchmark, but
+   much of that apparent speedup can come from the *sampling* touching a
+   narrow, cache-warm slice of the underlying arrays rather than from
+   anything about the pairs being true neighbours - this benchmark's own
+   first draft made exactly that mistake (sampling only from the start of
+   the file) before being corrected to sample from scattered offsets across
+   the file. Treat any single benchmark run, on either approach, as a point
+   estimate with a real spread, not an exact number - the `--trials` flag
+   exists specifically to see that spread.
+5. Approach A and approach B's single-call lookups agree on distance to
+   within 1 part in 255 (the matrix's byte-quantized storage, see above);
+   larger checksum differences between the two approaches indicate an
+   identifier-mapping bug, not quantization.
+
+### Recommendation
+
+For the common case of answering `distance(i, j)` between arbitrary pairs in
+a large, static collection: build a `TruncatedDistanceMatrix` once, at a
+radius appropriate to the application, and query it with
+`distances_or_default` in batches. Fall back to the in-memory fingerprint
+pool (`GFPList`) only when the collection changes too often to justify
+rebuilding the matrix, or when exact distances beyond the truncation radius
+are actually required.

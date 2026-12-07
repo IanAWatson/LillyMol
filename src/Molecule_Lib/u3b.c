@@ -11,6 +11,7 @@
 */
 
 #include "f2c.h"
+#include "u3b.h"
 
 /* ccccccccccccccc Calculate sum of (r_d-r_m)^2 cccccccccccccccccccccccccc */
 /*  w    - w(m) is weight for atom pair  c m           (given) */
@@ -27,41 +28,43 @@
 /*       -2: no result obtained because of negative weights w */
 /*           or all weights equal to zero. */
 /* ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc */
-/* Subroutine */ int u3b_(doublereal *w, doublereal *x, doublereal *y, 
-	integer *n, integer *mode, doublereal *rms, doublereal *u, doublereal 
+/* Subroutine */ int u3b_(const doublereal *w, const doublereal *x, const doublereal *y,
+	const integer *n, const integer *mode, doublereal *rms, doublereal *u, doublereal
 	*t, integer *ier)
 {
+    /* Per-call workspace: concurrent alignments must not share mutable state. */
+
     /* Initialized data */
 
-    static doublereal sqrt3 = 1.73205080756888;
-    static doublereal tol = .01;
-    static doublereal zero = 0.;
-    static doublereal one = 1.;
-    static doublereal two = 2.;
-    static doublereal three = 3.;
-    static integer ip[9] = { 1,2,4,2,3,5,4,5,6 };
-    static integer ip2312[4] = { 2,3,1,2 };
+    static const doublereal sqrt3 = 1.73205080756888;
+    static const doublereal tol = .01;
+    static const doublereal zero = 0.;
+    static const doublereal one = 1.;
+    static const doublereal two = 2.;
+    static const doublereal three = 3.;
+    static const integer ip[9] = { 1,2,4,2,3,5,4,5,6 };
+    static const integer ip2312[4] = { 2,3,1,2 };
 
     /* System generated locals */
     integer i__1;
     doublereal d__1, d__2;
-    static doublereal equiv_5[6], equiv_11[6], equiv_14[3];
+    doublereal equiv_5[6], equiv_11[6], equiv_14[3];
 
     /* Builtin functions */
     double sqrt(doublereal), atan2(doublereal, doublereal), cos(doublereal), 
 	    sin(doublereal);
 
     /* Local variables */
-    static doublereal a[9]	/* was [3][3] */, b[9]	/* was [3][3] */, d__;
+    doublereal a[9]	/* was [3][3] */, b[9]	/* was [3][3] */, d__;
 #define e (equiv_14)
-    static doublereal g, h__;
-    static integer i__, j, k, l, m;
-    static doublereal p, r__[9]	/* was [3][3] */, e0;
+    doublereal g, h__;
+    integer i__, j, k, l, m;
+    doublereal p, r__[9]	/* was [3][3] */, e0;
 #define e1 (equiv_14)
 #define e2 (equiv_14 + 1)
 #define e3 (equiv_14 + 2)
-    static integer m1;
-    static doublereal wc, xc[3], yc[3];
+    integer m1;
+    doublereal wc, xc[3], yc[3];
 #define rr (equiv_5)
 #define ss (equiv_11)
 #define rr1 (equiv_5)
@@ -76,7 +79,7 @@
 #define ss4 (equiv_11 + 3)
 #define ss5 (equiv_11 + 4)
 #define ss6 (equiv_11 + 5)
-    static doublereal cof, det, cth, sth, spur, sigma, sqrth;
+    doublereal cof, det, cth, sth, spur, sigma, sqrth;
 
     /* Parameter adjustments */
     --t;

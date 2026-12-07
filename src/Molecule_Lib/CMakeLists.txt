@@ -123,12 +123,14 @@ set(srcs
   ${CMAKE_CURRENT_SOURCE_DIR}/toggle_kekule_form.cc
   ${CMAKE_CURRENT_SOURCE_DIR}/tokenise_atomic_smarts.cc
   ${CMAKE_CURRENT_SOURCE_DIR}/unique.cc
-  ${CMAKE_CURRENT_SOURCE_DIR}/u3b.c
   ${CMAKE_CURRENT_SOURCE_DIR}/_substructure.cc
   ${CMAKE_CURRENT_SOURCE_DIR}/_qry_wstats.cc
   ${PROTO_SRCS}
 )
 add_library(iwmolecule ${srcs})
+
+add_library(u3b STATIC u3b.c)
+target_link_libraries(u3b PUBLIC m)
 
 set(moleculeio_srcs
   ${CMAKE_CURRENT_SOURCE_DIR}/charmm.cc
@@ -190,6 +192,7 @@ set(iwreaction_srcs
   rxn_matched_sors.cc
 )
 add_library(iwreaction ${iwreaction_srcs})
+target_link_libraries(iwreaction PUBLIC u3b)
 target_include_directories(iwreaction PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
   
 enable_testing()
@@ -197,6 +200,10 @@ enable_testing()
 
 if(IWTEST)
 # tests
+
+add_executable(u3b_test u3b_test.cc)
+target_link_libraries(u3b_test PRIVATE u3b gtest_main)
+add_test(NAME u3b_test COMMAND u3b_test)
 
 set(libs_for_tests
   moleculeio

@@ -5,8 +5,6 @@
 
 #include "iwreaction.h"
 #include "u3b.h"
-// extern "C" void u3b_(const double * w, double * c1, double * c2, const int * n, const
-// int * mode, double *rms, double * u, double * t, int  * ier);
 
 using std::cerr;
 
@@ -239,13 +237,14 @@ Reaction_3D_Replace::process(Molecule& m, const Set_of_Atoms* scaffold_embedding
     return DoTranslation(m, c1, c2, moving);
   }
 
-  int mode = 1;
+  const long int n = _n;
+  long int mode = 1;
   double u[9];
   double rms;
   double t[3];
-  int ier = 0;
+  long int ier = 0;
 
-  u3b_(_weight, c1, c2, &_n, &mode, &rms, u, t, &ier);
+  u3b_(_weight, c1, c2, &n, &mode, &rms, u, t, &ier);
 
   if (0 == ier)
     ;

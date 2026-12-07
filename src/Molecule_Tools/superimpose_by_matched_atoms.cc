@@ -25,6 +25,7 @@ using std::endl;
 #include "Molecule_Lib/molecule_to_query.h"
 #include "Molecule_Lib/output.h"
 #include "Molecule_Lib/target.h"
+#include "Molecule_Lib/u3b.h"
 
 const char * prog_name = nullptr;
 
@@ -336,8 +337,6 @@ fill_a_array (const Molecule & m,
 
   return 1;
 }
-
-extern "C" void u3b_(const double * w, double * c1, double * c2, const long int* n, const long int* mode, double *rms, double * u, double * t, long int* ier);
 
 int
 Template_Molecule::_superimpose_by_matched_atoms (int template_embedding_number,

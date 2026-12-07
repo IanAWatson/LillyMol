@@ -257,6 +257,20 @@ py_proto_library(
 )
 
 cc_library(
+    name = "u3b",
+    srcs = ["u3b.c", "f2c.h"],
+    hdrs = ["u3b.h"],
+    visibility = ["//visibility:public"],
+    linkopts = ["-lm"],
+)
+
+cc_test(
+    name = "u3b_test",
+    srcs = ["u3b_test.cc"],
+    deps = [":u3b", "@googletest//:gtest_main"],
+)
+
+cc_library(
     name = "iwmolecule",
     srcs = [
         "ISIS_Atom_List.cc",
@@ -343,7 +357,6 @@ cc_library(
         "temp_detach_atoms.cc",
         "toggle_kekule_form.cc",
         "tokenise_atomic_smarts.cc",
-        "u3b.c",
         "unique.cc",
         "util.cc",
     ],
@@ -368,7 +381,6 @@ cc_library(
         "element.h",
         "ematch.h",
         "etrans.h",
-        "f2c.h",
         "geometric_constraints.h",
         "hybridization.h",
         "is_actually_chiral.h",
@@ -415,7 +427,6 @@ cc_library(
         "tmpsssr.h",
         "toggle_kekule_form.h",
         "tokenise_atomic_smarts.h",
-        "u3b.h",
         "util.h",
     ],
     visibility = [
@@ -546,6 +557,7 @@ cc_library(
         ":iwmolecule",
         ":moleculeio",
         ":reaction_cc_proto",
+        ":u3b",
         "//Foundational/iwmisc",
         "//Foundational/iwmisc:sparse_fp_creator",
         "@com_google_protobuf//:protobuf",

@@ -458,13 +458,14 @@ superimpose_molecules(const Molecule& m1, const int* xref, Molecule& probe)
     c2[3 * i + 2] = a->z();
   }
 
-  int mode = 1;
+  const long int n = matoms;
+  long int mode = 1;
   double u[9];
   double rms;
   double t[3];
-  int ier = 0;
+  long int ier = 0;
 
-  u3b_(weight, c1, c2, &matoms, &mode, &rms, u, t, &ier);
+  u3b_(weight, c1, c2, &n, &mode, &rms, u, t, &ier);
 
   if (verbose > 1) {
     cerr << "Between " << m1.name() << " and " << probe.name() << " rms " << rms << '\n';

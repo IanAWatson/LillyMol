@@ -212,6 +212,40 @@ chemist changes the corresponding property.
 the default. The optional sd of forest importance in JSON describes variability
 across fold/repeat means, not a confidence interval.
 
+## Expanded descriptor view
+
+Opening “Curve, buckets, correlated properties and molecule exports” displays
+its full descriptor definition from [iwdescr](iwdescr.md), above the graph.
+Definitions are read from `$LILLYMOL_HOME/docs/Molecule_Tools/iwdescr.md`, with
+the documentation alongside the script as a fallback. Both `w_natoms` and
+`natoms`, for example, use the `natoms` definition. The description is embedded
+in the HTML, so viewing the report does not require access to the documentation.
+Unknown descriptors remain usable without a description.
+
+The graph and correlated descriptors remain visible. The 2/4/8 bucket tables
+are initially hidden; click **Show bucket tables** to inspect their statistics
+and export molecule identifiers. This is a display control: all requested
+bucket analyses are still computed and retained.
+
+## Runtime on large datasets
+
+The most expensive work can include mutual-information estimation for every
+activity shuffle, repeated cross-validation, and forest permutation importance.
+With the defaults, each descriptor has 20 mutual-information estimates (the
+observed activity plus 19 shuffles). The forest fits 15 models (5 folds times
+3 repeats). Each model's importance calculation predicts its held-out set three
+times per descriptor, so this becomes particularly expensive with hundreds of
+descriptors. `--jobs` controls forest parallelism, rather than the univariate
+analysis loop.
+
+For a faster first inspection, consider `--no_forest --repeats 1 --buckets 8`.
+The forest does not enter the composite score. Reducing repeats gives less
+information about validation stability; using only eight buckets can change
+the bucket contribution to the score. `--permutations 0` is a further speed
+tradeoff that disables shuffle calibration and the supported evidence label.
+Changing `--max_points`, hiding tables, or limiting HTML output does not reduce
+the underlying statistical analysis.
+
 ## Molecules, exports and report size
 
 ```shell

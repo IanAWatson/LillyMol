@@ -6,6 +6,27 @@
 # Nanobind is the production Python binding. The older pybind tree remains in
 # the repository for now, but this script no longer stages pybind extension
 # modules.
+#
+# Cross-platform note on shared library resolution:
+#
+#   On Linux, the nanobind extension modules are linked with an rpath that
+#   resolves against a flat directory, so a plain flat copy of
+#   libmolecule_lib.so (and any other private LillyMol shared libs) into
+#   destdir is sufficient.
+#
+#   On macOS, Bazel links each extension module with @rpath entries that are
+#   relative to its own Bazel-internal runfiles layout (e.g.
+#   @loader_path/../_solib_darwin_arm64/... or
+#   @loader_path/<name>.so.runfiles/_main/_solib_darwin_arm64/...), neither of
+#   which resolves once files are copied flat into destdir. Rather than
+#   mirroring Bazel's internal solib/runfiles directory structure, this
+#   script adds an extra @loader_path rpath entry directly to each copied
+#   .so via install_name_tool. Since @loader_path always means "the directory
+#   containing this binary", and everything is copied flat into destdir, this
+#   makes every copied .so resolve its private-library dependencies against
+#   destdir itself. Existing rpath entries baked in by Bazel are left in
+#   place (harmless -- dyld just tries each rpath entry in order until one
+#   resolves).
 
 set -euo pipefail
 
@@ -19,6 +40,11 @@ else
 fi
 
 mkdir -p "${destdir}"
+
+is_macos=0
+if [[ "$(uname -s)" == "Darwin" ]] ; then
+  is_macos=1
+fi
 
 # Remove stale pybind-era extension modules that used to be staged in lib. A
 # stale lillymol.so would shadow the newly copied nanobind lillymol.so; stale
@@ -50,6 +76,33 @@ rm -f \
   "${destdir}/lillymol_nb_bdb.abi3.so" \
   "${destdir}/lillymol.so.soabi"
 
+# Remove any runfiles trees left over from a previous version of this script
+# that mirrored Bazel's _solib_darwin_arm64 layout. No longer needed now that
+# we fix up rpaths directly with install_name_tool.
+rm -rf \
+  "${destdir}/lillymol.so.runfiles" \
+  "${destdir}/lillymol_bdb.so.runfiles" \
+  "${destdir}/lillymol_depict.so.runfiles" \
+  "${destdir}/lillymol_gfp_server.so.runfiles"
+
+# macOS only: add @loader_path as an rpath on a copied .so, if it isn't
+# already present. @loader_path means "the directory containing this file",
+# so once every private shared library is also copied flat into the same
+# destdir, this lets dyld resolve @rpath-relative dependencies locally.
+# Idempotent and safe to call on every copy.
+add_macos_rpath() {
+  local file=$1
+
+  [[ ${is_macos} -eq 1 ]] || return 0
+  [[ -e "${file}" ]] || return 0
+
+  if otool -l "${file}" 2>/dev/null | grep -q "path @loader_path (offset"; then
+    return 0
+  fi
+
+  install_name_tool -add_rpath "@loader_path" "${file}"
+}
+
 copy_if_newer() {
   local source=$1
   local libname
@@ -62,6 +115,9 @@ copy_if_newer() {
   if [[ ! -s "${destdir}/${libname}" || "${source}" -nt "${destdir}/${libname}" ]] ; then
     echo "Copying ${source}"
     cp -f "${source}" "${destdir}"
+    if [[ "${libname}" == *.so ]] ; then
+      add_macos_rpath "${destdir}/${libname}"
+    fi
   fi
 }
 

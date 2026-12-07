@@ -40,7 +40,7 @@ class ModelScriptsTest(unittest.TestCase):
         self.run_command([BIN / 'xgbd_make.sh', '--activity', self.activity,
                           '--mdir', model, '--n_estimators', '3', '--max_depth', '2',
                           '--nthreads', '1', '--min_points', '1', self.descriptors])
-        result = self.run_command([sys.executable, BIN / 'xgbd/xgbd_evaluate.py',
+        result = self.run_command([sys.executable, BIN / 'xgbd/xgbd_evaluate_pyapi.py',
                                    '--mdir', model, self.descriptors])
         lines = result.stdout.strip().splitlines()
         header = lines.index('Id XGBD_activity')

@@ -223,15 +223,10 @@ SidechainInternallyConsistent(const ReactionProto::SidechainReactionSite& proto,
     }
   }
 
-  // Replace atoms are different. They MUST be removed in the scaffold.
+  // Replacement automatically marks the old scaffold atom for removal after
+  // all embeddings have been processed; no explicit remove_atom is required.
+  // The incoming sidechain atom must survive to take its place.
   for (const auto& replace_atom : proto.replace_atom()) {
-    if (replace_atom.has_a1()) {
-      uint32_t a1 = replace_atom.a1();
-      if (!changing_in_scaffold.atom_being_removed.contains(a1)) {
-        cerr << "Scaffold replace atom " << a1 << " NOT being removed\n";
-        return false;
-      }
-    }
     if (replace_atom.has_a2()) {
       uint32_t a2 = replace_atom.a2();
       if (changing_in_sidechain.atom_being_removed.contains(a2)) {

@@ -733,6 +733,28 @@ sidechain {
   EXPECT_EQ(_m.unique_smiles(), "BrC[9C@H](OC)C") << _m.unique_smiles();
 }
 
+TEST_F(TestReaction, TestReplaceAtomRejectsRemovedReplacement)
+{
+  _string_proto = R"(
+scaffold {
+  smarts: "[#0]-*"
+}
+sidechain {
+  id: 1
+  reagent: "OC methoxy"
+  smarts: "OC"
+  remove_atom: 0
+  replace_atom {
+    a1: 0
+    a2: 0
+  }
+}
+)";
+
+  ASSERT_TRUE(google::protobuf::TextFormat::ParseFromString(_string_proto, &_proto));
+  EXPECT_FALSE(_rxn.ConstructFromProto(_proto, _unused_fname, _smc));
+}
+
 // Whether atoms replaced by a Replace_Atom directive are removed must not depend on how the
 // reaction was built. This reads a reaction written in msi form, which is a different way of
 // constructing the reaction from ConstructFromProto. The msi is written out here because a

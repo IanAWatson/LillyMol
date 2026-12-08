@@ -100,7 +100,8 @@ namespace lillymol {
 // Algorithms supported by PartialCharges. Results are owned by the caller.
 enum class PartialChargeMethod {
   kAbraham,
-  kGasteiger,
+  kGasteiger,  // Corrected historical LillyMol/SYBYL parameters.
+  kGasteigerRdkit,  // RDKit-style hybridization parameters and initialization.
   kHuckel,
   kGasteigerHuckel,
 };

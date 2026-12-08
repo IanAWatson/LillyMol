@@ -440,6 +440,7 @@ PYBIND11_MODULE(lillymol, m)
   py::enum_<PartialChargeMethod>(m, "PartialChargeMethod")
     .value("ABRAHAM", PartialChargeMethod::kAbraham)
     .value("GASTEIGER", PartialChargeMethod::kGasteiger)
+    .value("GASTEIGER_RDKIT", PartialChargeMethod::kGasteigerRdkit)
     .value("HUCKEL", PartialChargeMethod::kHuckel)
     .value("GASTEIGER_HUCKEL", PartialChargeMethod::kGasteigerHuckel);
 

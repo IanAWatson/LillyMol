@@ -302,6 +302,7 @@ struct FileconvConfig {
   enum ChargeType {
     kNoChargeCalculation,
     kGasteiger,
+    kGasteigerRdkit,
     kGasteigerHuckel,
     kAbraham,
   };

@@ -13,6 +13,7 @@
 #include <time.h>
 #include <math.h>
 #include <memory>
+#include <vector>
 
 #include <algorithm>
 #include <iomanip>
@@ -21,6 +22,7 @@
 #include "Foundational/iwmisc/misc.h"
 
 #include "charge_calculation.h"
+#include "hybridization.h"
 #include "path.h"
 #include "molecule.h"
 #include "aromatic.h"
@@ -72,16 +74,9 @@ static const double gasteiger_constant_a[NUMBER_OF_ATOM_TYPE] =                 
 static const double gasteiger_constant_b[NUMBER_OF_ATOM_TYPE] =                       {6.24, 9.18,  9.32, 9.32,  9.45, 11.86, 10.82, 11.15, 11.70, 11.15, 11.20, 11.20, 12.92, 13.79,  9.13,  9.49,  8.24, 8.47,  9.69, 13.85, 7.96,  9.13, 10.80, 13.79,  9.32};
 static const double gasteiger_constant_c[NUMBER_OF_ATOM_TYPE] =                       {-0.56,1.88,  1.51, 1.51,  0.73, 11.86,  1.36,  0.85, -0.27,  0.85,  1.34,  1.34,  1.39,  0.47,  1.38,  1.33,  0.96, 1.16,  1.35,  2.31, 0.96,  1.38,  1.20,  0.47,  1.51};
 
-// The following are defined for the partial charge calculation (Gasteiger's method)  pi charges
-#ifdef THESE_ARE_NOT_BEING_USED
-static const double gasteiger_pi_constant_a[NUMBER_OF_ATOM_TYPE] = {0,0,5.6,5.6,5.64,0,4.54,7.95,7.92,7.95,3.57,3.57,7.91,10.09,6.6,7.73,0,5.2,6.5,7.34,8.81,6.6,6.6,10.09,5.6};
-static const double gasteiger_pi_constant_b[NUMBER_OF_ATOM_TYPE] = {0,0,8.93,8.93,8.4,11.86,11.86,9.73,9.775,9.73,10.17,10.17,14.76,11.73,10.32,8.16,0,9.68,9.69,13.86,8.81,10.32,10.32,11.73,8.93};
-static const double gasteiger_pi_constant_c[NUMBER_OF_ATOM_TYPE] = {0,0,2.94,2.94,2.81,11.86,7.32,2.67,2.685,2.67,6.6,6.6,6.85,2.87,3.72,1.81,0,4.48,5.49,9.64,0,3.72,3.72,2.87,2.94};
-#endif
-// For everything except hydrogen, cation's electronegativity is the additon of constant a, b and c
-// for hydrogen it is 20.02
-static const double gasteiger_element_cation_electronegativity[NUMBER_OF_ATOM_TYPE] = {20.02,19.04,19.62,19.62, 20.57, 23.72, 23.72, 24.87, 27.11, 24.87, 24.86, 24.86, 28.49, 31.33, 20.65, 21.70, 18.1, 30.82, 22.04, 19.71,18.82,  20.65,24.00, 31.33, 19.62};
-// end of constant for Gasteiger's partial charge 
+// For non-hydrogen atoms the charge-transfer denominator is a + b + c.
+// Hydrogen uses 20.02 instead. Derive the other values from the coefficients
+// to avoid maintaining a separate table (the old F and Br entries were swapped).
 /*
  * This funciton find out the a constant to be used in the partial_charge calculation (except special cases)
  * If one of the atom is hydrogen (atomic_number = 1) return a2
@@ -808,221 +803,338 @@ Molecule::_calculate_abraham_partial_charge (double partial_charge[], arrays_hol
   return 1;
 }
 
-/*
- * _gasteiger_row_number () return the row number to access constants for gasteiger partial charge calculation
- */
-/*
-int 
-Molecule :: _gasteiger_row_number (atom_number_t ith_atom)
-{
-  int return_value = _row_number (ith_atom);
+int number_neighbor_has_branched_aromatic_atoms(const Molecule& m, atom_number_t atom,
+                                              atom_number_t nitrogen);
 
-  if ((return_value == SSP3_ATOM) || (return_value == SSP2_ATOM)) return GASTEIGER_SULFUR;
-  if ((return_value == NSP3_p_ATOM) || (return_value == NSP3_t_ATOM))
-    {
-      if (ncon(ith_atom) == 4) return GASTEIGER_N4_ATOM;
-      else return NSP3_t_ATOM;
+namespace {
+
+constexpr int kGasteigerIterations = 12;
+constexpr double kHydrogenIonisation = 20.02;
+
+struct GasteigerParameters {
+  double _a;
+  double _b;
+  double _c;
+  double _ionisation;
+  int _hydrogens;
+};
+
+// Freeze electronegativities before updating charges in each iteration.
+// Implicit hydrogens share an aggregate charge, avoiding a larger molecule.
+// The returned atom charges exclude these virtual hydrogen charges.
+int GasteigerIterations(Molecule& m, double charges[],
+                        const GasteigerParameters parameters[]) {
+  const int n = m.natoms();
+  auto electronegativity = std::make_unique<double[]>(n);
+  auto hydrogen_charge = std::make_unique<double[]>(n);
+  double damping = 0.5;
+  for (int iteration = 0; iteration < kGasteigerIterations; ++iteration) {
+    for (int i = 0; i < n; ++i) {
+      const GasteigerParameters& p = parameters[i];
+      electronegativity[i] = p._a + charges[i] * (p._b + p._c * charges[i]);
     }
-  return return_value;
+    for (int i = 0; i < n; ++i) {
+      const GasteigerParameters& p = parameters[i];
+      double change = 0.0;
+      const Atom& atom = *m.atomi(i);
+      for (const Bond* bond : atom) {
+        const atom_number_t j = bond->other(i);
+        const double difference = electronegativity[j] - electronegativity[i];
+        const double denominator =
+            difference < 0.0 ? parameters[j]._ionisation : p._ionisation;
+        change += difference / denominator;
+      }
+      if (p._hydrogens > 0) {
+        const double qh = hydrogen_charge[i] / p._hydrogens;
+        const double eh = gasteiger_constant_a[ATOM_TYPE_H] +
+                          qh * (gasteiger_constant_b[ATOM_TYPE_H] +
+                                gasteiger_constant_c[ATOM_TYPE_H] * qh);
+        const double difference = eh - electronegativity[i];
+        const double denominator =
+            difference < 0.0 ? kHydrogenIonisation : p._ionisation;
+        const double transfer = p._hydrogens * difference / denominator;
+        change += transfer;
+        hydrogen_charge[i] -= damping * transfer;
+      }
+      charges[i] += damping * change;
+    }
+    damping *= 0.5;
+  }
+  return 1;
 }
-*/
 
-/*
- */
-/*int
-Molecule :: _gasteiger_partial_charge_procedure (double partial_charge[])
-{
-  int n_atoms = natoms();
-  int * atom_type = new int[n_atoms];
-  if (find_simplified_sybyl_atom_type_sybyl_style (atom_type))
-    {
-      _gasteiger_partial_charge_procedure (partial_charge, atom_type);
-      delete [] atom_type;
+// RDKit uses hybridization-based coefficients rather than the historical SYBYL
+// N.am/N.pl3/N.4 and S.o/S.o2 coefficients. All arithmetic is shared above.
+bool RdkitParameters(Molecule& m, atom_number_t i, Hybridization hybrid,
+                     GasteigerParameters& p) {
+  const bool sp = hybrid == Hybridization::kSp;
+  const bool sp2 = hybrid == Hybridization::kSp2;
+  const bool sp3 = hybrid == Hybridization::kSp3;
+  const int z = m.atomic_number(i);
+  if (z != 1 && !sp && !sp2 && !sp3) {
+    return false;
+  }
+  switch (z) {
+    case 1:
+      p = {7.17, 6.24, -0.56, 0, 0};
+      break;
+    case 6:
+      p = sp    ? GasteigerParameters{10.39, 9.45, 0.73, 0, 0}
+          : sp2 ? GasteigerParameters{8.79, 9.32, 1.51, 0, 0}
+                : GasteigerParameters{7.98, 9.18, 1.88, 0, 0};
+      break;
+    case 7:
+      p = sp    ? GasteigerParameters{15.68, 11.70, -0.27, 0, 0}
+          : sp2 ? GasteigerParameters{12.87, 11.15, 0.85, 0, 0}
+                : GasteigerParameters{11.54, 10.82, 1.36, 0, 0};
+      break;
+    case 8:
+      if (sp) return false;
+      p = sp2 ? GasteigerParameters{17.07, 13.79, 0.47, 0, 0}
+              : GasteigerParameters{14.18, 12.92, 1.39, 0, 0};
+      break;
+    case 9:
+      if (!sp3) return false;
+      p = {14.66, 13.85, 2.31, 0, 0};
+      break;
+    case 17:
+      if (!sp3) return false;
+      p = {11.0, 9.69, 1.35, 0, 0};
+      break;
+    case 35:
+      if (!sp3) return false;
+      p = {10.08, 8.47, 1.16, 0, 0};
+      break;
+    case 53:
+      if (!sp3) return false;
+      p = {9.90, 7.96, 0.96, 0, 0};
+      break;
+    case 15:
+      if (sp) return false;
+      p = sp2 ? GasteigerParameters{9.665, 8.530, 0.735, 0, 0}
+              : GasteigerParameters{8.90, 8.24, 0.96, 0, 0};
+      break;
+    case 16:
+      if (sp) return false;
+      p = sp2 ? GasteigerParameters{10.88, 9.49, 1.33, 0, 0}
+              : GasteigerParameters{10.14, 9.13, 1.38, 0, 0};
+      break;
+    case 14:
+      p = sp    ? GasteigerParameters{9.065, 7.027, -0.002, 0, 0}
+          : sp2 ? GasteigerParameters{7.905, 6.748, 0.443, 0, 0}
+                : GasteigerParameters{7.300, 6.567, 0.657, 0, 0};
+      break;
+    case 5:
+      if (sp) return false;
+      p = sp2 ? GasteigerParameters{6.420, 6.807, 1.322, 0, 0}
+              : GasteigerParameters{5.980, 6.820, 1.605, 0, 0};
+      break;
+    case 4:
+      if (sp) return false;
+      p = sp2 ? GasteigerParameters{4.005, 6.725, 3.035, 0, 0}
+              : GasteigerParameters{3.845, 6.755, 3.165, 0, 0};
+      break;
+    case 12:
+      p = sp    ? GasteigerParameters{4.040, 5.472, 1.823, 0, 0}
+          : sp2 ? GasteigerParameters{3.565, 5.572, 2.197, 0, 0}
+                : GasteigerParameters{3.300, 5.587, 2.447, 0, 0};
+      break;
+    case 13:
+      if (sp) return false;
+      p = sp2 ? GasteigerParameters{5.795, 5.020, 0.695, 0, 0}
+              : GasteigerParameters{5.375, 4.953, 0.867, 0, 0};
+      break;
+    default:
+      return false;
+  }
+  p._hydrogens = z == 1 ? 0 : m.implicit_hydrogens(i);
+  p._ionisation = z == 1 ? kHydrogenIonisation : p._a + p._b + p._c;
+  return p._hydrogens >= 0;
+}
+
+int RdkitGasteiger(Molecule& m, double charges[]) {
+  m.compute_aromaticity_if_needed();
+  const int n = m.natoms();
+  auto parameters = std::make_unique<GasteigerParameters[]>(n);
+  auto hybrid = std::make_unique<Hybridization[]>(n);
+  auto formal = std::make_unique<double[]>(n);
+  for (int i = 0; i < n; ++i) {
+    hybrid[i] = HybridizationState(m, i);
+    // Isolated atoms still have implicit hydrogens (methane, water, ammonia).
+    if (hybrid[i] == Hybridization::kUnspecified && m.ncon(i) == 0) {
+      hybrid[i] = Hybridization::kSp3;
     }
-  else
-    {
-      delete [] atom_type;
-      cerr<<"Unreconized Atom Type Encountered  -- "<<name()<<endl;
+    if (m.atomic_number(i) == 5 && m.ncon(i) + m.implicit_hydrogens(i) == 3) {
+      hybrid[i] = Hybridization::kSp2;
+    }
+    // The general hybridization helper deliberately treats sulfonamide N
+    // conservatively. RDKit still assigns SP2 when it also participates in
+    // another pi system, including hydrazones and N-aryl sulfonamides.
+    if (m.atomic_number(i) == 7 && m.formal_charge(i) <= 0 &&
+        m.ncon(i) + m.implicit_hydrogens(i) <= 3 &&
+        hybrid[i] == Hybridization::kSp3) {
+      for (const Bond* b : *m.atomi(i)) {
+        const atom_number_t j = b->other(i);
+        if (b->is_double_bond() || m.is_aromatic(j)) {
+          hybrid[i] = Hybridization::kSp2;
+          break;
+        }
+        if (!b->is_single_bond() ||
+            (m.atomic_number(j) != 6 && m.atomic_number(j) != 7))
+          continue;
+        for (const Bond* b2 : *m.atomi(j)) {
+          if (b2->other(j) != i &&
+              (b2->is_double_bond() || b2->is_triple_bond())) {
+            hybrid[i] = Hybridization::kSp2;
+            break;
+          }
+        }
+      }
+    }
+    formal[i] = m.formal_charge(i);
+  }
+  // RDKit sanitizes neutral nitro to N+/O-. Emulate its charge initialization
+  // without changing LillyMol's neutral representation or the input molecule.
+  for (int i = 0; i < n; ++i) {
+    if (m.atomic_number(i) != 7 || m.formal_charge(i) != 0 ||
+        (m.ncon(i) != 3 && m.ncon(i) != 4))
+      continue;
+    std::vector<atom_number_t> oxygen;
+    for (const Bond* b : *m.atomi(i)) {
+      const atom_number_t j = b->other(i);
+      if (b->is_double_bond() && m.atomic_number(j) == 8 && m.ncon(j) == 1 &&
+          m.formal_charge(j) == 0)
+        oxygen.push_back(j);
+    }
+    if (oxygen.size() == 2) {
+      formal[i] = 1;
+      for (atom_number_t j : oxygen) formal[j] = -0.5;
+    } else if (oxygen.size() == 1 && m.nbonds(i) >= 4) {
+      // Amine and aromatic N-oxides are likewise sanitized by RDKit. Keep
+      // their effective charges separate from the input connection table.
+      formal[i] = 1;
+      formal[oxygen.front()] = -1;
+      if (!m.is_aromatic(i) && m.ncon(i) == 4) hybrid[i] = Hybridization::kSp3;
+      hybrid[oxygen.front()] = hybrid[i] == Hybridization::kSp3
+                                   ? Hybridization::kSp3
+                                   : Hybridization::kSp2;
+    }
+  }
+  for (int i = 0; i < n; ++i) {
+    if (!RdkitParameters(m, i, hybrid[i], parameters[i])) [[unlikely]] {
+      cerr << "Gasteiger RDKit: unsupported element/hybridization at atom " << i
+           << '\n';
       return 0;
     }
-
-#if (DEBUG_PRINT)
-  for (int i=0; i<natoms(); i++)
-    cerr<<"Atom "<<i<<"   Type ="<<atom_type[i]<<endl;
-#endif
-
-  return 1;
-}
-*/
-
-/*
- * main procedure for the gasteiger charge calculation
- * in order for future expantion (gasteiger_huckle charge) the function take the initial value of
- * partial_chage array before passing on to the partial charge calculation
- */
-
-int
-Molecule :: _gasteiger_partial_charge_procedure (double partial_charge[], atom_type_t atom_type[])
-{
-  int n_atom = natoms();
-
-  double * atom_elec = new double[n_atom];
-  Set_of_Atoms * neighbors = new Set_of_Atoms[n_atom];
-
-  //  resizable_array<int> * neighbors = new resizable_array<int>[n_atom];
-  double * old_charge = new double[n_atom];
-  double * const_a = new double[n_atom];
-  double * const_b = new double[n_atom];
-  double * const_c = new double[n_atom];
-  double * cation_elec = new double[n_atom];
-
-  int rc = _gasteiger_partial_charge_procedure(partial_charge, atom_elec, neighbors, old_charge, const_a, const_b, const_c, cation_elec, atom_type);
-
-  //  cerr<<"THERE "<<rc<<endl;
-  //release memory
-  delete [] atom_elec;
-  delete [] neighbors;
-  delete [] old_charge;
-  delete [] const_a;
-  delete [] const_b;
-  delete [] const_c;
-  delete [] cation_elec;
-
-  return rc;
-}
-
-int
-Molecule :: _gasteiger_partial_charge_procedure (double partial_charge[], double gasteiger_atom_electronegativity[],
-                                                 //resizable_array<int> one_bond_neighbors[],
-                                                 Set_of_Atoms one_bond_neighbors[],
-                                                 double previous_partial_charge[],
-                                                 double constant_a[],
-                                                 double constant_b[],
-                                                 double constant_c[],
-                                                 double gasteiger_atom_cation_electronegativity[],
-                                                 atom_type_t atom_type[])
-{
-  int rc;
-
-  // assign constant for calculation of electronegativity
-
-  int n_atom = natoms();
-
-  for (int i=0; i<n_atom; i++)
-    {
-      int tmp= atom_type[i];
-      if (tmp==OUT_OF_RANGE) return 0;  // if there is unrecognized atom, return
-      constant_a[i]=gasteiger_constant_a[tmp];
-      constant_b[i]=gasteiger_constant_b[tmp];
-      constant_c[i]=gasteiger_constant_c[tmp];
-      gasteiger_atom_cation_electronegativity[i] = gasteiger_element_cation_electronegativity[tmp];
-    }
-
-  // find all bonding partners  -- NECESSARY???
-
-  for (int i=0; i<n_atom; i++)
-    {
-      one_bond_neighbors[i].resize(0);
-      rc = connections (i, one_bond_neighbors[i]);
-      //      cerr<<"i="<<i<<"   THERE1 "<<rc<<endl;
-      if (0==rc) return 0;
-    }
-
-  // not_done is used to end the loop.
-  int not_done=0;
-
-  // damping factor (1/2)^n
-  double factor = 1.0;
-  // In both sybyl & concord, the loop_number is set to 6 
-  for (int loop_number=0; loop_number < 6 /*MAX_LOOP*/; loop_number ++)
-    {
-      factor=factor * 0.5;
-
-      // keep a copy of the previous partial charge
-
-      for (int i=0; i<n_atom; i++)
-        previous_partial_charge[i]=partial_charge[i];
-
-#if (DEBUG_PRINT)
-      cerr<<"loop number ="<<loop_number<<endl;
-      for (int i=0; i<n_atom; i++)
-        cerr<<"Atom "<<i<<"\tcharge ="<<partial_charge[i]<<endl;
-      cerr<<endl<<endl;
-#endif
-      for (int i=0; i<n_atom; i++)
-        {
-          gasteiger_atom_electronegativity[i] = constant_a[i] + (constant_b[i] + constant_c[i] * partial_charge[i])* partial_charge[i];
-          //      cout<<"atom i="<<i<<"  electronegativity ="<<gasteiger_atom_electronegativity[i]<<endl;
+  }
+  // Share charge between same-element ends of a conjugated two-bond path,
+  // e.g. carboxylate and guanidinium. SP3 centres (sulfonates) do not
+  // conjugate.
+  auto pi = [&hybrid](atom_number_t i) {
+    return hybrid[i] == Hybridization::kSp2 || hybrid[i] == Hybridization::kSp;
+  };
+  std::vector<atom_number_t> group;
+  for (int i = 0; i < n; ++i) {
+    if (formal[i] == 0 || charges[i] != 0) continue;
+    group.assign(1, i);
+    double total = formal[i];
+    if (pi(i)) {
+      for (const Bond* b1 : *m.atomi(i)) {
+        const atom_number_t j = b1->other(i);
+        if (!pi(j)) continue;
+        for (const Bond* b2 : *m.atomi(j)) {
+          const atom_number_t k = b2->other(j);
+          if (k == i || !pi(k) || m.atomic_number(k) != m.atomic_number(i))
+            continue;
+          group.push_back(k);
+          total += formal[k];
         }
-
-      for (int i=0; i<n_atom; i++)
-        {
-          // do the calculation for each atom
-          double cation_electronegativity_current;
-          int number_of_neighbors = one_bond_neighbors[i].number_elements();
-
-          for (int j=0; j<number_of_neighbors; j++)
-            {
-              if (gasteiger_atom_electronegativity[i]>gasteiger_atom_electronegativity[one_bond_neighbors[i].item(j)])
-                cation_electronegativity_current = gasteiger_atom_cation_electronegativity[one_bond_neighbors[i].item(j)];
-              else 
-                cation_electronegativity_current = gasteiger_atom_cation_electronegativity[i];
-              //              cout<<"Atom "<<i<<"  charge increase ="<<(gasteiger_atom_electronegativity[one_bond_neighbors[i].item(j)] - gasteiger_atom_electronegativity[i])/cation_electronegativity_current*factor<<endl;
-              partial_charge[i] += (gasteiger_atom_electronegativity[one_bond_neighbors[i].item(j)] - gasteiger_atom_electronegativity[i])/cation_electronegativity_current*factor;
-            }
-        }
-
-      not_done = 0;
-      for (int i=0; i<n_atom; i++) 
-        {
-          double charge_difference;
-          if (partial_charge[i]>previous_partial_charge[i]) charge_difference=partial_charge[i]-previous_partial_charge[i];
-          else charge_difference=previous_partial_charge[i] - partial_charge[i];
-          if (charge_difference > MAX_CHARGE_DIFFERENCE) 
-            {
-              not_done=1;
-              break;
-            }
-        }
-
-      if (!not_done) break;
+      }
     }
-  /* no convergence is necessary here because in concord and sybyl, loop is set to 6
-  // if after MAX_LOOP, the charge calculation has not converge
-  if (not_done)
-    {
-      for (int i=0;i<n_atom; i++)
-        partial_charge[i]=(partial_charge[i]+previous_partial_charge[i])/2;
-      cerr <<_molecule_name<<"  --charge did not converged"<<endl;
-    }
-  */
-
-  //release memory
-  for (int i=0;i<n_atom;i++)
-    one_bond_neighbors[i].resize(0);
-
-  return 1;
+    for (atom_number_t j : group) charges[j] = total / group.size();
+  }
+  return GasteigerIterations(m, charges, parameters.get());
 }
 
+}  // namespace
 
-
-void
-Molecule :: _assign_initial_charge(double partial_charge[], atom_type_t atom_type[])
-{
-  int n_atoms = natoms();
-  for (int i=0; i<n_atoms; i++)
-    {
-      // deal with the special case for carboxyl group here
-      if (atom_type[i] != ATOM_TYPE_OCO2)
-        partial_charge[i]=formal_charge(i);
-      else
-        partial_charge[i] = -0.5;
+int Molecule::_gasteiger_partial_charge_procedure(double charges[],
+                                                  atom_type_t types[]) {
+  const int n = natoms();
+  auto parameters = std::make_unique<GasteigerParameters[]>(n);
+  for (int i = 0; i < n; ++i) {
+    if (types[i] >= NUMBER_OF_ATOM_TYPE) [[unlikely]]
+      return 0;
+    const int hydrogens = atomic_number(i) == 1 ? 0 : implicit_hydrogens(i);
+    if (hydrogens < 0) [[unlikely]]
+      return 0;
+    atom_type_t type = types[i];
+    if (atomic_number(i) == 7 && ncon(i) + hydrogens == 4 &&
+        nbonds(i) == ncon(i)) {
+      type = ATOM_TYPE_N4;
+    } else if (atomic_number(i) == 7 && type == ATOM_TYPE_N3 &&
+               hydrogens > 0 && ncon(i) + hydrogens == 3) {
+      // The legacy typing routine only considers planar amines with three
+      // explicit neighbours. Include implicit H in this coordination count.
+      int unsaturated = 0, aromatic = 0;
+      atom_number_t neighbour = 0;
+      _find_number_of_unsaturated_carbon_of_nitrogen_neighbor(
+          i, unsaturated, aromatic, neighbour);
+      if (unsaturated > 0 || aromatic > 1 ||
+          (aromatic == 1 &&
+           (hcount(i) > 1 ||
+            (hcount(i) == 1 &&
+             number_neighbor_has_branched_aromatic_atoms(*this, neighbour, i) < 2)))) {
+        type = ATOM_TYPE_NPL3;
+      }
     }
+    GasteigerParameters& p = parameters[i];
+    p._a = gasteiger_constant_a[type];
+    p._b = gasteiger_constant_b[type];
+    p._c = gasteiger_constant_c[type];
+    p._ionisation =
+        atomic_number(i) == 1 ? kHydrogenIonisation : p._a + p._b + p._c;
+    p._hydrogens = hydrogens;
+  }
+  return GasteigerIterations(*this, charges, parameters.get());
 }
 
-
+void Molecule::_assign_initial_charge(double charges[], atom_type_t types[]) {
+  for (int i = 0; i < natoms(); ++i) {
+    charges[i] = formal_charge(i);
+  }
+  // O.co2 covers both carboxylates and sulfur oxyanions. Share the group's
+  // actual formal charge over its terminal O.co2 atoms, rather than assigning
+  // -0.5 indiscriminately (which made a sulfonate have charge -1.5).
+  for (int i = 0; i < natoms(); ++i) {
+    if (atomic_number(i) != 6 && atomic_number(i) != 16) {
+      continue;
+    }
+    int oxygens = 0;
+    int charge = 0;
+    const Atom& centre = *atomi(i);
+    for (const Bond* bond : centre) {
+      const atom_number_t j = bond->other(i);
+      if (atomic_number(j) == 8 && ncon(j) == 1 && types[j] == ATOM_TYPE_OCO2) {
+        ++oxygens;
+        charge += formal_charge(j);
+      }
+    }
+    if (oxygens < 2) {
+      continue;
+    }
+    const double shared = static_cast<double>(charge) / oxygens;
+    for (const Bond* bond : centre) {
+      const atom_number_t j = bond->other(i);
+      if (atomic_number(j) == 8 && ncon(j) == 1 && types[j] == ATOM_TYPE_OCO2) {
+        charges[j] = shared;
+      }
+    }
+  }
+}
 // for this procedure, the atom type setting is the same as concord 4.02
-// there is another function that set the atom type as sybyl called find_simplified_sybyl_atom_type_sybyl_style
+// there is another function that set the atom type as sybyl called
+// find_simplified_sybyl_atom_type_sybyl_style
 int Molecule :: find_simplified_sybyl_atom_type(atom_type_t atom_type[])
 {
   int rc = 1;
@@ -4077,6 +4189,8 @@ lillymol::PartialChargeMethodName(PartialChargeMethod method) {
       return "ABRAHAM";
     case PartialChargeMethod::kGasteiger:
       return "GASTEIGER";
+    case PartialChargeMethod::kGasteigerRdkit:
+      return "GASTEIGER_RDKIT";
     case PartialChargeMethod::kHuckel:
       return "HUCKEL";
     case PartialChargeMethod::kGasteigerHuckel:
@@ -4095,6 +4209,8 @@ Molecule::PartialCharges(PartialChargeMethod method) {
   int rc = 0;
   if (method == PartialChargeMethod::kAbraham) {
     rc = _calculate_abraham_partial_charge(values.get());
+  } else if (method == PartialChargeMethod::kGasteigerRdkit) {
+    rc = RdkitGasteiger(*this, values.get());
   } else {
     compute_aromaticity_if_needed();
     auto types = std::make_unique<atom_type_t[]>(n);
@@ -4105,6 +4221,15 @@ Molecule::PartialCharges(PartialChargeMethod method) {
     } else if (!find_simplified_sybyl_atom_type_sybyl_style(types.get())) {
       cerr << "Molecule::PartialCharges:unrecognised atom type in " << name() << '\n';
       return nullptr;
+    }
+    // Cached/imported SYBYL types must be checked before either calculation
+    // can index a parameter table; UNDEFINED_TRIPOS_ATOM_TYPE is 99, not 100.
+    for (int i = 0; i < n; ++i) {
+      if (types[i] >= NUMBER_OF_ATOM_TYPE) [[unlikely]] {
+        cerr << "Molecule::PartialCharges:unsupported atom type " << types[i]
+             << " at atom " << i << '\n';
+        return nullptr;
+      }
     }
     switch (method) {
       case PartialChargeMethod::kGasteiger:

@@ -106,14 +106,18 @@ Path("uncharged.mol2").write_text(uncharged)
 restored = run(["-i", "mol2", "-o", "smi", "-S", "-"], ["uncharged.mol2"])
 assert "partial charges are discarded" not in restored.stderr
 
-charge_source.write_text("CC ethane\n")
+charge_source.write_text("FF fluorine\n")
 zero_charges = run(["-Q", "gast", "-o", "mol2", "-S", "-"], [charge_source]).stdout
 Path("zero_charges.mol2").write_text(zero_charges)
 restored = run(["-i", "mol2", "-o", "smi", "-S", "-"], ["zero_charges.mol2"])
 assert "partial charges are discarded" not in restored.stderr
 
 charge_source.write_text("CC.O disconnected\n")
+run(["-Q", "gast", "-o", "mol2", "-S", "-"], [charge_source])
+charge_source.write_text("CB(O)O unsupported_boron\n")
 run(["-Q", "gast", "-o", "mol2", "-S", "-"], [charge_source], success=False)
+
+run(["-Q", "rdkit", "-o", "mol2", "-S", "-"], [charge_source])
 
 # MSI molecular structures are obsolete. Query/reaction MSI support is separate.
 Path("obsolete.msi").write_text("(1 Model\n)\n")

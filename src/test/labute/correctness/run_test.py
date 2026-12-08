@@ -10,9 +10,10 @@ Path("input.smi").write_text("CCO ethanol\n")
 area = None
 for method, expected in (
         ("Abraham", [0.0267742928, 0.125205487, -0.151979774]),
-        ("Gasteiger", [0.0382364877, 0.182188362, -0.220424846]),
+        ("Gasteiger", [-0.041838486154772384, 0.04022058174908642, -0.3966637147812598]),
+        ("GasteigerRdkit", [-0.041838486154772384, 0.04022058174908642, -0.3966637147812598]),
         ("Huckel", [0.0, 0.0, 0.0]),
-        ("GasteigerHuckel", [0.0382364877, 0.182188362, -0.220424846])):
+        ("GasteigerHuckel", [-0.041838486154772384, 0.04022058174908642, -0.3966637147812598])):
     result = subprocess.run([str(exe), "-Q", method, "input.smi"],
                             capture_output=True, text=True, timeout=30)
     assert result.returncode == 0, result.stderr

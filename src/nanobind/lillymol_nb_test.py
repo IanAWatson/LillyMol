@@ -794,11 +794,12 @@ $$$$
         self.assertIsInstance(charges, np.ndarray)
         self.assertEqual(charges.dtype, np.float32)
         self.assertEqual(charges.shape, (mol.natoms(),))
-        np.testing.assert_allclose(charges, [0.0382364877, 0.182188362, -0.220424846],
+        np.testing.assert_allclose(charges, [-0.041838486154772384, 0.04022058174908642, -0.3966637147812598],
                                    rtol=1e-6, atol=1e-7)
         saved = charges.copy()
         for method in (lillymol.PartialChargeMethod.ABRAHAM,
                        lillymol.PartialChargeMethod.HUCKEL,
+                       lillymol.PartialChargeMethod.GASTEIGER_RDKIT,
                        lillymol.PartialChargeMethod.GASTEIGER_HUCKEL):
             other = mol.partial_charges(method)
             self.assertEqual(other.shape, (3,))
@@ -812,9 +813,23 @@ $$$$
         self.assertEqual(charges[0], 4.0)
         with self.assertRaises(ValueError):
             lillymol.Molecule().partial_charges(lillymol.PartialChargeMethod.GASTEIGER)
-        unsupported = lillymol.MolFromSmiles("CC.O")
+        unsupported = lillymol.MolFromSmiles("CB(O)O")
         with self.assertRaises(ValueError):
             unsupported.partial_charges(lillymol.PartialChargeMethod.GASTEIGER)
+
+    def test_gasteiger_compatibility_choice(self):
+        try:
+            import numpy as np
+        except ImportError:
+            self.skipTest("numpy is not available")
+        mol = lillymol.MolFromSmiles("C[NH3+]")
+        legacy = mol.partial_charges(lillymol.PartialChargeMethod.GASTEIGER)
+        rdkit = mol.partial_charges(lillymol.PartialChargeMethod.GASTEIGER_RDKIT)
+        np.testing.assert_allclose(rdkit, [0.0633893254, -0.3599997344], atol=1e-6)
+        self.assertGreater(abs(legacy[1] - rdkit[1]), 0.1)
+        boron = lillymol.MolFromSmiles("CB(O)O")
+        self.assertTrue(np.isfinite(boron.partial_charges(
+            lillymol.PartialChargeMethod.GASTEIGER_RDKIT)).all())
 
     def test_atoms_by_radius_single_starting_atom(self):
         mol = lillymol.MolFromSmiles("CCCCC pentane")

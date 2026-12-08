@@ -90,6 +90,7 @@ class Options {
     Element_Transformations _element_transformations;
 
     PartialChargeType _partial_charge;
+    bool _rdkit_gasteiger = false;
 
     // For each partial charge type, a vector of cut points.
 
@@ -240,7 +241,8 @@ void
 DisplayPartialChargeSpecifiers(int rc) {
   cerr << "The following partial charge specifications are supported\n";
   cerr << " -Q Abraham\n";
-  cerr << " -Q Gasteiger\n";
+  cerr << " -Q Gasteiger        historical LillyMol/SYBYL parameters\n";
+  cerr << " -Q GasteigerRdkit   RDKit-compatible Gasteiger calculation\n";
   cerr << " -Q Huckel\n";
   cerr << " -Q GasteigerHuckel\n";
 //cerr << " -Q DelRe\n";
@@ -295,6 +297,9 @@ Options::Initialise(Command_Line& cl) {
     const const_IWSubstring q = cl.string_value('Q');
     if (q == "Abraham" || q == "A") {
       _partial_charge = PartialChargeType::kAbraham;
+    } else if (q == "GasteigerRdkit" || q == "rdkit") {
+      _partial_charge = PartialChargeType::kGasteiger;
+      _rdkit_gasteiger = true;
     } else if (q == "Gasteiger" || q == "G") {
       _partial_charge = PartialChargeType::kGasteiger;
     } else if (q == "Huckel" || q == "H") {
@@ -696,7 +701,8 @@ Options::Huckel(Molecule& m, const float* vi, IWString_and_File_Descriptor& outp
 }
 int
 Options::Gasteiger(Molecule& m, const float* vi, IWString_and_File_Descriptor& output) {
-  auto charges = m.PartialCharges(PartialChargeMethod::kGasteiger);
+  auto charges = m.PartialCharges(_rdkit_gasteiger ? PartialChargeMethod::kGasteigerRdkit :
+                                 PartialChargeMethod::kGasteiger);
   if (!charges) {
     cerr << "Options::Gasteiger:compute_Gasteiger_partial_charges failed\n";
     return _ignore_partial_charge_calcucation_failed;

@@ -438,6 +438,16 @@ are not stored in the molecule. Calculation failure is reported as an error.
 Partial charges present in input files are discarded; use `-Q` to calculate
 new values. Formal-charge interpretation of MOL2 input is unchanged.
 
+Use `-Q gast` for the corrected historical LillyMol/SYBYL Gasteiger model,
+`-Q rdkit` for RDKit-style Gasteiger parameters and initialization, `-Q gh`
+for Gasteiger-Huckel, or `-Q abraham` for Abraham charges. Both Gasteiger
+calculations include implicit hydrogen contributions and use 12 iterations.
+These fixes change historical numerical results. The output contains one charge
+per explicit atom; implicit hydrogen charges are not written separately.
+See [Gasteiger partial charges](../Molecule_Lib/gasteiger_partial_charges.md)
+for compatibility details. The `labute` tool supports the same choice with
+`-Q Gasteiger` and `-Q GasteigerRdkit`.
+
 ### -I Isotopes.
 Over the years, isotopes have proven to be very convenient atom
 markers. In LillyMol, an isotope is simply a positive integer

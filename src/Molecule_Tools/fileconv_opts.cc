@@ -55,6 +55,7 @@ void
 DisplayChargeOptions(int rc) {
   cerr << "The following -Q qualifiers are recognised\n";
   cerr << " -Q gast    Gasteiger partial charges\n";
+  cerr << " -Q rdkit   RDKit-compatible Gasteiger partial charges\n";
   cerr << " -Q gh      Gasteiger Huckel partial charges\n";
   cerr << " -Q abraham Abraham partial charges\n";
 
@@ -868,6 +869,7 @@ FileconvConfig::RemoveFragmentsThisSizeOrSmaller(Molecule& m) {
 std::unique_ptr<charge_t[]>
 FileconvConfig::ComputePartialCharges(Molecule& m, PartialChargeMethod& method) {
   switch (fileconv_partial_charge_type) {
+    case kGasteigerRdkit: method = PartialChargeMethod::kGasteigerRdkit; break;
     case kGasteiger: method = PartialChargeMethod::kGasteiger; break;
     case kGasteigerHuckel: method = PartialChargeMethod::kGasteigerHuckel; break;
     case kAbraham: method = PartialChargeMethod::kAbraham; break;
@@ -3976,6 +3978,9 @@ FileconvConfig::GetChargeCalculation(Command_Line& cl, char flag) {
   for (int i = 0; cl.value(flag, q, i); ++i) {
     if ("help" == q) {
       DisplayChargeOptions(0);
+    } else if (q == "rdkit" || q == "gasteiger_rdkit") {
+      fileconv_partial_charge_type = kGasteigerRdkit;
+      if (verbose) cerr << "Will compute RDKit-compatible Gasteiger partial charges\n";
     } else if (q.starts_with("gast")) {
       fileconv_partial_charge_type = kGasteiger;
       if (verbose)

@@ -543,17 +543,39 @@ from lillymol import MolFromSmiles, PartialChargeMethod
 
 mol = MolFromSmiles("CCO ethanol")
 gasteiger = mol.partial_charges(PartialChargeMethod.GASTEIGER)
+rdkit_style = mol.partial_charges(PartialChargeMethod.GASTEIGER_RDKIT)
 abraham = mol.partial_charges(PartialChargeMethod.ABRAHAM)
 print(gasteiger)  # One value per atom, in molecule atom order.
 ```
 
-The available methods are `ABRAHAM`, `GASTEIGER`, `HUCKEL`, and
+The available methods are `ABRAHAM`, `GASTEIGER`, `GASTEIGER_RDKIT`, `HUCKEL`, and
 `GASTEIGER_HUCKEL`. NumPy is required. Each call returns a new, writable
 one-dimensional `float32` array. Its memory is independent of the molecule:
 other calculations and destruction of the molecule do not invalidate it.
 Changing the molecule's atoms or atom order makes the old array's atom
 correspondence obsolete. Calculations do not change the molecular structure.
 An empty molecule or a calculation failure raises `ValueError`.
+
+`GASTEIGER` retains LillyMol's historical SYBYL parameter choices, including
+its distinct planar/amide nitrogen, four-connected nitrogen, and oxidized
+sulfur parameters. `GASTEIGER_RDKIT` uses hybridization-based parameters and
+RDKit-style initial charge sharing. Choose the method explicitly when comparing
+results with another toolkit. The historical parameters are retained as a
+separate model, rather than claimed to be chemically superior.
+
+Both Gasteiger modes account for implicit hydrogens without adding atoms and
+perform 12 damped iterations. The returned array contains charges only for atoms
+present in the molecule. Charges carried by implicit hydrogens are omitted, so
+the sum of the array need not equal the molecular formal charge. To obtain all
+hydrogen charges, first make hydrogens explicit.
+
+These calculations correct the former F/Br denominator swap, invalid SYBYL
+parameter indexing, and sulfonate charge initialization. Historical Gasteiger
+numbers therefore change, even when using the historical parameter mode.
+RDKit-style compatibility is subject to differences in aromaticity,
+hybridization and conjugation perception; it is not a guarantee of identical
+numbers for every structure. See [Gasteiger partial charges](../Molecule_Lib/gasteiger_partial_charges.md)
+for the choices and limitations.
 
 The molecule no longer stores partial charges. This replaces the old
 `compute_*_partial_charges()`, `gasteiger_partial_charges()`,

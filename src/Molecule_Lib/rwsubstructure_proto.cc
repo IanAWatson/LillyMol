@@ -3743,17 +3743,18 @@ Substructure_Query::ConstructFromProto(const SubstructureSearch::SubstructureQue
     add(qry.release());
   }
 
-  if (proto.has_match_each_component())
-    _each_component_search = proto.match_each_component();
-
-  if (1 == _number_elements) {
-    if (0 == proto.logexp_size())  // Great.
-      return 1;
-
-    cerr << "Substructure_Query::ConstructFromProto:operator(s) with one component\n";
-    cerr << proto.ShortDebugString() << '\n';
+  // An omitted expression defaults to OR. An explicit expression must have
+  // exactly one operator between each pair of components, including when
+  // there is only one component (which cannot have an operator).
+  if (proto.logexp_size() > 0 && proto.logexp_size() != _number_elements - 1) {
+    cerr << "Substructure_Query::ConstructFromProto:" << _number_elements
+         << " query components require " << _number_elements - 1
+         << " logical operators, got " << proto.logexp_size() << '\n';
     return 0;
   }
+
+  if (proto.has_match_each_component())
+    _each_component_search = proto.match_each_component();
 
   if (0 == proto.logexp_size())
     return _number_elements;

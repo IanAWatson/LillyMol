@@ -44,6 +44,28 @@ TestSubstructure::SetUp()
   reset_aromatic_file_scope_variables();
 }
 
+TEST_F(TestSubstructure, CompositeOperatorCount)
+{
+  // No operators means default OR. Otherwise there must be exactly N-1,
+  // never a partial expression or an operator for a single component.
+  for (int components = 1; components <= 4; ++components) {
+    for (int operators = 0; operators <= 5; ++operators) {
+      SCOPED_TRACE(testing::Message() << "components " << components
+                                   << " operators " << operators);
+      SubstructureSearch::SubstructureQuery proto;
+      for (int i = 0; i < components; ++i) {
+        proto.add_query()->set_smarts("C");
+      }
+      for (int i = 0; i < operators; ++i) {
+        proto.add_logexp(SubstructureSearch::SS_AND);
+      }
+      Substructure_Query query;
+      const bool expected = operators == 0 || operators == components - 1;
+      EXPECT_EQ(query.ConstructFromProto(proto) != 0, expected);
+    }
+  }
+}
+
 TEST_F(TestSubstructure, SingleAtom)
 {
   _string_proto = R"(query {

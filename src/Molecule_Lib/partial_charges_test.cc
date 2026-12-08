@@ -121,9 +121,6 @@ TEST(PartialCharges, ExternalArraysInWriters) {
   std::ostringstream without_charges;
   ASSERT_TRUE(m.write_molecule_mol2(without_charges));
   EXPECT_NE(without_charges.str().find("NO_CHARGES\n"), std::string::npos);
-  std::ostringstream msi;
-  ASSERT_TRUE(m.write_molecule_msi(msi, "", charges.get()));
-  EXPECT_NE(msi.str().find("Charge"), std::string::npos);
 }
 
 TEST(PartialCharges, ImportedChargesAreDiscarded) {
@@ -131,7 +128,7 @@ TEST(PartialCharges, ImportedChargesAreDiscarded) {
   ASSERT_TRUE(m.build_from_smiles("CCO ethanol"));
   auto charges = m.PartialCharges(PartialChargeMethod::kGasteiger);
   ASSERT_NE(charges, nullptr);
-  for (FileType type : {FILE_TYPE_MOL2, FILE_TYPE_MRK, FILE_TYPE_MSI}) {
+  for (FileType type : {FILE_TYPE_MOL2, FILE_TYPE_MRK}) {
     SCOPED_TRACE(static_cast<int>(type));
     const std::string path = testing::TempDir() + "partial_charges_input_" +
                              std::to_string(static_cast<int>(type));

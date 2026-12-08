@@ -142,7 +142,6 @@ set(moleculeio_srcs
   ${CMAKE_CURRENT_SOURCE_DIR}/mdl_v30.cc
   ${CMAKE_CURRENT_SOURCE_DIR}/mmod.cc
   ${CMAKE_CURRENT_SOURCE_DIR}/mrk.cc
-  ${CMAKE_CURRENT_SOURCE_DIR}/msi.cc
   ${CMAKE_CURRENT_SOURCE_DIR}/pdb.cc
   ${CMAKE_CURRENT_SOURCE_DIR}/rwmolecule.cc
   ${CMAKE_CURRENT_SOURCE_DIR}/smi.cc

@@ -562,7 +562,7 @@ The molecule no longer stores partial charges. This replaces the old
 `std::unique_ptr<charge_t[]> Molecule::PartialCharges(lillymol::PartialChargeMethod)`;
 failure returns `nullptr`, and the successful array contains `natoms()` values.
 
-Partial charges read from MOL2, MRK, or MSI files are discarded. Each format
+Partial charges read from MOL2 or MRK files are discarded. Each format
 issues a warning once per process when nonzero partial charges are discarded.
 The explicit MOL2 option to interpret the charge column as formal charges is
 unchanged. C++ charge-capable writers accept an optional external charge array;

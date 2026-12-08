@@ -1348,8 +1348,6 @@ class __attribute__((visibility("default"))) Molecule : protected resizable_arra
 
   int write_molecule_mmod(std::ostream&) const;
 
-  int write_molecule_msi(std::ostream&, const IWString& = "",
-                         const charge_t* charges = nullptr) const;
 
   int write_molecule_mol2(std::ostream&, const charge_t* charges = nullptr,
                           const char* charge_type = "UNKNOWN_CHARGE_TYPE");
@@ -1399,7 +1397,6 @@ class __attribute__((visibility("default"))) Molecule : protected resizable_arra
   int read_molecule_smi_ds(iwstring_data_source&);
   int read_molecule_tdt_ds(iwstring_data_source&);
   int read_molecule_mmod_ds(iwstring_data_source&);
-  int read_molecule_msi_ds(iwstring_data_source&);
   int read_molecule_mol2_ds(iwstring_data_source&);
   int read_molecule_mrk_ds(iwstring_data_source&);
   int read_molecule_moe_ds(iwstring_data_source&);

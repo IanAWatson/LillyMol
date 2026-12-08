@@ -498,7 +498,6 @@ cc_library(
         "mmod.cc",
         "moe.cc",
         "mrk.cc",
-        "msi.cc",
         "pdb.cc",
         "rwmolecule.cc",
         "smi.cc",

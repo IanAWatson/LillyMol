@@ -261,7 +261,6 @@ typedef unsigned int atom_invariant_type_t;
 //#define MMOD   4
 //#define SMI    5
 //#define USMI   6
-//#define MSI    7
 //#define TDT    8
 //#define RDF    9
 //#define QRY    10
@@ -306,8 +305,8 @@ enum FileType
   FILE_TYPE_SMI,
   FILE_TYPE_USMI,
   FILE_TYPE_NAUSMI,
-  FILE_TYPE_MSI,
-  FILE_TYPE_TDT,
+  // Value 7 was the obsolete MSI structure format. Preserve other format IDs.
+  FILE_TYPE_TDT = 8,
   FILE_TYPE_RDF,
   FILE_TYPE_QRY,
   FILE_TYPE_INCHI,

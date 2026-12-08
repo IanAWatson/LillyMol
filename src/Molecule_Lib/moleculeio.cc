@@ -311,9 +311,6 @@ _string_to_file_type(const const_IWSubstring& file_type) {
   if ("usmi" == file_type) {
     return FILE_TYPE_USMI;
   }
-  if ("msi" == file_type) {
-    return FILE_TYPE_MSI;
-  }
   if ("tdt" == file_type) {
     return FILE_TYPE_TDT;
   }

@@ -197,8 +197,7 @@ msi_attribute::build (const IWString & buf)
 
     int rc;
 
-    // Object references (O) contain integer object IDs, as written for
-    // Atom1/Atom2 bond endpoints by the molecule MSI writer.
+    // Object references (O) contain integer object IDs.
     if (MSI_ATTRIBUTE_TYPE_INT == _type || MSI_ATTRIBUTE_TYPE_OBJECT == _type)
       rc = _fetch_numeric_value(token, _int_values);
     else if (MSI_ATTRIBUTE_TYPE_DOUBLE == _type || MSI_ATTRIBUTE_TYPE_FLOAT == _type)

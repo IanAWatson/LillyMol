@@ -145,7 +145,6 @@ better supported than others. The types recognised are
 * rdf  reaction data format
 * pdb
 * mmod  macromodel file - ancient, might not work today.
-* msi   old MSI/C2 file format. Obsolete.
 * tdt   Thor DataTree - Daylight format.
 * gfp   same as `tdt`
 * mol2  Tripos mol2 format. Obsolete.
@@ -223,12 +222,20 @@ along the lines of
 ```
 But that is not yet implemented.
 
+### Obsolete MSI structures
+
+MSI/Cerius2 molecule structure files are no longer supported for input or output.
+The former implementation is retained, without a build target, in
+[`src/Obsolete/msi_structure_io`](/src/Obsolete/msi_structure_io/README.md).
+Legacy MSI substructure-query and reaction files remain supported; they use the
+separate generic MSI object parser.
+
 ### Charges
 Both formal and partial charges are subject to acceptable ranges, and
 molecules containing values out of range are flagged as errors. The
 default values can be adjusted.
 
-Partial-charge fields in MOL2, MRK, and MSI input are parsed but are no longer
+Partial-charge fields in MOL2 and MRK input are parsed but are no longer
 retained by `Molecule`. A warning is printed once per format per process when
 nonzero partial charges are discarded. Explicit MOL2 interpretation of the
 charge column as formal charges is preserved.

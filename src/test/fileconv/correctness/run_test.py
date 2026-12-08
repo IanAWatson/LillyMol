@@ -92,7 +92,7 @@ if Path("/dev/full").exists():
 # discarded, warning once for each input format, even across several records.
 charge_source = Path("charge_source.smi")
 charge_source.write_text("CCO ethanol\nCCO ethanol_again\n")
-for filetype in ("mol2", "mrk", "msi"):
+for filetype in ("mol2", "mrk"):
     result = run(["-Q", "gast", "-o", filetype, "-S", "-"], [charge_source])
     charged_input = Path("charged." + filetype)
     charged_input.write_text(result.stdout)
@@ -114,5 +114,11 @@ assert "partial charges are discarded" not in restored.stderr
 
 charge_source.write_text("CC.O disconnected\n")
 run(["-Q", "gast", "-o", "mol2", "-S", "-"], [charge_source], success=False)
+
+# MSI molecular structures are obsolete. Query/reaction MSI support is separate.
+Path("obsolete.msi").write_text("(1 Model\n)\n")
+run(["-i", "msi", "-S", "-"], ["obsolete.msi"], success=False)
+run(["-o", "msi", "-S", "-"], success=False)
+run(["-S", "-"], ["obsolete.msi"], success=False)
 
 print("Fileconv correctness regressions passed")

@@ -194,10 +194,6 @@ suffix_for_file_type(FileType file_type) {
       return "smi";
       break;
 
-    case FILE_TYPE_MSI:
-      return "msi";
-      break;
-
     case FILE_TYPE_TDT:
       return "tdt";
       break;
@@ -441,9 +437,6 @@ discern_file_type_from_name(const IWString& file_name) {
   if (file_name.ends_with(".mmod")) {
     return FILE_TYPE_MMOD;
   }
-  if (file_name.ends_with(".msi")) {
-    return FILE_TYPE_MSI;
-  }
   if (file_name.ends_with(".tdt")) {
     return FILE_TYPE_TDT;
   }
@@ -611,10 +604,6 @@ ReadMolecule(iwstring_data_source& input, FileType input_type, Molecule& mol,
     rc = mol.read_molecule_smi_ds(input);
   }
 
-  else if (FILE_TYPE_MSI == input_type) {
-    rc = mol.read_molecule_msi_ds(input);
-  }
-
   else if (FILE_TYPE_TDT == input_type) {
     rc = mol.read_molecule_tdt_ds(input);
   }
@@ -746,8 +735,6 @@ Molecule::write_molecule(std::ostream& os, FileType output_type,
     rc = write_molecule_smi(os, name());
   } else if (FILE_TYPE_USMI == output_type) {
     rc = write_molecule_usmi(os, name());
-  } else if (FILE_TYPE_MSI == output_type) {
-    rc = write_molecule_msi(os, name(), charges);
   } else if (FILE_TYPE_TDT == output_type) {
     rc = write_molecule_tdt(os, name());
   } else if (FILE_TYPE_UTDT == output_type) {

@@ -114,6 +114,7 @@ enum IWDescr_Enum {
   iwdescr_dvinylb,
   iwdescr_ringsys,
   iwdescr_arring,
+  iwdescr_aromcarbocycle,
   iwdescr_alring,
   iwdescr_excybond,
   iwdescr_excydbond,

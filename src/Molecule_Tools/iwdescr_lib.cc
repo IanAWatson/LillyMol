@@ -1473,6 +1473,7 @@ IWDescr::IWDescrImpl::AllocateDescriptors() {
   }
   SetDescriptorName(iwdescr_ringsys, "ringsys");
   SetDescriptorName(iwdescr_arring, "arring");
+  SetDescriptorName(iwdescr_aromcarbocycle, "aromcarbocycle");
   SetDescriptorName(iwdescr_alring, "alring");
   SetDescriptorName(iwdescr_excybond, "excybond");
   SetDescriptorName(iwdescr_excydbond, "excydbond");
@@ -3152,6 +3153,8 @@ void
 IWDescr::IWDescrImpl::ZeroAllRingRelatedDescriptors() {
   static constexpr float kZero = 0.0f;
 
+  descriptor[iwdescr_aromcarbocycle].set(kZero);
+
   descriptor[iwdescr_biphenyl].set(kZero);
 
   descriptor[iwdescr_ar5].set(kZero);
@@ -4230,6 +4233,7 @@ IWDescr::IWDescrImpl::ComputeRingDescriptors(Molecule& m, PerMoleculeData& data)
     descriptor[iwdescr_isolrc].set(0.0f);
     descriptor[iwdescr_isolhtrc].set(0.0f);
     descriptor[iwdescr_arring].set(0.0f);
+    descriptor[iwdescr_aromcarbocycle].set(0.0f);
     descriptor[iwdescr_alring].set(0.0f);
     descriptor[iwdescr_excybond].set(0.0f);
     descriptor[iwdescr_excydbond].set(0.0f);
@@ -4314,6 +4318,7 @@ IWDescr::IWDescrImpl::ComputeRingDescriptors(Molecule& m, PerMoleculeData& data)
   float ring_isolation_score = 0.0f;
 
   int aromatic_rings = 0;
+  int aromatic_carbocycles = 0;
   int aliphatic_rings = 0;
 
   int smallest_ring_size = 0;
@@ -4412,6 +4417,9 @@ IWDescr::IWDescrImpl::ComputeRingDescriptors(Molecule& m, PerMoleculeData& data)
     }
 
     const int hac = HeteroatomsInRing(ri, z);
+    if (hac == 0 && ri->is_aromatic()) {
+      ++aromatic_carbocycles;
+    }
     if (hac > max_heteroatoms_in_ring) {
       max_heteroatoms_in_ring = hac;
     }
@@ -4518,6 +4526,7 @@ IWDescr::IWDescrImpl::ComputeRingDescriptors(Molecule& m, PerMoleculeData& data)
   descriptor[iwdescr_isolhtrc].set(static_cast<float>(isolated_heterocycles));
 
   descriptor[iwdescr_arring].set(static_cast<float>(aromatic_rings));
+  descriptor[iwdescr_aromcarbocycle].set(static_cast<float>(aromatic_carbocycles));
   descriptor[iwdescr_alring].set(static_cast<float>(aliphatic_rings));
 
   descriptor[iwdescr_excybond].set(static_cast<float>(exocyclic_bonds));

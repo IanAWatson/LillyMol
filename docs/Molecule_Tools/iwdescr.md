@@ -279,6 +279,7 @@ after the molecule is reduced to its ring scaffold.
 | intrnlrng | Number of internal or junction rings, having two or more connections to the remainder of the ring scaffold. | `spch` |
 | alring | Number of aliphatic rings. | Always |
 | arring | Number of aromatic rings. | Always |
+| aromcarbocycle | Number of aromatic rings containing only carbon atoms (SSSR rings, using LillyMol aromaticity). | Always |
 | mhr | Maximum number of heteroatoms in a ring. | Always |
 | mxhrf | Highest heteroatom fraction in a ring. | Always |
 | mnhrf | Minimum heteroatom fraction in a ring. | Always |

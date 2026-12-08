@@ -90,6 +90,40 @@ TEST(IWDescr, SpinachRotatableBondDescriptors) {
   EXPECT_EQ(DescriptorValue(iwdescr, hexane_values, "maxrotbgrp"), 3.0f);
 }
 
+TEST(IWDescr, AromaticCarbocycles) {
+  const char* argv[] = {"iwdescr_test", "-O", "none"};
+  Command_Line cl(3, const_cast<char**>(argv), "O:");
+  IWDescr iwdescr;
+  ASSERT_TRUE(iwdescr.Initialise(cl));
+  std::vector<float> values(iwdescr.number_descriptors());
+
+  struct TestCase {
+    const char* smiles;
+    int expected;
+  };
+  // Values independently checked with RDKit NumAromaticCarbocycles. Reusing
+  // the generator also exercises resetting this descriptor for ringless input.
+  for (const TestCase& test : {
+           TestCase{"c1ccccc1", 1},          // Benzene.
+           TestCase{"CCO", 0},               // No rings, after a nonzero result.
+           TestCase{"c1ccncc1", 0},          // Pyridine.
+           TestCase{"c1ccc2ccccc2c1", 2},    // Naphthalene.
+           TestCase{"c1ccc2ncccc2c1", 1},    // Quinoline: one carbocycle.
+           TestCase{"c1ccc2[nH]ccc2c1", 1},  // Indole.
+           TestCase{"c1ccccc1-c1ccccc1", 2}, // Biphenyl.
+           TestCase{"C1CCCCC1", 0},          // Saturated carbocycle.
+           TestCase{"c1ccc2CCCCc2c1", 1},    // Aromatic/aliphatic fused pair.
+           TestCase{"Oc1ccccc1", 1},         // Exocyclic heteroatom is allowed.
+           TestCase{"c1ccoc1", 0},           // Furan.
+           TestCase{"CC", 0}}) {
+    SCOPED_TRACE(test.smiles);
+    Molecule m;
+    ASSERT_TRUE(m.build_from_smiles(test.smiles));
+    ASSERT_TRUE(iwdescr.Process(m, values.data()));
+    EXPECT_EQ(DescriptorValue(iwdescr, values, "aromcarbocycle"), test.expected);
+  }
+}
+
 TEST(IWDescr, InternalHydrogenBondPossibilities) {
   const char* argv[] = {"iwdescr_test", "-O", "none", "-O", "dm"};
   Command_Line cl(5, const_cast<char**>(argv), "O:");

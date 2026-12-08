@@ -744,6 +744,7 @@ FillDescriptorExtremeties(std::span<Descriptor>&  d, const int resolution) {
   d[iwdescr_dvinylb].set_min_max_resolution(0.0f, 6.20917f, resolution);
   d[iwdescr_ringsys].set_min_max_resolution(0.0f, 8.0f, resolution);
   d[iwdescr_arring].set_min_max_resolution(0.0f, 8.00442f, resolution);
+  d[iwdescr_aromcarbocycle].set_min_max_resolution(0.0f, 8.00442f, resolution);
   d[iwdescr_alring].set_min_max_resolution(0.0f, 5.147917f, resolution);
   d[iwdescr_excybond].set_min_max_resolution(0.0f, 16.91774f, resolution);
   d[iwdescr_excydbond].set_min_max_resolution(0.0f, 10.0f, resolution);

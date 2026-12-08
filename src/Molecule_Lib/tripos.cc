@@ -382,9 +382,7 @@ Molecule::_read_molecule_mol2_ds(iwstring_data_source& input) {
     _molecule_name += " (invalid KEKULE form)";
   }
 
-  if (nullptr != _charges) {
-    _charges->set_type(charge_type);
-  }
+
 
 #ifdef USE_IWMALLOC
   iwmalloc_check_malloc_magic(aromatic_atom);
@@ -636,14 +634,6 @@ Molecule::_parse_tripos_atom_record(
     tri->update_residue_information(_number_elements - 1, residue_number, residue_name);
   }
 
-  if (tripos::mol2_read_charge_column_contains_formal_charges)
-    ;
-  else if (nullptr == _charges) {
-    allocate_charges();
-
-    assert(nullptr != _charges);
-  }
-
   if (!buffer.nextword(token, i)) {
     cerr << "Molecue::_parse_tripos_atom_record:no partial charge '" << buffer << "'\n";
     return 0;
@@ -676,7 +666,11 @@ Molecule::_parse_tripos_atom_record(
          << buffer << "'\n";
     return 0;
   } else {
-    _charges->seti(_number_elements - 1, q);  // charge on last atom added
+    static bool warned = false;
+    if (q != 0.0f && !warned) {
+      cerr << "MOL2 input: nonzero partial charges are discarded\n";
+      warned = true;
+    }
   }
 
   return 1;
@@ -928,7 +922,7 @@ is_amide(const Molecule& m, const Bond* b, const int* atype) {
 }
 
 int
-Molecule::write_molecule_mol2(std::ostream& os) {
+Molecule::write_molecule_mol2(std::ostream& os, const charge_t* charges, const char* charge_type) {
   compute_aromaticity();
 
   int* atype = new int[_number_elements];
@@ -944,11 +938,11 @@ Molecule::write_molecule_mol2(std::ostream& os) {
   //   atype[i] << '\n';
   // }
 
-  return _write_molecule_mol2(os, atype);
+  return _write_molecule_mol2(os, atype, charges, charge_type);
 }
 
 int
-Molecule::_write_molecule_mol2(std::ostream& os, const int* atype) {
+Molecule::_write_molecule_mol2(std::ostream& os, const int* atype, const charge_t* charges, const char* charge_type) {
   if (tripos::sybyl_write_assigned_atom_types && nullptr == _atom_type) {
     cerr << "MOLECULE::_write_molecule_mol2:no atom types available\n";
     return 0;
@@ -972,12 +966,10 @@ Molecule::_write_molecule_mol2(std::ostream& os, const int* atype) {
 
   if (tripos::mol2_write_formal_charge_as_partial_charge) {
     os << "USER_CHARGES\n";
-  } else if (nullptr == _charges) {
+  } else if (charges == nullptr) {
     os << "NO_CHARGES\n";
-  } else if (_charges->ztype().length()) {
-    os << _charges->ztype() << '\n';
   } else {
-    os << "UNKNOWN_CHARGE_TYPE\n";
+    os << charge_type << '\n';
   }
 
   os << '\n';
@@ -1017,7 +1009,7 @@ Molecule::_write_molecule_mol2(std::ostream& os, const int* atype) {
            << " connections\n";
     }
 
-    if (tripos::mol2_write_formal_charge_as_partial_charge || nullptr != _charges) {
+    if (tripos::mol2_write_formal_charge_as_partial_charge || charges != nullptr) {
       os << "     1 <1>       ";
 
       charge_t q;
@@ -1025,7 +1017,7 @@ Molecule::_write_molecule_mol2(std::ostream& os, const int* atype) {
       if (tripos::mol2_write_formal_charge_as_partial_charge) {
         q = static_cast<charge_t>(_things[i]->formal_charge());
       } else {
-        q = _charges->item(i);
+        q = charges[i];
       }
 
 #if defined(__GNUG__) || defined(IW_INTEL_COMPILER)

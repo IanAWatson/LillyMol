@@ -542,31 +542,18 @@ DemoFormalCharges() {
   cerr << "After reset " << mol.formal_charge(2) << '\n';
 }
 
-// Partial charges are a property of the molecule only.
-// The molecule starts with the partial charge being null.
-// The first time you set the partial charge on any atom,
-// the partial charge array is allocated and set to zero.
+// Charges belong to the caller and refer to the atom order at calculation time.
 void
 DemoPartialCharges() {
-  Molecule mol = MolFromSmiles("CC");
-  cerr << "Should be no partial charges " << mol.has_partial_charges() << '\n';
-  mol.set_partial_charge(1, 0.22);
-  cerr << "After setting charge on atom 1 charge on 0 " << mol.partial_charge(0) << '\n';
-
-  // Removing an atom will preserve partial charges.
-  mol.remove_atom(0);
-  cerr << "Charges present now? " << mol.has_partial_charges() << '\n';
-
-  // Adding an atom will see that atom enter with zero partial charge.
-  mol.add(get_element_from_atomic_number(6));
-  cerr << "Partial charge on newly added atom " << mol.partial_charge(1) << '\n';
-
-  // Partial charges can be dropped.
-  mol.invalidate_partial_charges();
-
-  // Some partial charge types are available.
-  mol.compute_Abraham_partial_charges();
-  cerr <<"Partial charge type " << mol.partial_charge_type() << '\n';
+  Molecule mol = MolFromSmiles("CCO");
+  auto charges = mol.PartialCharges(lillymol::PartialChargeMethod::kAbraham);
+  if (!charges) {
+    cerr << "Partial charge calculation failed\n";
+    return;
+  }
+  for (int i = 0; i < mol.natoms(); ++i) {
+    cerr << "Atom " << i << " partial charge " << charges[i] << '\n';
+  }
 }
 
 void

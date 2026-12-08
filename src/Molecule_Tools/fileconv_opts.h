@@ -41,6 +41,10 @@ struct FileconvResult {
   // The molecule encountered an error, the state is unclear.
   int error = 0;
 
+  // Optional computed charges, owned by this result rather than the molecule.
+  std::unique_ptr<charge_t[]> partial_charges;
+  lillymol::PartialChargeMethod partial_charge_method = lillymol::PartialChargeMethod::kGasteiger;
+
   // Is the molecule rejected.
   int rejected = 0;
   // If rejected, the reason for that rejection.
@@ -536,7 +540,7 @@ struct FileconvConfig {
   int ComputeClnd(const Molecule& m);
   void DoAppends(Molecule& m);
   int RemoveFragmentsThisSizeOrSmaller(Molecule& m);
-  int ComputePartialCharges(Molecule& m);
+  std::unique_ptr<charge_t[]> ComputePartialCharges(Molecule& m, lillymol::PartialChargeMethod& method);
   int PrintMaxAtomSeparation(const Molecule& m, std::ostream& output);
   int PrintTorsions(Molecule& m, std::ostream& output);
   int PrintBondAngles(const Molecule& m, std::ostream& output);

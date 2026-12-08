@@ -228,6 +228,18 @@ Both formal and partial charges are subject to acceptable ranges, and
 molecules containing values out of range are flagged as errors. The
 default values can be adjusted.
 
+Partial-charge fields in MOL2, MRK, and MSI input are parsed but are no longer
+retained by `Molecule`. A warning is printed once per format per process when
+nonzero partial charges are discarded. Explicit MOL2 interpretation of the
+charge column as formal charges is preserved.
+
+For calculated partial charges, C++ callers use
+`mol.PartialCharges(lillymol::PartialChargeMethod::kGasteiger)` (also Abraham, Huckel,
+and Gasteiger-Huckel). The returned `std::unique_ptr<charge_t[]>` contains
+`natoms()` values in atom order, or is null on failure. The molecule does not
+own or retain the results. Charge-capable writers accept an optional external
+array; it must follow the current atom order and contain `natoms()` values.
+
 ### -i minq=\<charge\> -i maxq=\<charge\>
 Separately set the min and max plausible partial atomic charge.
 

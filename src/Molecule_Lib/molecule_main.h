@@ -14,7 +14,7 @@
 
     int  _remove_atom (atom_number_t);
 
-    void remove_atom_from_charge_arrays (const atom_number_t atom_to_remove);
+    void remove_atom_from_atom_type_array (const atom_number_t atom_to_remove);
 
     int _invalidate_for_changed_isotope ();
     int _exact_mass (const int * element_count, int highest_atomic_number,

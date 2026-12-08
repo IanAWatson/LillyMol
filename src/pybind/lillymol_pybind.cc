@@ -42,6 +42,8 @@ PYBIND11_MAKE_OPAQUE(std::vector<int>);
 
 #include "pybind/molecule.h"
 
+using lillymol::PartialChargeMethod;
+
 namespace py = pybind11;
 
 // Lifted from test_numpy_dtypes.cpp
@@ -435,6 +437,12 @@ TetrahedralChirality(Molecule& m, atom_number_t zatom, bool check_is_chiral) {
 
 PYBIND11_MODULE(lillymol, m)
 {
+  py::enum_<PartialChargeMethod>(m, "PartialChargeMethod")
+    .value("ABRAHAM", PartialChargeMethod::kAbraham)
+    .value("GASTEIGER", PartialChargeMethod::kGasteiger)
+    .value("HUCKEL", PartialChargeMethod::kHuckel)
+    .value("GASTEIGER_HUCKEL", PartialChargeMethod::kGasteigerHuckel);
+
 #ifdef LILLYMOL_VECTOR_OPAQUE
   py::bind_vector<std::vector<int>>(m, "VectorInt");
 #endif
@@ -1455,60 +1463,13 @@ Never refuses, and issues no warning.)")
 
                 .def("molecular_formula", static_cast<std::string (Molecule::*)()>(&Molecule::MolecularFormula), "Molecular formula")
 
-                .def("partial_charge_type",
-                  [](const Molecule& m)->std::string{
-                    return m.partial_charge_type().AsString();
-                  },
-                  "Type of partial charges stored"
-                )
-                .def("invalidate_partial_charges",
-                  [](Molecule& m) {
-                    return m.invalidate_charges();
-                  },
-                  "Discard any partial charge information"
-                )
-                .def("partial_charge", &Molecule::partial_charge, "Partial charge on atom")
-                .def("compute_Abraham_partial_charges", 
-                  [](Molecule& m) {
-                    return m.compute_Abraham_partial_charges();
-                  },
-                  "Abraham partial charges"
-                )
-
-                .def("compute_Gasteiger_partial_charges", 
-                  [](Molecule& m) {
-                    return m.compute_Gasteiger_partial_charges();
-                  },
-                  "Gasteiger partial charges"
-                )
-                .def("compute_Huckel_partial_charges",
-                  [](Molecule& m) {
-                    return m.compute_Huckel_partial_charges();
-                  },
-                  "Huckel partial charges"
-                )
-                .def("compute_Gasteiger_Huckel_partial_charges",
-                  [](Molecule& m) {
-                    return m.compute_Gasteiger_Huckel_partial_charges();
-                  },
-                  "Gasteiger Huckel partial charges"
-                )
-                //.def("compute_Del_Re_partial_charges", &Molecule::compute_Del_Re_partial_charges, "Del Re partial charges")
-                //.def("compute_Pullman_partial_charges", &Molecule::compute_Pullman_partial_charges, "Pullman partial charges")
-
-                .def("gasteiger_partial_charges",
-                  [](Molecule& m) -> std::vector<float> {
-                    m.compute_Gasteiger_partial_charges();
-                    const int matoms = m.natoms();
-                    std::vector<float> result;
-                    result.reserve(matoms);
-                    for (int i = 0; i < matoms; ++i) {
-                      result.push_back(m.partial_charge(i));
+                .def("partial_charges", [](Molecule& m, PartialChargeMethod method) {
+                    auto charges = m.PartialCharges(method);
+                    if (!charges) {
+                      throw py::value_error("Partial charge calculation failed");
                     }
-                    return result;
-                  },
-                  "Return list of Gasteiger partial charges"
-                )
+                    return std::vector<charge_t>(charges.get(), charges.get() + m.natoms());
+                  })
                 .def("move_to_end_of_connection_table",
                   [](Molecule& m, atomic_number_t z) {
                     return m.MoveToEndOfConnectionTable(z);

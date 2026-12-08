@@ -132,7 +132,7 @@ ofstream_and_type::open(IWString& fname) {
 }
 
 int
-ofstream_and_type::write_molecule(Molecule* m) {
+ofstream_and_type::write_molecule(Molecule* m, const charge_t* charges, const char* charge_type) {
   if (!_valid) {
     return 0;
   }
@@ -146,7 +146,7 @@ ofstream_and_type::write_molecule(Molecule* m) {
     cerr << _molecules_written + 1 << " writing '" << m->name() << "'\n";
   }
 
-  if (!m->write_molecule(*this, _output_type)) {
+  if (!m->write_molecule(*this, _output_type, "", charges, charge_type)) {
     return 0;
   }
 

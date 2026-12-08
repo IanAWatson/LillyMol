@@ -783,15 +783,38 @@ $$$$
             mol.renumber_atoms([0, 0, 1])
 
     def test_partial_charge_helpers(self):
+        import gc
+        try:
+            import numpy as np
+        except ImportError:
+            self.skipTest("numpy is not available")
         mol = lillymol.MolFromSmiles("CCO ethanol")
-        charges = mol.gasteiger_partial_charges()
-        self.assertEqual(len(charges), mol.natoms())
-        self.assertEqual(mol.partial_charge_type(), "GASTEIGER")
-        self.assertAlmostEqual(mol.partial_charge(0), charges[0])
-        self.assertNotEqual(sum(abs(charge) for charge in charges), 0.0)
-        mol.invalidate_partial_charges()
-        self.assertEqual(mol.partial_charge_type(), "")
-        self.assertGreaterEqual(mol.compute_Gasteiger_partial_charges(), 0)
+        original = mol.unique_smiles()
+        charges = mol.partial_charges(lillymol.PartialChargeMethod.GASTEIGER)
+        self.assertIsInstance(charges, np.ndarray)
+        self.assertEqual(charges.dtype, np.float32)
+        self.assertEqual(charges.shape, (mol.natoms(),))
+        np.testing.assert_allclose(charges, [0.0382364877, 0.182188362, -0.220424846],
+                                   rtol=1e-6, atol=1e-7)
+        saved = charges.copy()
+        for method in (lillymol.PartialChargeMethod.ABRAHAM,
+                       lillymol.PartialChargeMethod.HUCKEL,
+                       lillymol.PartialChargeMethod.GASTEIGER_HUCKEL):
+            other = mol.partial_charges(method)
+            self.assertEqual(other.shape, (3,))
+            self.assertTrue(np.isfinite(other).all())
+        self.assertEqual(mol.unique_smiles(), original)
+        mol.remove_atom(0)
+        del mol
+        gc.collect()
+        np.testing.assert_array_equal(charges, saved)
+        charges[0] = 4.0  # The returned array is writable and independently owned.
+        self.assertEqual(charges[0], 4.0)
+        with self.assertRaises(ValueError):
+            lillymol.Molecule().partial_charges(lillymol.PartialChargeMethod.GASTEIGER)
+        unsupported = lillymol.MolFromSmiles("CC.O")
+        with self.assertRaises(ValueError):
+            unsupported.partial_charges(lillymol.PartialChargeMethod.GASTEIGER)
 
     def test_atoms_by_radius_single_starting_atom(self):
         mol = lillymol.MolFromSmiles("CCCCC pentane")

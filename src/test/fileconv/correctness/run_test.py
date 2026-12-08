@@ -88,4 +88,31 @@ if Path("/dev/full").exists():
     Path("reject_full.smi").symlink_to("/dev/full")
     run(["-c", "3", "-L", "reject_full.smi", "-S", "-"], success=False)
 
+# Computed partial charges travel explicitly to writers. Imported charges are
+# discarded, warning once for each input format, even across several records.
+charge_source = Path("charge_source.smi")
+charge_source.write_text("CCO ethanol\nCCO ethanol_again\n")
+for filetype in ("mol2", "mrk", "msi"):
+    result = run(["-Q", "gast", "-o", filetype, "-S", "-"], [charge_source])
+    charged_input = Path("charged." + filetype)
+    charged_input.write_text(result.stdout)
+    restored = run(["-i", filetype, "-o", "mol2", "-S", "-"], [charged_input])
+    assert restored.stdout.count("NO_CHARGES\n") == 2, restored.stdout
+    assert restored.stderr.count("nonzero partial charges are discarded") == 1, restored.stderr
+
+# Default and all-zero MOL2 output must not trigger a warning.
+uncharged = run(["-o", "mol2", "-S", "-"], [charge_source]).stdout
+Path("uncharged.mol2").write_text(uncharged)
+restored = run(["-i", "mol2", "-o", "smi", "-S", "-"], ["uncharged.mol2"])
+assert "partial charges are discarded" not in restored.stderr
+
+charge_source.write_text("CC ethane\n")
+zero_charges = run(["-Q", "gast", "-o", "mol2", "-S", "-"], [charge_source]).stdout
+Path("zero_charges.mol2").write_text(zero_charges)
+restored = run(["-i", "mol2", "-o", "smi", "-S", "-"], ["zero_charges.mol2"])
+assert "partial charges are discarded" not in restored.stderr
+
+charge_source.write_text("CC.O disconnected\n")
+run(["-Q", "gast", "-o", "mol2", "-S", "-"], [charge_source], success=False)
+
 print("Fileconv correctness regressions passed")

@@ -730,7 +730,7 @@ operator<<(std::ostream& os, Molecule& m) {
 
 int
 Molecule::write_molecule(std::ostream& os, FileType output_type,
-                         const IWString& comments) {
+                         const IWString& comments, const charge_t* charges, const char* charge_type) {
   assert(ok());
   assert(os.good());
 
@@ -747,7 +747,7 @@ Molecule::write_molecule(std::ostream& os, FileType output_type,
   } else if (FILE_TYPE_USMI == output_type) {
     rc = write_molecule_usmi(os, name());
   } else if (FILE_TYPE_MSI == output_type) {
-    rc = write_molecule_msi(os, name());
+    rc = write_molecule_msi(os, name(), charges);
   } else if (FILE_TYPE_TDT == output_type) {
     rc = write_molecule_tdt(os, name());
   } else if (FILE_TYPE_UTDT == output_type) {
@@ -757,16 +757,16 @@ Molecule::write_molecule(std::ostream& os, FileType output_type,
   } else if (FILE_TYPE_RSMI == output_type) {
     rc = write_molecule_rsmi(os, name());
   } else if (FILE_TYPE_MOL2 == output_type) {
-    rc = write_molecule_mol2(os);
+    rc = write_molecule_mol2(os, charges, charge_type);
   } else if (FILE_TYPE_PSF == output_type) {
-    rc = write_molecule_psf(os);
+    rc = write_molecule_psf(os, charges);
   } else if (FILE_TYPE_CRD == output_type) {
     rc = write_molecule_crd(os);
   } else if (FILE_TYPE_MOE == output_type) {
     cerr << "Molecule::write_molecule:cannot write MOE type\n";
     rc = 0;
   } else if (FILE_TYPE_MRK == output_type) {
-    rc = write_molecule_mrk(os);
+    rc = write_molecule_mrk(os, charges);
   } else if (FILE_TYPE_WCHM == output_type) {
     rc = write_molecule_wchm(os);
   } else if (FILE_TYPE_NAUSMI == output_type) {

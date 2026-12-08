@@ -23,6 +23,8 @@
 #include "Molecule_Lib/standardise.h"
 #include "Molecule_Lib/target.h"
 
+using lillymol::PartialChargeMethod;
+
 using std::cerr;
 
 #ifndef MOL2
@@ -279,13 +281,14 @@ static int
 get_atomic_properties(Molecule& m, double* p) {
   const int matoms = m.natoms();
 
-  if (!m.compute_Gasteiger_partial_charges()) {
+  auto charges = m.PartialCharges(PartialChargeMethod::kGasteiger);
+  if (!charges) {
     cerr << "Cannot compute partial charges for '" << m.name() << "'\n";
     return 0;
   }
 
   for (int i = 0; i < matoms; ++i) {
-    p[i * NUMBER_OF_PROPERTY + 5] = m.charge_on_atom(i);
+    p[i * NUMBER_OF_PROPERTY + 5] = charges[i];
 
     atomic_number_t z = m.atomic_number(i);
     switch (z) {
@@ -571,7 +574,6 @@ jwmorse(Molecule& m, IWString_and_File_Descriptor& output, std::ofstream& logfil
   }
 
   //  will switch to Gasteiger partial charge in the next release
-  //  rc = m.compute_Gasteiger_partial_charges();
   //  if (0==rc)
   //    {
   //      logfile<<m.name()<<"\tERROR in calculation of Gasteiger partial charge\n";
@@ -579,18 +581,17 @@ jwmorse(Molecule& m, IWString_and_File_Descriptor& output, std::ofstream& logfil
   //      charge\n";
   //    }
 
-  //  rc = m.compute_Gasteiger_Huckel_partial_charges();
 
-  rc = m.compute_Gasteiger_partial_charges();
+  auto charges = m.PartialCharges(PartialChargeMethod::kGasteiger);
 
-  if (0 == rc) {
+  if (!charges) {
     if (verbose) {
       cerr << m.name() << "\tERROR in calculation of Gasteiger partial charge\n";
       logfile << m.name() << "\tERROR in calculation of Gasteiger partial charge\n";
     }
   } else {
     for (int i = 0; i < n_atoms; i++) {
-      atomic_charge[i] = m.charge_on_atom(i);
+      atomic_charge[i] = charges[i];
     }
 
     //      for (int i=0; i<n_atoms; i++) cerr<<"atom

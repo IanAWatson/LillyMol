@@ -64,7 +64,6 @@ int _gasteiger_row_number (atom_number_t);
 //int _gasteiger_partial_charge_procedure (double[]);
 int _gasteiger_partial_charge_procedure (double[], atom_type_t []);
 int _gasteiger_partial_charge_procedure (double [], double [], Set_of_Atoms [], /*resizable_array<int> [], */ double [], double [],double [], double [], double [], atom_type_t []);
-int _pi_gasteiger_partial_charge_computation_procedure (double [], atom_type_t []);
 void _assign_initial_charge (double [], atom_type_t []);
 void _find_number_of_unsaturated_carbon_of_nitrogen_neighbor (atom_number_t, int &, int &, atom_number_t &);
 public: 
@@ -74,8 +73,4 @@ int find_simplified_sybyl_atom_type_sybyl_style (int []);
 int find_mcs_atom_type_similar_to_sybyl (int []);
 int find_eigen_value_for_matrix (int, double **, double [], double **); 
 int find_eigen_value_for_matrix_without_eigen_vector (int, double **, double []);
-int compute_Gasteiger_partial_charges(atom_type_t [], int);
-int compute_Gasteiger_partial_charges_with_pi_charges ();
-int compute_Gasteiger_Huckel_partial_charges (atom_type_t []);
-int compute_Huckel_partial_charges(atom_type_t []);
 private:

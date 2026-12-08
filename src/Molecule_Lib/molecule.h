@@ -95,7 +95,18 @@ class MDL_File_Artifacts_Last_Molecule_Read;
 
 #define EMPTY_MOLECULE_SMILES "."
 
-class Set_of_Charges : public Collection_Template<charge_t> {};
+namespace lillymol {
+
+// Algorithms supported by PartialCharges. Results are owned by the caller.
+enum class PartialChargeMethod {
+  kAbraham,
+  kGasteiger,
+  kHuckel,
+  kGasteigerHuckel,
+};
+const char* PartialChargeMethodName(PartialChargeMethod method);
+
+}  // namespace lillymol
 
 using atom_type_t = std::uint32_t;
 
@@ -680,10 +691,6 @@ class __attribute__((visibility("default"))) Molecule : protected resizable_arra
   //  Distance_Matrix * _distmat;
   int* _distance_matrix;
 
-  //  Fractional atomic charges
-
-  Set_of_Charges* _charges;
-
   //  The set of atom types can be used to hold any information
 
   Atom_Types* _atom_type;
@@ -830,7 +837,7 @@ class __attribute__((visibility("default"))) Molecule : protected resizable_arra
 
   int _write_molecule_tdt_pcn(std::ostream& os, const IWString&) const;
 
-  int _write_molecule_mol2(std::ostream& os, const int* atype);
+  int _write_molecule_mol2(std::ostream& os, const int* atype, const charge_t*, const char*);
 
   int _adjust_chiral_centres_for_loss_of_atom(atom_number_t a, int = 0);
 
@@ -846,7 +853,6 @@ class __attribute__((visibility("default"))) Molecule : protected resizable_arra
 
   int _score_ez_bond(int* already_done, Path_Scoring& ps1, Path_Scoring& ps2) const;
 
-  void _set_partial_charge_type(const const_IWSubstring&);
 
   int _renumber_atoms(const int*, int*);
 
@@ -1316,7 +1322,9 @@ class __attribute__((visibility("default"))) Molecule : protected resizable_arra
   const IWString& name() const;
   std::string Name() const;
 
-  int write_molecule(std::ostream&, FileType, const IWString& = "");
+  // Optional charges must contain natoms() entries in current atom order.
+  int write_molecule(std::ostream&, FileType, const IWString& = "",
+                     const charge_t* charges = nullptr, const char* charge_type = "UNKNOWN_CHARGE_TYPE");
 
   int write_molecule_smi(std::ostream&, const IWString&);
 
@@ -1340,14 +1348,16 @@ class __attribute__((visibility("default"))) Molecule : protected resizable_arra
 
   int write_molecule_mmod(std::ostream&) const;
 
-  int write_molecule_msi(std::ostream&, const IWString& = "") const;
+  int write_molecule_msi(std::ostream&, const IWString& = "",
+                         const charge_t* charges = nullptr) const;
 
-  int write_molecule_mol2(std::ostream&);
+  int write_molecule_mol2(std::ostream&, const charge_t* charges = nullptr,
+                          const char* charge_type = "UNKNOWN_CHARGE_TYPE");
 
   int write_molecule_crd(std::ostream&);
-  int write_molecule_psf(std::ostream&);
+  int write_molecule_psf(std::ostream&, const charge_t* charges = nullptr);
 
-  int write_molecule_mrk(std::ostream&);
+  int write_molecule_mrk(std::ostream&, const charge_t* charges = nullptr);
   int write_molecule_wchm(std::ostream&);
 
   int write_molecule_cif(std::ostream&);
@@ -1527,47 +1537,10 @@ class __attribute__((visibility("default"))) Molecule : protected resizable_arra
   int add_molecule_without(const Molecule*, atom_number_t);
   int add_molecule_without(const Molecule*, atom_number_t, atom_number_t);
 
-  //  Partial charges and atom types behave in similar ways
-
-  int has_charges() const;
-
-  int has_partial_charges() const {
-    return has_charges();
-  }
-
-  void allocate_charges();
-
-  void allocate_partial_charges() {
-    allocate_charges();
-  }
-
-  void invalidate_charges();
-
-  void invalidate_partial_charges() {
-    invalidate_charges();
-  }
-
-  // This will fail badly if _charges has not been allocated.
-  const Set_of_Charges& partial_charges() const {
-    return *_charges;
-  }
-
-  const IWString& partial_charge_type() const;
-
-  charge_t charge_on_atom(atom_number_t) const;
-
-  charge_t partial_charge(atom_number_t a) const {
-    return charge_on_atom(a);
-  }
-
-  int set_charge(atom_number_t, charge_t);
-
-  int set_partial_charge(atom_number_t a, charge_t q) {
-    return set_charge(a, q);
-  }
-
-  int copy_charges(const Molecule&);  // copy charges from another MOL
-  void set_charges(const charge_t[], const const_IWSubstring&);
+  // A newly allocated array of natoms() charges in current atom order.
+  // No results are retained by the molecule. Returns nullptr on failure or
+  // for an empty molecule. Structure changes invalidate the atom correspondence.
+  std::unique_ptr<charge_t[]> PartialCharges(lillymol::PartialChargeMethod method);
 
   int has_atom_types() const;
   void allocate_atom_types();
@@ -1579,12 +1552,6 @@ class __attribute__((visibility("default"))) Molecule : protected resizable_arra
   int copy_atom_types(const Molecule&);  // copy atom types from another molecule
   void set_atom_type(atom_number_t, atom_type_t);
 
-  int compute_Abraham_partial_charges();
-  int compute_Gasteiger_partial_charges();
-  int compute_Huckel_partial_charges();
-  int compute_Gasteiger_Huckel_partial_charges();
-  int compute_Del_Re_partial_charges();
-  int compute_Pullman_partial_charges();
 
   formal_charge_t formal_charge(atom_number_t) const;
   void set_formal_charge(atom_number_t, formal_charge_t);
@@ -2336,7 +2303,7 @@ class __attribute__((visibility("default"))) Molecule : protected resizable_arra
                               int& highest_atomic_number, int& isotopes_present,
                               int& non_periodic_table_elements_present) const;
   int _remove_atom(atom_number_t);
-  void remove_atom_from_charge_arrays(const atom_number_t atom_to_remove);
+  void remove_atom_from_atom_type_array(const atom_number_t atom_to_remove);
   int _invalidate_for_changed_isotope();
   int _exact_mass(const int* element_count, int highest_atomic_number,
                   int non_periodic_table_elements_present, exact_mass_t& result) const;

@@ -484,4 +484,8 @@ set(unique_test_libs
 )
 add_executable(unique_test ${unique_test_srcs})
 target_link_libraries(unique_test LINK_PUBLIC ${unique_test_libs})
+add_executable(partial_charges_test partial_charges_test.cc)
+target_link_libraries(partial_charges_test PRIVATE ${libs_for_tests})
+add_test(NAME partial_charges_test COMMAND partial_charges_test)
+
 endif(IWTEST)

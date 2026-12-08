@@ -62,7 +62,8 @@ class ofstream_and_type : public std::ofstream {
     return _molecules_written;
   }
 
-  int write_molecule(Molecule*);
+  int write_molecule(Molecule*, const charge_t* charges = nullptr,
+                     const char* charge_type = "UNKNOWN_CHARGE_TYPE");
   int write_molecules(const resizable_array_p<Molecule>&);
 };
 

@@ -242,14 +242,14 @@ Molecule_Output_Object::new_stem(const const_IWSubstring& nstem, int keep_suffix
 }
 
 int
-Molecule_Output_Object::write(Molecule& m) {
+Molecule_Output_Object::write(Molecule& m, const charge_t* charges, const char* charge_type) {
   assert(ok());
   assert(m.ok());
 
   if (_use_stdout) {
     assert(1 == _output_types.number_elements());
 
-    if (!std::cout.good() || !m.write_molecule(std::cout, _output_types[0]) ||
+    if (!std::cout.good() || !m.write_molecule(std::cout, _output_types[0], "", charges, charge_type) ||
         !std::cout.good()) {
       return 0;
     }
@@ -306,7 +306,7 @@ Molecule_Output_Object::write(Molecule& m) {
   int rc = 1;
 
   for (int i = 0; i < _number_elements; i++) {
-    if (!_things[i]->write_molecule(&m)) {
+    if (!_things[i]->write_molecule(&m, charges, charge_type)) {
       rc = 0;
     }
   }

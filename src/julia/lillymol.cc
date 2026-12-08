@@ -1601,11 +1601,6 @@ JLCXX_MODULE define_julia_module(jlcxx::Module& mod)
         return true;
       }
     )
-    .method("has_partial_charges",
-      [](const Molecule& m)->bool{
-        return m.has_partial_charges();
-      }
-    )
     .method("set_formal_charge!",
       [](Molecule& m, atom_number_t a, formal_charge_t q) {
         return m.set_formal_charge(a, q);

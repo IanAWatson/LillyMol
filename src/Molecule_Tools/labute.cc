@@ -21,6 +21,8 @@
 
 #include "Molecule_Tools/e_state_computation_procedure.h"
 
+using lillymol::PartialChargeMethod;
+
 namespace labute {
 
 using std::cerr;
@@ -673,41 +675,45 @@ Options::Process(Molecule& m,
 
 int
 Options::Abraham(Molecule& m, const float* vi, IWString_and_File_Descriptor& output) {
-  if (! m.compute_Abraham_partial_charges()) {
+  auto charges = m.PartialCharges(PartialChargeMethod::kAbraham);
+  if (!charges) {
     cerr << "Options::Abraham:compute_Abraham_partial_charges failed\n";
     return _ignore_partial_charge_calcucation_failed;
   }
 
-  return CommonOutput(m, m.partial_charges().rawdata(), vi, _buckets[static_cast<int>(PartialChargeType::kAbraham)], output);
+  return CommonOutput(m, vi, charges.get(), _buckets[static_cast<int>(PartialChargeType::kAbraham)], output);
 }
 
 int
 Options::Huckel(Molecule& m, const float* vi, IWString_and_File_Descriptor& output) {
-  if (! m.compute_Huckel_partial_charges()) {
+  auto charges = m.PartialCharges(PartialChargeMethod::kHuckel);
+  if (!charges) {
     cerr << "Options::Gasteiger:compute_Huckel_partial_charges failed\n";
     return _ignore_partial_charge_calcucation_failed;
   }
 
-  return CommonOutput(m, vi, m.partial_charges().rawdata(), _buckets[static_cast<int>(PartialChargeType::kHuckel)], output);
+  return CommonOutput(m, vi, charges.get(), _buckets[static_cast<int>(PartialChargeType::kHuckel)], output);
 }
 int
 Options::Gasteiger(Molecule& m, const float* vi, IWString_and_File_Descriptor& output) {
-  if (! m.compute_Gasteiger_partial_charges()) {
+  auto charges = m.PartialCharges(PartialChargeMethod::kGasteiger);
+  if (!charges) {
     cerr << "Options::Gasteiger:compute_Gasteiger_partial_charges failed\n";
     return _ignore_partial_charge_calcucation_failed;
   }
 
-  return CommonOutput(m, vi, m.partial_charges().rawdata(), _buckets[static_cast<int>(PartialChargeType::kGasteiger)], output);
+  return CommonOutput(m, vi, charges.get(), _buckets[static_cast<int>(PartialChargeType::kGasteiger)], output);
 }
 
 int
 Options::GasteigerHuckel(Molecule& m, const float* vi, IWString_and_File_Descriptor& output) {
-  if (! m.compute_Gasteiger_Huckel_partial_charges()) {
+  auto charges = m.PartialCharges(PartialChargeMethod::kGasteigerHuckel);
+  if (!charges) {
     cerr << "Options::Gasteiger:compute_Gasteiger_Huckel_partial_charges failed\n";
     return _ignore_partial_charge_calcucation_failed;
   }
 
-  return CommonOutput(m, vi, m.partial_charges().rawdata(), _buckets[static_cast<int>(PartialChargeType::kGasteigerHuckel)], output);
+  return CommonOutput(m, vi, charges.get(), _buckets[static_cast<int>(PartialChargeType::kGasteigerHuckel)], output);
 }
 
 int

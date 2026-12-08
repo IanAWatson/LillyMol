@@ -25,6 +25,8 @@
 #include "molecule.h"
 #include "aromatic.h"
 
+using lillymol::PartialChargeMethod;
+
 using std::cerr;
 using std::endl;
 
@@ -323,7 +325,6 @@ Molecule::_find_neighbors_for_molecule(arrays_holder neighbors[])
             }
         }
 
-
       // printout the two_bond neighbors for the molecule
 #if (DEBUG_SWITCH)
       cerr<<"Inside find_neighbors_for_molecule() -- two_bond_neighbors"<<endl;
@@ -337,7 +338,6 @@ Molecule::_find_neighbors_for_molecule(arrays_holder neighbors[])
 #endif
 
     }
-
 
   // find three_bond neighbors for all atoms of the molecule
   for (atom_number_t i=0;i<n_atom;i++)
@@ -447,7 +447,6 @@ Molecule::_calculate_one_bond_partial_charge(arrays_holder neighbors[], double c
     }
   return 1;
 }
-
 
 /*
  * This function calculates all the partial charge resulted from two and three bond neighbors
@@ -694,7 +693,6 @@ Molecule::_find_conjugated_fragment_for_atom(int ith_atom_number, int fragment_a
   return 0;
 }
 
-
 /*
  * This function find all of the conjugated system (or aromatic) for the molecule
  * This function and the above function is used to calculate the pi effect.
@@ -716,7 +714,6 @@ Molecule :: _find_conjugated_fragment (int conjugated_fragment_array[])
 
   return fragment_i - 1;
 }
-
 
 /* 
  *This function calculates all the partial charge for all atoms of the molecule
@@ -811,27 +808,6 @@ Molecule::_calculate_abraham_partial_charge (double partial_charge[], arrays_hol
   return 1;
 }
 
-int
-Molecule :: compute_Abraham_partial_charges ()
-{
-  //  make_implicit_hydrogens_explicit();
-  int n_atoms = natoms();
-  double * partial_charge = new double[n_atoms];   // deleted several lines later  #####
-
-  for (int i=0; i<n_atoms; i++) partial_charge[i]=0;
-  int rc = _calculate_abraham_partial_charge (partial_charge);
-
-
-  // assign _charge;
-  for (int i=0; i<n_atoms; i++) set_charge(i, static_cast<charge_t> (partial_charge[i] ) );
-
-  // assign _charge_type and array of _charge;
-  _charges->set_type ("ABRAHAM");
-
-  delete [] partial_charge;   // #####
-
-  return rc;// successful
-}
 /*
  * _gasteiger_row_number () return the row number to access constants for gasteiger partial charge calculation
  */
@@ -878,7 +854,6 @@ Molecule :: _gasteiger_partial_charge_procedure (double partial_charge[])
   return 1;
 }
 */
-
 
 /*
  * main procedure for the gasteiger charge calculation
@@ -1030,99 +1005,6 @@ Molecule :: _gasteiger_partial_charge_procedure (double partial_charge[], double
 }
 
 
-// wrapper function 
-int
-Molecule::compute_Gasteiger_partial_charges ()
-{
-  int n_atoms = natoms();
-  atom_type_t * sybyl_atom_type = new atom_type_t[n_atoms];
-  std::unique_ptr<atom_type_t[]> free_sybyl_atom_type(sybyl_atom_type);
-
-  if (nullptr == _atom_type)
-    {
-      allocate_atom_types();
-      assert ( nullptr != _atom_type);
-    }
-
-  if ("SYBYL" == _atom_type->ztype())
-    {
-      for (int i=0; i<n_atoms; i++)
-        sybyl_atom_type[i] = atom_type(i);
-    }
-  else 
-  {
-    if (0 == find_simplified_sybyl_atom_type_sybyl_style(sybyl_atom_type))
-    {
-      cerr<<"Unreconized Atom Type Encountered  -- "<<name()<<endl;
-      return 0;
-    }
-    if (0 == _atom_type->ztype().length())
-    {
-      for (int i=0; i<n_atoms; i++)
-      {
-        set_atom_type(i, sybyl_atom_type[i]);
-      }
-      _atom_type->set_type("SYBYL");
-    }
-  }
- 
-  int rc = compute_Gasteiger_partial_charges(sybyl_atom_type, 0);
-
-#if (DEBUG_PRINT)
-  for (int i=0; i<natoms(); i++)
-    cerr<<"Atom "<<i<<"   Type ="<<atom_type[i]<<endl;
-#endif
-  return rc;
-}
-
-// function for jon to include the pi charge part of the gasteiger partial charge computation
-
-int
-Molecule:: compute_Gasteiger_partial_charges_with_pi_charges()
-{
-  int n_atoms = natoms();
-  atom_type_t * sybyl_atom_type = new atom_type_t[n_atoms];
-  std::unique_ptr<atom_type_t[]> free_sybyl_atom_type(sybyl_atom_type);
-
-  if (nullptr == _atom_type)
-    {
-      allocate_atom_types();
-      assert ( nullptr != _atom_type);
-    }
-
-  if ("SYBYL" == _atom_type->ztype())
-    {
-      for (int i=0; i<n_atoms; i++)
-        sybyl_atom_type[i] = atom_type(i);
-    }
-  else 
-    {
-      int rc = find_simplified_sybyl_atom_type_sybyl_style(sybyl_atom_type);
-      if (0==rc)
-        {
-          cerr<<"Unreconized Atom Type Encountered  -- "<<name()<<endl;
-          return 0;
-        }
-      if (!_atom_type->ztype().length())
-        {
-          for (int i=0; i<n_atoms; i++)
-            {
-              set_atom_type(i, sybyl_atom_type[i]);
-            }
-          _atom_type->set_type("SYBYL");
-        }
-    }
- 
-  int rc = compute_Gasteiger_partial_charges(sybyl_atom_type, 1);
-
-#if (DEBUG_PRINT)
-  for (int i=0; i<natoms(); i++)
-    cerr<<"Atom "<<i<<"   Type ="<<atom_type[i]<<endl;
-#endif
-
-  return rc;
-}
-
 
 void
 Molecule :: _assign_initial_charge(double partial_charge[], atom_type_t atom_type[])
@@ -1136,38 +1018,6 @@ Molecule :: _assign_initial_charge(double partial_charge[], atom_type_t atom_typ
       else
         partial_charge[i] = -0.5;
     }
-}
-
-int
-Molecule::_pi_gasteiger_partial_charge_computation_procedure(double partial_charge[], atom_type_t atom_type[])
-{
-  return 1;
-} 
-int
-Molecule:: compute_Gasteiger_partial_charges(atom_type_t atom_type[], int compute_pi_charge)
-{
-  int n_atoms = natoms();
-
-  double * partial_charge = new double[n_atoms]; std::unique_ptr<double[]> free_partial_charge(partial_charge);
-
-  _assign_initial_charge(partial_charge, atom_type);
-
-  int rc = _gasteiger_partial_charge_procedure(partial_charge, atom_type);
-
-  if (compute_pi_charge)
-  {
-    (void) _pi_gasteiger_partial_charge_computation_procedure(partial_charge, atom_type);
-  }
-
-  for (int i=0; i<n_atoms; i++)
-  {
-    set_charge(i, static_cast<charge_t>(partial_charge[i]) );
-  }
-
-  // assign _charge_type and array of _charge;
-  _charges->set_type("GASTEIGER");
-
-  return rc;// successful
 }
 
 
@@ -1432,7 +1282,6 @@ is_charged_acid(const Molecule & m,
 
   return 1;
 }
-
 
 /*
  * this is the function checking if this aromatic ring has substitute in its neighbors
@@ -2284,8 +2133,6 @@ int Molecule :: find_simplified_sybyl_atom_type_sybyl_style(atom_type_t atom_typ
             }
             }*/
 
-
-
   for (int i=0; i<n_atoms; i++)
     {
       // all the neighbor nitrogen atom of Nam type, if car =1 then it is NPL3 type 
@@ -2312,7 +2159,6 @@ int Molecule :: find_simplified_sybyl_atom_type_sybyl_style(atom_type_t atom_typ
           if ((ATOM_TYPE_SO2 == atom_type [other(i, 0)]) && (ATOM_TYPE_SO2 == atom_type [other(i, 1)]))
             atom_type [i] = ATOM_TYPE_N3;
         }
-
 
     }
 
@@ -2504,7 +2350,6 @@ Molecule :: _setup_huckel_element_per_bond (const Bond * bondi, resizable_array<
       if (bondi->is_aromatic())
         huckel_matrix [ci][cj] = huckel_matrix [cj][ci] = 2.00;
       break;
-
 
     }
     break;
@@ -3303,7 +3148,6 @@ Molecule :: _number_of_sign_agreement(int size_of_matrix, double median, double 
   return number_of_sign_agreement;
 }
 
-
 int
 Molecule :: _number_of_sign_agreement(int size_of_matrix, double median, double sub_alpha[], double sub_beta_squared[])
 {
@@ -3313,7 +3157,6 @@ Molecule :: _number_of_sign_agreement(int size_of_matrix, double median, double 
   
   return number_of_sign_agreement;
 }
-
 
 void
 Molecule :: _compute_sub_eigen_value(int number_of_eigen_value, int starting, 
@@ -3353,7 +3196,6 @@ Molecule :: _compute_sub_eigen_value(int number_of_eigen_value, int starting,
 
           _compute_sub_eigen_value(new_number_of_eigen_value, new_starting, size_of_matrix, number_of_eigen_value_above_region, sub_alpha, sub_beta_squared, median, max_eigen_value, sub_eigen_value);
         }
-
 
     }
 }
@@ -3398,7 +3240,6 @@ void Molecule :: _sort_eigenvalue_eigenvector(int matrix_size, double eigenvalue
   return;
 }
 
-
 void Molecule :: _triangulation(int matrix_size, double ** matrix)
 {
 
@@ -3435,14 +3276,11 @@ void Molecule :: _triangulation(int matrix_size, double ** matrix)
 
       // step 2:
 
-
-
       if (fabs(matrix[i][i-1])<1e-4)
         {
           matrix[i][i-1] = 0;
           continue;
         }
-
 
       double tmp_m = matrix[i][i-1] / matrix [i-1][i-1];
       matrix [i][i-1] = 0;
@@ -3799,11 +3637,6 @@ int Molecule :: find_eigen_value_for_matrix(int matrix_size,
   return rc;
 }
 
-
-
-
-
-
 // new method
 
 void
@@ -3846,7 +3679,6 @@ Molecule :: _compute_sub_eigen_value_with_low_accuracy(int number_of_eigen_value
         }
     }
 }
-
 
 // sort the eigen according to the desending order of corresponding eigen value
 void
@@ -3897,7 +3729,6 @@ Molecule :: _compute_eigen_value_without_eigen_vector_procedure(int matrix_size,
   for (int i=0; i<number_of_eigen_value; i++)
     eigenvalue [starting_point +i] = sub_eigen_value [i];
 } 
-
 
 void Molecule :: _compute_eigen_value_without_eigen_vector(int matrix_size, double ** huckel_matrix, 
                                                            double eigenvalue[], double ** transformation_matrix)
@@ -3957,7 +3788,6 @@ void Molecule :: _compute_eigen_value_without_eigen_vector(int matrix_size, doub
   return;
 }
 
-
 int Molecule :: find_eigen_value_for_matrix_without_eigen_vector(int matrix_size, double ** matrix, double eigenvalue [])
 {
   double ** transformation_matrix = new double * [matrix_size];
@@ -3984,11 +3814,6 @@ int Molecule :: find_eigen_value_for_matrix_without_eigen_vector(int matrix_size
 }
 
 // end of new method
-
-
-
-
-
 
 int Molecule :: _compute_charge_for_fragment 
 (double partial_charge[], int atomi_to_huckel_matrix_column_number[], double ** molecule_huckel_matrix, double number_of_electron [], resizable_array<int> * fragment_matrix_no_to_atomi, double ** huckel_matrix, double ** transformation_matrix, double ** eigenvector_matrix, double fragment_electron [], double eigen_value [])
@@ -4104,7 +3929,6 @@ int Molecule :: _compute_charge_for_fragment
   int rc;
   int n_atoms = natoms();
   // int number_in_fragment = 0;
-
 
   resizable_array<int> fragment_matrix_no_to_atomi;
   fragment_matrix_no_to_atomi.resize(n_atoms);
@@ -4246,155 +4070,73 @@ int Molecule :: _calculate_Huckel_partial_charges(double partial_charge [], atom
   return rc;
 }
 
-int
-Molecule:: compute_Huckel_partial_charges()
-{
-  int n_atoms = natoms();
-  atom_type_t * sybyl_atom_type = new atom_type_t[n_atoms]; std::unique_ptr<atom_type_t[]> free_sybyl_atom_type(sybyl_atom_type);
-
-  if (nullptr == _atom_type)
-    {
-      allocate_atom_types();
-      assert ( nullptr != _atom_type);
-    }
-
-  if ("SYBYL" == _atom_type->ztype())
-    {
-      for (int i=0; i<n_atoms; i++)
-        sybyl_atom_type[i] = atom_type(i);
-    }
-  else 
-    {
-      int rc = find_simplified_sybyl_atom_type_sybyl_style(sybyl_atom_type);
-      if (0==rc)
-        {
-          cerr<<"Unreconized Atom Type Encountered  -- "<<name()<<endl;
-          return 0;
-        }
-      if (!_atom_type->ztype().length())
-        {
-          for (int i=0; i<n_atoms; i++)
-            {
-              set_atom_type(i, sybyl_atom_type[i]);
-            }
-          _atom_type->set_type("SYBYL");
-        }
-    }
- 
-  (void) compute_Huckel_partial_charges(sybyl_atom_type);
-
-#if (DEBUG_PRINT)
-  for (int i=0; i<natoms(); i++)
-    cerr<<"Atom "<<i<<"   Type ="<<sybyl_atom_type[i]<<endl;
-#endif
-  return 1;
+const char*
+lillymol::PartialChargeMethodName(PartialChargeMethod method) {
+  switch (method) {
+    case PartialChargeMethod::kAbraham:
+      return "ABRAHAM";
+    case PartialChargeMethod::kGasteiger:
+      return "GASTEIGER";
+    case PartialChargeMethod::kHuckel:
+      return "HUCKEL";
+    case PartialChargeMethod::kGasteigerHuckel:
+      return "GAST_HUCK";
+  }
+  return "UNKNOWN";
 }
 
-int
-Molecule:: compute_Huckel_partial_charges(atom_type_t atom_type[])
-{
-  compute_aromaticity_if_needed();
-
-  int n_atoms = natoms();
-
-  double * partial_charge = new double[n_atoms]; std::unique_ptr<double[]> free_partial_charge(partial_charge);
-
-  int rc = _calculate_Huckel_partial_charges(partial_charge, atom_type);
-
-#if (DEBUG_PRING)
-  for (int i=0; i<n_atoms; i++)
-    cerr<<partial_charge[i]<<"   ";
-  cerr<<endl;
-#endif
-
-  // assign _charge;
-
-  for (int i=0; i<n_atoms; i++) 
-  {
-    set_charge(i, static_cast<charge_t>(partial_charge[i]) );
+std::unique_ptr<charge_t[]>
+Molecule::PartialCharges(PartialChargeMethod method) {
+  if (empty()) [[unlikely]] {
+    return nullptr;
   }
-
-  // assign _charge_type and array of _charge;
-  _charges->set_type("HUCKEL");
-
-  return rc;
-}
-
-int
-Molecule:: compute_Gasteiger_Huckel_partial_charges()
-{
-  int rc;
-  compute_aromaticity_if_needed();
-  int n_atoms = natoms();
-  
-  atom_type_t * sybyl_atom_type = new atom_type_t[n_atoms]; std::unique_ptr<atom_type_t[]> free_sybyl_atom_type(sybyl_atom_type);
-  
-  if (nullptr == _atom_type)
-    {
-      allocate_atom_types();
-      assert ( nullptr != _atom_type);
-    }
-  
-  if ("SYBYL" == _atom_type->ztype())
-  {
-    for (int i=0; i<n_atoms; i++)
-    {
-      sybyl_atom_type[i] = atom_type(i);
-    }
-  }
-  else 
-  {
-    if (0 == find_simplified_sybyl_atom_type_sybyl_style(sybyl_atom_type))
-    {
-      cerr<<"Unreconized Atom Type Encountered  -- "<<name()<<endl;
-      return 0;
-    }
-
-    if (0 == _atom_type->ztype().length())
-    {
-      for (int i=0; i<n_atoms; i++)
-      {
-        set_atom_type(i, sybyl_atom_type[i]);
+  const int n = natoms();
+  auto values = std::make_unique<double[]>(n);
+  int rc = 0;
+  if (method == PartialChargeMethod::kAbraham) {
+    rc = _calculate_abraham_partial_charge(values.get());
+  } else {
+    compute_aromaticity_if_needed();
+    auto types = std::make_unique<atom_type_t[]>(n);
+    if (_atom_type != nullptr && _atom_type->ztype() == "SYBYL") {
+      for (int i = 0; i < n; ++i) {
+          types[i] = atom_type(i);
       }
-      _atom_type->set_type("SYBYL");
+    } else if (!find_simplified_sybyl_atom_type_sybyl_style(types.get())) {
+      cerr << "Molecule::PartialCharges:unrecognised atom type in " << name() << '\n';
+      return nullptr;
+    }
+    switch (method) {
+      case PartialChargeMethod::kGasteiger:
+          _assign_initial_charge(values.get(), types.get());
+          rc = _gasteiger_partial_charge_procedure(values.get(), types.get());
+          break;
+      case PartialChargeMethod::kHuckel:
+          rc = _calculate_Huckel_partial_charges(values.get(), types.get());
+          break;
+      case PartialChargeMethod::kGasteigerHuckel:
+          rc = _calculate_Huckel_partial_charges(values.get(), types.get()) &&
+               _gasteiger_partial_charge_procedure(values.get(), types.get());
+          break;
+      default:
+          return nullptr;
     }
   }
-
-  rc = compute_Gasteiger_Huckel_partial_charges(sybyl_atom_type);
-
-#if (DEBUG_PRINT)
-  for (int i=0; i<natoms(); i++)
-    cerr<<"Atom "<<i<<"   Type ="<<sybyl_atom_type[i]<<endl;
-#endif
-  return rc;
-}
-
-int
-Molecule:: compute_Gasteiger_Huckel_partial_charges(atom_type_t atom_type[])
-{ 
-  int n_atoms = natoms();
-
-  compute_aromaticity_if_needed();
-
-  double * partial_charge = new double[n_atoms]; std::unique_ptr<double[]> free_partial_charge(partial_charge);
-
-  if (!_calculate_Huckel_partial_charges(partial_charge, atom_type))
-    return 0;
-      
-  if (! _gasteiger_partial_charge_procedure(partial_charge, atom_type))   // failed
-    return 0;     
-
-  // assign _charge;
-
-  for (int i=0; i<n_atoms; i++)
-  {
-    if ((partial_charge[i]<3.0) && (partial_charge[i]>-3.0)) 
-      set_charge(i, static_cast<charge_t>(partial_charge[i]) );
-    else 
-      return 0;
+  if (!rc) [[unlikely]] {
+    return nullptr;
   }
-
-  _charges->set_type("GAST_HUCK");
-  
-  return 1;
+  auto result = std::make_unique<charge_t[]>(n);
+  for (int i = 0; i < n; ++i) {
+    if (!std::isfinite(values[i]) || !reasonable_atomic_partial_charge_value(
+                                         static_cast<charge_t>(values[i]))) [[unlikely]] {
+      cerr << "Molecule::PartialCharges:invalid charge on atom " << i << '\n';
+      return nullptr;
+    }
+    if (method == PartialChargeMethod::kGasteigerHuckel &&
+        (values[i] <= -3.0 || values[i] >= 3.0)) [[unlikely]] {
+      return nullptr;
+    }
+    result[i] = static_cast<charge_t>(values[i]);
+  }
+  return result;
 }

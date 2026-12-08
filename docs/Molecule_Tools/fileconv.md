@@ -432,7 +432,11 @@ isotope 1. Enter `-X help` for other options.
 Compute partial charges - enter '-Q help' for info. LillyMol
 has several partial charge calculations built in. You will need
 to be writing to a file format that supports partial charge
-information. This is infrequently used.
+information, such as MOL2, MRK, MSI, or CHARMM PSF. Charges are calculated
+for each accepted molecule and passed directly to the output writers; they
+are not stored in the molecule. Calculation failure is reported as an error.
+Partial charges present in input files are discarded; use `-Q` to calculate
+new values. Formal-charge interpretation of MOL2 input is unchanged.
 
 ### -I Isotopes.
 Over the years, isotopes have proven to be very convenient atom

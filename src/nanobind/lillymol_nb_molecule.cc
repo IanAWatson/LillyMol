@@ -6,6 +6,8 @@
 
 #include <nanobind/ndarray.h>
 
+using lillymol::PartialChargeMethod;
+
 namespace lillymol_nb {
 
 namespace {
@@ -311,6 +313,12 @@ AtomsByRadius(const Molecule& mol, const Set_of_Atoms& starting_atoms, int max_r
 
 void
 BindMolecule(nb::module_& m) {
+  nb::enum_<PartialChargeMethod>(m, "PartialChargeMethod")
+      .value("ABRAHAM", PartialChargeMethod::kAbraham)
+      .value("GASTEIGER", PartialChargeMethod::kGasteiger)
+      .value("HUCKEL", PartialChargeMethod::kHuckel)
+      .value("GASTEIGER_HUCKEL", PartialChargeMethod::kGasteigerHuckel);
+
   nb::class_<RingInfo>(m, "RingInfo")
       .def("NumRings", [](RingInfo& ring_info) { return ring_info.mol->nrings(); })
       .def("num_rings", [](RingInfo& ring_info) { return ring_info.mol->nrings(); })
@@ -1023,38 +1031,19 @@ BindMolecule(nb::module_& m) {
              return std::vector<int>(tmp.rawdata(), tmp.rawdata() + tmp.size());
            },
            nb::arg("atom"), "Return atoms symmetry-equivalent to atom")
-      .def("partial_charge_type",
-           [](const Molecule& mol) { return mol.partial_charge_type().AsString(); },
-           "Return the type of partial charges stored")
-      .def("invalidate_partial_charges",
-           [](Molecule& mol) { mol.invalidate_charges(); },
-           "Discard partial charge information")
-      .def("partial_charge",
-           [](const Molecule& mol, atom_number_t atom) { return mol.partial_charge(atom); },
-           nb::arg("atom"), "Return partial charge on atom")
-      .def("compute_Abraham_partial_charges",
-           [](Molecule& mol) { return mol.compute_Abraham_partial_charges(); },
-           "Compute Abraham partial charges")
-      .def("compute_Gasteiger_partial_charges",
-           [](Molecule& mol) { return mol.compute_Gasteiger_partial_charges(); },
-           "Compute Gasteiger partial charges")
-      .def("compute_Huckel_partial_charges",
-           [](Molecule& mol) { return mol.compute_Huckel_partial_charges(); },
-           "Compute Huckel partial charges")
-      .def("compute_Gasteiger_Huckel_partial_charges",
-           [](Molecule& mol) { return mol.compute_Gasteiger_Huckel_partial_charges(); },
-           "Compute Gasteiger-Huckel partial charges")
-      .def("gasteiger_partial_charges",
-           [](Molecule& mol) -> std::vector<float> {
-             mol.compute_Gasteiger_partial_charges();
-             std::vector<float> result;
-             result.reserve(mol.natoms());
-             for (int i = 0; i < mol.natoms(); ++i) {
-               result.push_back(mol.partial_charge(i));
+      .def("partial_charges", [](Molecule& mol, PartialChargeMethod method) {
+             auto charges = mol.PartialCharges(method);
+             if (!charges) {
+               throw nb::value_error("Partial charge calculation failed (empty molecule or unsupported structure)");
              }
-             return result;
-           },
-           "Return list of Gasteiger partial charges")
+             charge_t* data = charges.get();
+             nb::capsule owner(data, [](void* p) noexcept {
+               delete[] static_cast<charge_t*>(p);
+             });
+             charges.release();
+             return FloatNumpyArray1D(data, {static_cast<size_t>(mol.natoms())}, owner);
+           }, nb::arg("method"),
+           "Return an independently owned NumPy array of partial charges in atom order")
       .def("move_to_end_of_connection_table", &Molecule::MoveToEndOfConnectionTable,
            nb::arg("atomic_number"), "Move atoms of atomic_number to end of connection table")
       .def("x", nb::overload_cast<atom_number_t>(&Molecule::x, nb::const_),

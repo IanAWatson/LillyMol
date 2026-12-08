@@ -42,6 +42,8 @@
 #include "fileconv_opts.h"
 #include "remove_duplicate_fragments.h"
 
+using lillymol::PartialChargeMethod;
+
 namespace fileconv {
 
 using std::cerr;
@@ -863,28 +865,15 @@ FileconvConfig::RemoveFragmentsThisSizeOrSmaller(Molecule& m) {
   return 1;
 }
 
-int
-FileconvConfig::ComputePartialCharges(Molecule& m) {
-
+std::unique_ptr<charge_t[]>
+FileconvConfig::ComputePartialCharges(Molecule& m, PartialChargeMethod& method) {
   switch (fileconv_partial_charge_type) {
-    case kNoChargeCalculation: {
-      return 1;
-    }
-    case kGasteiger: {
-      return m.compute_Gasteiger_partial_charges();
-      break;
-    }
-    case kGasteigerHuckel: {
-      return m.compute_Gasteiger_Huckel_partial_charges();
-      break;
-    }
-    case kAbraham: {
-      return m.compute_Abraham_partial_charges();
-      break;
-    }
+    case kGasteiger: method = PartialChargeMethod::kGasteiger; break;
+    case kGasteigerHuckel: method = PartialChargeMethod::kGasteigerHuckel; break;
+    case kAbraham: method = PartialChargeMethod::kAbraham; break;
+    default: return nullptr;
   }
-
-  return 0;  // should never happen.
+  return m.PartialCharges(method);
 }
 
 void
@@ -3580,8 +3569,13 @@ FileconvConfig::Process(Molecule& m) {
     }
   }
 
-  if (fileconv_partial_charge_type != kNoChargeCalculation)
-    ComputePartialCharges(m);
+  if (fileconv_partial_charge_type != kNoChargeCalculation) {
+    result.partial_charges = ComputePartialCharges(m, result.partial_charge_method);
+    if (!result.partial_charges) {
+      result.error = 1;
+      return result;
+    }
+  }
 
   if (appends_to_be_done)
     DoAppends(m);

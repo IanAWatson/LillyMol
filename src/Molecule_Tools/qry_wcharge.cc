@@ -88,7 +88,7 @@ Query_and_Charge_Stats::_allocate_charge_distributions ()
 
 int
 Query_and_Charge_Stats::tally_embedding (const Molecule & m,
-                                         Substructure_Results & sresults)
+                                         Substructure_Results & sresults, const charge_t* charges)
 {
   if (0 == _max_atoms)
     _determine_max_atoms ();
@@ -106,7 +106,7 @@ Query_and_Charge_Stats::tally_embedding (const Molecule & m,
   {
     atom_number_t a = s->item (i);
 
-    charge_t q = m.charge_on_atom (a);
+    charge_t q = charges[a];
     _charge_distributions[i]->extra (q);
   }
 

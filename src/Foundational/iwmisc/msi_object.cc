@@ -197,7 +197,9 @@ msi_attribute::build (const IWString & buf)
 
     int rc;
 
-    if (MSI_ATTRIBUTE_TYPE_INT == _type)
+    // Object references (O) contain integer object IDs, as written for
+    // Atom1/Atom2 bond endpoints by the molecule MSI writer.
+    if (MSI_ATTRIBUTE_TYPE_INT == _type || MSI_ATTRIBUTE_TYPE_OBJECT == _type)
       rc = _fetch_numeric_value(token, _int_values);
     else if (MSI_ATTRIBUTE_TYPE_DOUBLE == _type || MSI_ATTRIBUTE_TYPE_FLOAT == _type)
       rc = _fetch_numeric_value(token, _double_values);
@@ -213,7 +215,7 @@ msi_attribute::build (const IWString & buf)
       return 0;
     }
 
-    if (MSI_ATTRIBUTE_TYPE_INT == _type)
+    if (MSI_ATTRIBUTE_TYPE_INT == _type || MSI_ATTRIBUTE_TYPE_OBJECT == _type)
       _double_values.add(static_cast<double>(_int_values.last_item()));
   }
 

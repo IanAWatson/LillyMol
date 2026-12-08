@@ -702,7 +702,8 @@ LocalOptions::Fileconv(Molecule& m, fileconv::FileconvConfig& config) {
     }
   }
 
-  if (!output.write(m)) {
+  if (!output.write(m, result.partial_charges.get(),
+                    lillymol::PartialChargeMethodName(result.partial_charge_method))) {
     return 0;
   }
 

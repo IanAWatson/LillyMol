@@ -254,15 +254,8 @@ Molecule::_read_mrk_atom_record(const const_IWSubstring & buffer)
 
 // The partial charge is in columns 63-70
   
-  if (buffer.length() < 70)
-  {
-    if (nullptr != _charges)    // yipes, charges present but nothing for this record
-    {
-      cerr << "Molecule::_read_mrk_atom_record: missing partial charge\n";
-      return 0;
-    }
-
-    return 1;    // ok, charges not present
+  if (buffer.length() < 70) {
+    return 1;
   }
 
   buffer.from_to(62, 69, token);
@@ -275,13 +268,11 @@ Molecule::_read_mrk_atom_record(const const_IWSubstring & buffer)
     return 0;
   }
 
-  if (static_cast<charge_t>(0.0) == q && nullptr == _charges)    // no non-zero charges encountered yet
-    return 1;
-
-  if (nullptr == _charges)
-    allocate_charges();
-
-  _charges->seti(_number_elements - 1, q);
+  static bool warned = false;
+  if (q != 0.0f && !warned) {
+    cerr << "MRK input: nonzero partial charges are discarded\n";
+    warned = true;
+  }
 
   return 1;
 }
@@ -353,7 +344,7 @@ write_partial_charge(std::ostream & os,
 }
 
 int
-Molecule::write_molecule_mrk(std::ostream & output)
+Molecule::write_molecule_mrk(std::ostream & output, const charge_t* charges)
 {
   if (nullptr == digit5)
     initialise_digit5(200);
@@ -460,10 +451,10 @@ Molecule::write_molecule_mrk(std::ostream & output)
 
 //  Write the buffer if we will use the C++ library for writing charges
 
-    if (nullptr != _charges)
+    if (charges != nullptr)
     {
       output << buffer;
-      write_partial_charge(output, _charges->item(i));
+      write_partial_charge(output, charges[i]);
       buffer.resize_keep_storage(0);
     }
     else

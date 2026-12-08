@@ -312,11 +312,6 @@ Molecule::add_molecule(const Molecule* m2) {
     resize(m1atoms + m2atoms);
   }
 
-  int m2_has_charges = m2->has_charges();
-  if (m2_has_charges) {
-    (void)allocate_charges();
-  }
-
   for (int i = 0; i < m2atoms; i++) {
     const Atom* a2 = m2->_things[i];
 
@@ -325,10 +320,6 @@ Molecule::add_molecule(const Molecule* m2) {
     Atom* tmp = new Atom(a2);
 
     add(tmp, 1);  // extra arg means partial molecule
-
-    if (m2_has_charges) {
-      set_charge(_number_elements - 1, m2->charge_on_atom(i));
-    }
 
     //  cerr << "built atom " << i << ' ';
     //  tmp->debug_print(cerr);
@@ -434,8 +425,6 @@ Molecule::add_molecule_without(const Molecule* m2, atom_number_t except) {
       }
 
       Molecule::add(tmp);
-      atom_number_t j = ADJUSTED_ATOM_NUMBER_1(i, except);
-      set_charge(j, m2->charge_on_atom(i));
     }
   }
 
@@ -481,8 +470,6 @@ Molecule::add_molecule_without(const Molecule* m2, atom_number_t except1,
       }
 
       Molecule::add(tmp);
-      atom_number_t j = ADJUSTED_ATOM_NUMBER_2(i, except1, except2);
-      set_charge(j, m2->charge_on_atom(i));
     }
   }
 

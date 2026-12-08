@@ -39,7 +39,7 @@ class Query_and_Charge_Stats: public Substructure_Query
     Query_and_Charge_Stats ();
     ~Query_and_Charge_Stats ();
 
-    int tally_embedding (const Molecule &, Substructure_Results &);
+    int tally_embedding (const Molecule &, Substructure_Results &, const charge_t* charges);
 
     int report (int, std::ostream &) const;
 };

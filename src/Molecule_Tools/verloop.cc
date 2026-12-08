@@ -22,6 +22,8 @@
 #include "sterimol.h"
 #include "topological_sterimol.h"
 
+using lillymol::PartialChargeMethod;
+
 using std::cerr;
 using std::endl;
 
@@ -260,9 +262,9 @@ usage(int rc)
 
 static int
 verloop(Molecule& m, const int* don_acc, int* tmp, const atom_number_t a1,
-        const atom_number_t a2, Topological_Sterimol& x2d, Sterimol& x3d)
+        const atom_number_t a2, Topological_Sterimol& x2d, Sterimol& x3d, const charge_t* charges)
 {
-  if (!x2d.compute_descriptors(m, don_acc, tmp, a1, a2)) {
+  if (!x2d.compute_descriptors(m, don_acc, tmp, a1, a2, charges)) {
     cerr << "verloop: cannot compute 2D verloop descriptors, atoms " << a1 << " and "
          << a2 << endl;
     return 0;
@@ -280,7 +282,7 @@ verloop(Molecule& m, const int* don_acc, int* tmp, const atom_number_t a1,
 
 static int
 verloop(Molecule& m, const int* don_acc, int* tmp, const Set_of_Atoms& embedding,
-        const Matched_Atom_Pair& mm, Topological_Sterimol& x2d, Sterimol& x3d)
+        const Matched_Atom_Pair& mm, Topological_Sterimol& x2d, Sterimol& x3d, const charge_t* charges)
 {
   atom_number_t a1 = embedding[mm.a1()];
   atom_number_t a2 = embedding[mm.a2()];
@@ -298,7 +300,7 @@ verloop(Molecule& m, const int* don_acc, int* tmp, const Set_of_Atoms& embedding
 
   assert(m.are_bonded(a1, a2));
 
-  int rc = verloop(m, don_acc, tmp, a1, a2, x2d, x3d);
+  int rc = verloop(m, don_acc, tmp, a1, a2, x2d, x3d, charges);
 
   if (rc) {
     return rc;
@@ -311,7 +313,7 @@ verloop(Molecule& m, const int* don_acc, int* tmp, const Set_of_Atoms& embedding
 }
 
 static int
-verloop(Molecule& m, const int* don_acc, int* tmp, std::ostream& output)
+verloop(Molecule& m, const int* don_acc, int* tmp, std::ostream& output, const charge_t* charges)
 {
   Molecule_to_Match target(&m);
 
@@ -362,7 +364,7 @@ verloop(Molecule& m, const int* don_acc, int* tmp, std::ostream& output)
       {
         const Set_of_Atoms* s = sresults.embedding(k);
         if (!verloop(m, don_acc, tmp, *s, *mapj, results_2d[whichresult],
-                     results_3d[whichresult])) {
+                     results_3d[whichresult], charges)) {
           return 0;
         }
       }
@@ -435,7 +437,21 @@ verloop(Molecule& m, std::ostream& output)
     donor_acceptor_assigner.process(m, don_acc);
   }
 
-  return verloop(m, don_acc, tmp, output);
+  std::unique_ptr<charge_t[]> charges;
+  if (do_partial_charge_computation) {
+    PartialChargeMethod method = PartialChargeMethod::kGasteiger;
+    if (do_partial_charge_computation == PARTIAL_CHARGE_ABRAHAM) {
+      method = PartialChargeMethod::kAbraham;
+    } else if (do_partial_charge_computation == PARTIAL_CHARGE_GH) {
+      method = PartialChargeMethod::kGasteigerHuckel;
+    }
+    charges = m.PartialCharges(method);
+    if (!charges) {
+      cerr << "Cannot calculate partial charges for " << m.name() << '\n';
+      return 0;
+    }
+  }
+  return verloop(m, don_acc, tmp, output, charges.get());
 }
 
 static int

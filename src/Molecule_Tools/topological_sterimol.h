@@ -64,7 +64,7 @@ class Topological_Sterimol
   int write_descriptors(std::ostream&) const;
 
   int compute_descriptors(Molecule&, const int* don_acc, int*, atom_number_t,
-                          atom_number_t);
+                          atom_number_t, const charge_t* charges = nullptr);
 };
 
 #endif

@@ -103,7 +103,8 @@ class Molecule_Output_Object : public resizable_array_p<ofstream_and_type>
     const resizable_array<FileType>& output_types() const { return _output_types; }
 
     int write (Molecule *);
-    int write (Molecule &);
+    int write (Molecule &, const charge_t* charges = nullptr,
+               const char* charge_type = "UNKNOWN_CHARGE_TYPE");
 
 //  very dangerous method. I did this for tsubstructure which needed to write atom and bond lists
 

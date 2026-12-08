@@ -814,12 +814,15 @@ static int
 assign_based_on_partial_charge(Molecule& m, int* hyphob,
                                charge_t charge_needed_for_hydrophobic, int* hyphil,
                                charge_t charge_needed_for_hydrophillic) {
-  m.compute_Abraham_partial_charges();
+  auto charges = m.PartialCharges(lillymol::PartialChargeMethod::kAbraham);
+  if (!charges) {
+    return 0;
+  }
 
   int matoms = m.natoms();
 
   for (int i = 0; i < matoms; i++) {
-    charge_t q = fabs(m.charge_on_atom(i));
+    charge_t q = fabs(charges[i]);
 
     if (q < charge_needed_for_hydrophobic) {
       hyphob[i] = 1;
@@ -967,8 +970,11 @@ hydrophobic_sections(Molecule& m, int* hyphil, isotope_t* isotope,
   std::unique_ptr<int[]> free_hyphob(hyphob);
 
   if (partial_charge_specification_present) {
-    assign_based_on_partial_charge(m, hyphob, charge_needed_for_hydrophobic, hyphil,
-                                   charge_needed_for_hydrophillic);
+    if (!assign_based_on_partial_charge(m, hyphob, charge_needed_for_hydrophobic, hyphil,
+                                        charge_needed_for_hydrophillic)) {
+      cerr << "Cannot calculate partial charges for " << m.name() << '\n';
+      return 0;
+    }
   }
 
   identify_hydrophobic_atoms(m, hyphob);

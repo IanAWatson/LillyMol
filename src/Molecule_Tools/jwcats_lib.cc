@@ -184,12 +184,13 @@ JWCats::Compute(Molecule& m, Result& result) {
       }
     }
   } else {
-    if (!m.compute_Gasteiger_partial_charges()) {
+    auto charges = m.PartialCharges(lillymol::PartialChargeMethod::kGasteiger);
+    if (!charges) {
       return ComputeStatus::kMissingChargeData;
     }
 
     for (int i = 0; i < n_atoms; ++i) {
-      if (std::fabs(m.charge_on_atom(i)) <= 0.2) {
+      if (std::fabs(charges[i]) <= 0.2) {
         properties[4][i] = 1;
       }
     }

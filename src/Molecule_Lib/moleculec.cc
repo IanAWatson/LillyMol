@@ -180,7 +180,6 @@ Molecule::add_molecule (const Molecule *m2)
     const Atom *a2 = m2->_things[i];
     Atom *tmp = new Atom (a2);
     Molecule::add (tmp);
-    set_charge (i, m2->charge_on_atom (i));
 
     int ncon = a2->ncon ();
     tmp->resize (ncon);
@@ -223,8 +222,6 @@ Molecule::add_molecule_without (const Molecule *m2, atom_number_t except)
       Atom *a = m2->_things[i];
       Atom *tmp = new Atom (a);
       Molecule::add (tmp);
-      atom_number_t j = ADJUSTED_ATOM_NUMBER_1 (i, except);
-      set_charge (j, m2->charge_on_atom (i));
     }
 
   for (i = 0; i < m2atoms; i++)
@@ -270,8 +267,6 @@ Molecule::add_molecule_without (const Molecule *m2, atom_number_t except1,
       Atom *a = m2->_things[i];
       Atom *tmp = new Atom (a);
       Molecule::add (tmp);
-      atom_number_t j = ADJUSTED_ATOM_NUMBER_2 (i, except1, except2);
-      set_charge (j, m2->charge_on_atom (i));
     }
 
   for (i = 0; i < m2atoms; i++)

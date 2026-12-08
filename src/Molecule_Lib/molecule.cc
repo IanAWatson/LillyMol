@@ -140,7 +140,6 @@ Molecule::_default_values(int atoms_in_new_molecule) {
 
   _magic = kMoleculeMagicNumber;
 
-  _charges = nullptr;
   _atom_type = nullptr;
 
   _distance_matrix = nullptr;
@@ -202,7 +201,6 @@ Molecule::Molecule(const Molecule& rhs) {
 
 int
 Molecule::_free_all_dynamically_allocated_things() {
-  DELETE_IF_NOT_NULL(_charges);
 
   DELETE_IF_NOT_NULL(_atom_type);
 
@@ -376,10 +374,6 @@ Molecule::debug_print(std::ostream& os) const {
     os << "Aromaticity data is available\n";
   }
 
-  if (_charges) {
-    os << _charges->number_elements() << " charges, type '" << _charges->ztype() << "'\n";
-  }
-
   if (_atom_type) {
     os << _atom_type->number_elements() << " atom types, type '" << _atom_type->ztype()
        << "'\n";
@@ -392,8 +386,6 @@ Molecule::debug_print(std::ostream& os) const {
   int hcd = highest_coordinate_dimensionality();
 
   os << "Highest coordinate dimensionality " << hcd << endl;
-
-  charge_t net_charge = static_cast<charge_t>(0.0);
 
   const int* canonical_rank = _symmetry_class_and_canonical_rank.canonical_rank();
   const int* symmetry_class = _symmetry_class_and_canonical_rank.symmetry_class();
@@ -439,10 +431,6 @@ Molecule::debug_print(std::ostream& os) const {
     if (a->formal_charge()) {
       os << " (fc " << a->formal_charge() << ')';
     }
-    if (_charges) {
-      os << " (q " << std::setw(7) << _charges->item(i) << ')';
-      net_charge += _charges->item(i);
-    }
 
     if (_ring_bond_count != nullptr) {
       os << " rbc " << _ring_bond_count[i];
@@ -479,10 +467,6 @@ Molecule::debug_print(std::ostream& os) const {
     if (!a->audit()) {
       os << "Warning, audit function fails for this atom\n";
     }
-  }
-
-  if (_charges) {
-    os << "Total net charge " << net_charge << endl;
   }
 
   int nca = _chiral_centres.number_elements();
@@ -688,10 +672,6 @@ Molecule::add(Atom* a, int partial_molecule) {
 
   resizable_array_p<Atom>::add(a);
 
-  if (_charges) {
-    _charges->add(static_cast<charge_t>(0.0));
-  }
-
   if (_atom_type) {
     _atom_type->add(static_cast<atom_type_t>(0));
   }
@@ -846,79 +826,6 @@ Molecule::doubly_bonded_oxygen_count(atom_number_t zatom) const {
   return rc;
 }
 
-void
-Molecule::allocate_charges() {
-  assert(ok());
-  assert(nullptr == _charges);
-
-  _charges = new Set_of_Charges;
-
-  assert(nullptr != _charges);
-
-  if (_number_elements > 0) {
-    _charges->extend(_number_elements, static_cast<charge_t>(0.0));
-  }
-
-  return;
-}
-
-int
-Molecule::set_charge(atom_number_t i, charge_t qq) {
-  assert(ok_atom_number(i));
-
-  if (!reasonable_atomic_partial_charge_value(qq)) {
-    cerr << "Molecule::set_charge: invalid charge " << qq << " for atom " << i << endl;
-    return 0;
-  }
-
-  if (nullptr == _charges) {
-    allocate_charges();
-  }
-
-  _charges->seti(i, qq);
-
-  return 1;
-}
-
-void
-Molecule::set_charges(const charge_t q[], const const_IWSubstring& qt) {
-  assert(ok());
-
-  if (nullptr == _charges) {
-    allocate_charges();
-  }
-
-  for (int i = 0; i < _number_elements; i++) {
-    _charges->seti(i, q[i]);
-  }
-
-  _charges->set_type(qt);
-
-  return;
-}
-
-void
-Molecule::_set_partial_charge_type(const const_IWSubstring& qtype) {
-  if (nullptr == _charges) {
-    allocate_charges();
-  }
-
-  _charges->set_type(qtype);
-
-  return;
-}
-
-static IWString empty_string;
-
-const IWString&
-Molecule::partial_charge_type() const {
-  if (nullptr == _charges) {
-    return empty_string;
-  }
-
-  return _charges->ztype();
-}
-
 /*
   Special care is needed with the sticky bit for hcounts. We overwrite it.
 */
@@ -997,10 +904,6 @@ Molecule::resize(int new_size) {
   if (new_size > _elements_allocated) {
     resizable_array_p<Atom>::resize(new_size);
 
-    if (nullptr != _charges) {
-      _charges->resize(new_size);
-    }
-
     if (nullptr != _atom_type) {
       _atom_type->resize(new_size);
     }
@@ -1011,10 +914,6 @@ Molecule::resize(int new_size) {
   _set_modified();
 
   resizable_array_p<Atom>::resize(new_size);
-
-  if (nullptr != _charges) {
-    _charges->resize(new_size);
-  }
 
   if (nullptr != _atom_type) {
     _atom_type->resize(new_size);
@@ -1057,9 +956,6 @@ Molecule::_resize(int new_size)
 
   resizable_array_p<Atom>::resize(new_size);
 
-  if (nullptr != _charges)
-    _charges->resize(new_size);
-
   if (nullptr != _atom_type)
     _atom_type->resize(new_size);
 
@@ -1096,17 +992,6 @@ Molecule::ok() const {
 #ifdef SHOW_OK
     cerr << "MAGIC NUMBER IS WRONG\n";
 #endif
-    return 0;
-  }
-  if (nullptr == _charges)
-    ;
-  else if (_charges->number_elements() > 0 &&
-           _number_elements != _charges->number_elements()) {
-#ifdef SHOW_OK
-    cerr << "Charge mis-match, " << _number_elements << " atoms, and "
-         << _charges->number_elements() << " charges\n";
-#endif
-
     return 0;
   }
 
@@ -1172,13 +1057,6 @@ Molecule::ok() const {
 #endif
 
   return 1;
-}
-
-int
-Molecule::has_charges() const {
-  assert(ok());
-
-  return (nullptr != _charges);
 }
 
 void
@@ -1309,17 +1187,6 @@ Molecule::net_formal_charge() const {
   }
 
   return rc;
-}
-
-charge_t
-Molecule::charge_on_atom(atom_number_t i) const {
-  assert(ok_atom_number(i));
-
-  if (!has_charges()) {
-    return static_cast<charge_t>(0.0);
-  }
-
-  return _charges->item(i);
 }
 
 formal_charge_t
@@ -1831,48 +1698,6 @@ Molecule::natoms(const char* s) const {
   }
 
   return natoms(e);
-}
-
-/*
-  Often we need charges copied from one molecule to another
-*/
-
-int
-Molecule::copy_charges(const Molecule& m2) {
-  assert(ok());
-  assert(m2.ok());
-
-  if (_number_elements != m2._number_elements) {
-    cerr << "molecule::copy_charges: atom count mismatch " << _number_elements << " vs "
-         << m2._number_elements << "\n";
-    return 0;
-  }
-
-  if (!m2.has_charges()) {
-    if (nullptr != _charges) {
-      invalidate_charges();
-    }
-
-    return 1;
-  }
-
-  if (!has_charges()) {
-    allocate_charges();
-  }
-
-  *_charges = *(m2._charges);
-
-  return 1;
-}
-
-void
-Molecule::invalidate_charges() {
-  if (nullptr != _charges) {
-    delete _charges;
-    _charges = nullptr;
-  }
-
-  return;
 }
 
 /*
@@ -2823,10 +2648,7 @@ int_comparitor_shorter(const int* p1, const int* p2) {
 }
 
 void
-Molecule::remove_atom_from_charge_arrays(const atom_number_t atom_to_remove) {
-  if (nullptr != _charges) {
-    _charges->remove_item(atom_to_remove);
-  }
+Molecule::remove_atom_from_atom_type_array(const atom_number_t atom_to_remove) {
 
   if (_atom_type) {
     _atom_type->remove_item(atom_to_remove);
@@ -2903,7 +2725,7 @@ Molecule::_remove_atom(const atom_number_t atom_to_remove) {
     _bond_list.adjust_atom_numbers_for_loss_of_atom(atom_to_remove);
   }
 
-  remove_atom_from_charge_arrays(atom_to_remove);
+  remove_atom_from_atom_type_array(atom_to_remove);
 
   // We must tell _adjust_chiral_centres.. whether or not this
   // was a hydrogen, as it handles hydrogens specially.
@@ -3066,10 +2888,6 @@ Molecule::remove_many_atoms(const int* to_remove) {
 
   if (nullptr != _atom_type) {
     _atom_type->remove_items(to_remove);
-  }
-
-  if (nullptr != _charges) {
-    _charges->remove_items(to_remove);
   }
 
   resizable_array_p<Atom>::remove_items(to_remove);
@@ -4789,7 +4607,7 @@ Molecule::remove_explicit_hydrogens() {
     }
 
     remove_item(i);
-    remove_atom_from_charge_arrays(i);
+    remove_atom_from_atom_type_array(i);
   }
 
   _set_modified();
@@ -4864,10 +4682,6 @@ Molecule::swap_atoms(int i1, int i2, int call_set_modified) {
 
   _things[i1] = a2;
   _things[i2] = a1;
-
-  if (nullptr != _charges) {
-    _charges->swap_elements(i1, i2);
-  }
 
   if (nullptr != _atom_type) {
     _atom_type->swap_elements(i1, i2);

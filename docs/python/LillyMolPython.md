@@ -518,13 +518,7 @@ The most common methods for a Molecule currently implemented are
 | dihedral_scan(a2, a3, angle, bump_check=0.0) | Return a list of flat float32 NumPy coordinate arrays for rotations around the a2-a3 bond |
 | non_sssr_rings() | Number of non Smallest Set of Smallest Rings rings |
 | non_sssr_ring(i) | The i'th non-SSSR ring |
-| invalidate_partial_charges() | Discard any partial charge information stored |
-| partial_charge_type() | The kind of partial charges stored |
-| partial_charge(atom) | Partial charge on 'atom' |
-| compute_Abraham_partial_charges() | Abraham partial charges |
-| compute_Gasteiger_partial_charges() | Gasteiger partial charges |
-| compute_Huckel_partial_charges() | Huckel partial charges |
-| compute_Gasteiger_Huckel_partial_charges() | Gasteiger Huckel partial charges |
+| partial_charges(method) | Return an independently owned float32 NumPy array of partial charges |
 | \__eq__ | True if m1 == m2. Will use unique smiles if necessary |
 | m1 += m2 | Adds atoms and bonds from m2 to m1 |
 | m1 + m2 | Returns a new molecule containing m1 and m2 |
@@ -539,6 +533,40 @@ The most common methods for a Molecule currently implemented are
 | ----- | ----- |
 
 
+
+## Partial charges
+
+Calculate partial charges with an explicit method:
+
+```python
+from lillymol import MolFromSmiles, PartialChargeMethod
+
+mol = MolFromSmiles("CCO ethanol")
+gasteiger = mol.partial_charges(PartialChargeMethod.GASTEIGER)
+abraham = mol.partial_charges(PartialChargeMethod.ABRAHAM)
+print(gasteiger)  # One value per atom, in molecule atom order.
+```
+
+The available methods are `ABRAHAM`, `GASTEIGER`, `HUCKEL`, and
+`GASTEIGER_HUCKEL`. NumPy is required. Each call returns a new, writable
+one-dimensional `float32` array. Its memory is independent of the molecule:
+other calculations and destruction of the molecule do not invalidate it.
+Changing the molecule's atoms or atom order makes the old array's atom
+correspondence obsolete. Calculations do not change the molecular structure.
+An empty molecule or a calculation failure raises `ValueError`.
+
+The molecule no longer stores partial charges. This replaces the old
+`compute_*_partial_charges()`, `gasteiger_partial_charges()`,
+`partial_charge(atom)`, `partial_charge_type()`, and
+`invalidate_partial_charges()` methods. In C++, the equivalent interface is
+`std::unique_ptr<charge_t[]> Molecule::PartialCharges(lillymol::PartialChargeMethod)`;
+failure returns `nullptr`, and the successful array contains `natoms()` values.
+
+Partial charges read from MOL2, MRK, or MSI files are discarded. Each format
+issues a warning once per process when nonzero partial charges are discarded.
+The explicit MOL2 option to interpret the charge column as formal charges is
+unchanged. C++ charge-capable writers accept an optional external charge array;
+without one they retain their usual no-partial-charge output behaviour.
 
 ## Binary Storage
 

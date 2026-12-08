@@ -67,8 +67,12 @@ identify_sterimol_atoms(Molecule& m, int* in_fragment, atom_number_t zatom)
 int
 Topological_Sterimol::compute_descriptors(Molecule& m, const int* don_acc,
                                           int* in_fragment, const atom_number_t a1,
-                                          const atom_number_t a2)
+                                          const atom_number_t a2, const charge_t* charges)
 {
+  if (_do_partial_charge_descriptors && charges == nullptr) {
+    cerr << "Topological_Sterimol: partial charges must be supplied\n";
+    return 0;
+  }
   assert(m.ok_2_atoms(a1, a2));
 
   if (m.in_same_ring(a1, a2)) {
@@ -111,13 +115,13 @@ Topological_Sterimol::compute_descriptors(Molecule& m, const int* don_acc,
   _descriptor[TOPOLOGICAL_STERIMOL_NATOMS] = n;
 
   if (_do_partial_charge_descriptors) {
-    _partial_charge_descriptor[TOPOLOGICAL_STERIMOL_Q0] = m.charge_on_atom(a1);
-    _partial_charge_descriptor[TOPOLOGICAL_STERIMOL_Q1] = m.charge_on_atom(a2);
+    _partial_charge_descriptor[TOPOLOGICAL_STERIMOL_Q0] = charges[a1];
+    _partial_charge_descriptor[TOPOLOGICAL_STERIMOL_Q1] = charges[a2];
   }
 
   charge_t max_partial_charge, min_partial_charge;
   if (_do_partial_charge_descriptors) {
-    charge_t q = m.charge_on_atom(a2);
+    charge_t q = charges[a2];
     min_partial_charge = q;
     max_partial_charge = q;
   } else {
@@ -169,7 +173,7 @@ Topological_Sterimol::compute_descriptors(Molecule& m, const int* don_acc,
     }
 
     if (_do_partial_charge_descriptors) {
-      charge_t q = m.charge_on_atom(i);
+      charge_t q = charges[i];
       if (q > max_partial_charge) {
         max_partial_charge = q;
       } else if (q < min_partial_charge) {
@@ -201,7 +205,7 @@ Topological_Sterimol::compute_descriptors(Molecule& m, const int* don_acc,
       if (d > _descriptor[TOPOLOGICAL_STERIMOL_MXDIST]) {
         _descriptor[TOPOLOGICAL_STERIMOL_MXDIST] = d;
         if (_do_partial_charge_descriptors) {
-          charge_t q = m.charge_on_atom(i);
+          charge_t q = charges[i];
 
           if (q < static_cast<charge_t>(0.0)) {
             q = -q;

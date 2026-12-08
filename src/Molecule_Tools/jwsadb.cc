@@ -64,6 +64,8 @@
 #include "read_control_file.h"
 #include "surface_area_molvol.h"
 
+using lillymol::PartialChargeMethod;
+
 using std::cerr;
 using std::endl;
 
@@ -1411,23 +1413,17 @@ compute_hydrophobic_jurs_procedure(Molecule& m, area_t atom_area[],
 
 static bool
 ComputePartialCharges(Molecule& m, double* charges) {
-  int rc;
-  if (use_gasteiger_partial_charge) {
-    rc = m.compute_Gasteiger_partial_charges();
-  } else {
-    rc = m.compute_Abraham_partial_charges();
-  }
+  auto partial_charges = m.PartialCharges(use_gasteiger_partial_charge ?
+      PartialChargeMethod::kGasteiger : PartialChargeMethod::kAbraham);
 
   const int matoms = m.natoms();
 
-  if (rc == 0) {
+  if (!partial_charges) {
     std::fill_n(charges, matoms, 0.0);
     fault_tolerant = 1;
+    return true;
   }
-
-  for (int i = 0; i < matoms; ++i) {
-    charges[i] = m.charge_on_atom(i);
-  }
+  std::copy_n(partial_charges.get(), matoms, charges);
 
   return true;
 }

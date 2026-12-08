@@ -447,9 +447,9 @@ Molecule::split_off_fragments(const atom_number_t zatom, Molecule& frags) {
   cerr << "Molecule::split_off_fragments start, parent contains " << nrings()
        << " rings\n";
 #endif
-  if (_charges || _atom_type) {
-    cerr << "Molecule::split_off_fragments:does not work with molecules having partial "
-            "charges and/or atom types. Contact LillyMol on github "
+  if (_atom_type) {
+    cerr << "Molecule::split_off_fragments:does not work with molecules having "
+            "atom types. Contact LillyMol on github "
             "(https://github.com/EliLillyCo/LillyMol)\n";  // laziness
     return 0;
   }
@@ -741,18 +741,7 @@ Molecule::create_subset(Molecule& subset, const int* process_these, int id,
     //  cerr << "Atom " << i << " becomes subset atom " << xref[i] << '\n';
   }
 
-  if (_charges) {
-    for (int i = 0; i < _number_elements; ++i) {
-      if (xref[i] < 0) {
-        continue;
-      }
 
-      const charge_t q = charge_on_atom(i);
-      if (q) {
-        subset.set_charge(xref[i], q);
-      }
-    }
-  }
 
   int directional_bonds_may_be_present = 0;
   int wedge_bonds_may_be_present = 0;

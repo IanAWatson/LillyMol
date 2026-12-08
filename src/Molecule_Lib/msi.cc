@@ -1,4 +1,6 @@
 #include <iostream>
+#include <cmath>
+#include <limits>
 #include <ctype.h>
 #include <fstream>
 using std::cerr;
@@ -17,7 +19,9 @@ using std::endl;
 static int
 _determine_atomic_number(const IWString & buffer, int & anum)
 {
-  if (! buffer.is_int(anum))
+  const_IWSubstring token;
+  int offset = 0;
+  if (!buffer.nextword(token, offset) || !token.numeric_value(anum))
   {
     cerr << "determine atomic number: bad form '" << buffer << "'\n";
     return 0;
@@ -30,13 +34,26 @@ _determine_atomic_number(const IWString & buffer, int & anum)
 #define NAME_OF_MSI_ATOM_OBJECT "Atom"
 #define NAME_OF_MSI_BOND_OBJECT "Bond"
 
+// Molecule MSI records have historically used mixed-case names, whereas the
+// generic MSI reader normally normalises tags to lowercase. Accept both without
+// changing that process-wide reader setting.
+static const msi_attribute*
+MoleculeMsiAttribute(const msi_object& object, const char* name) {
+  if (const msi_attribute* attribute = object.attribute(name); attribute != nullptr) {
+    return attribute;
+  }
+  IWString lower(name);
+  lower.to_lowercase();
+  return object.attribute(lower);
+}
+
 Atom *
 _convert_to_atom(const msi_object * msi)
 {
   assert(nullptr != msi && msi->ok());
-  assert(NAME_OF_MSI_MOLECULE_OBJECT == msi->name());
+  assert(msi->name().strcasecmp(NAME_OF_MSI_ATOM_OBJECT) == 0);
 
-  const msi_attribute * acl = msi->attribute("ACL");
+  const msi_attribute * acl = MoleculeMsiAttribute(*msi, "ACL");
   if (nullptr == acl)
   {
     cerr << "convert to atom: no ACL type for object\n";
@@ -55,7 +72,7 @@ _convert_to_atom(const msi_object * msi)
 
 // get the coordinates.
 
-  const msi_attribute * msi_coords = msi->attribute("XYZ");
+  const msi_attribute * msi_coords = MoleculeMsiAttribute(*msi, "XYZ");
   coord_t x, y, z;
   x = 0.0;
   y = 0.0;
@@ -87,7 +104,7 @@ static int
 _process_msi_atom_to_molecule(const msi_object * msi, Molecule & m)
 {
   assert(nullptr != msi && msi->ok());
-  assert(NAME_OF_MSI_ATOM_OBJECT == msi->name());
+  assert(msi->name().strcasecmp(NAME_OF_MSI_ATOM_OBJECT) == 0);
   assert(m.ok());
 
   Atom * a = _convert_to_atom(msi);
@@ -98,18 +115,20 @@ _process_msi_atom_to_molecule(const msi_object * msi, Molecule & m)
   }
 
   m.add(a);
-  const msi_attribute * chg = msi->attribute("Charge");
+  const msi_attribute * chg = MoleculeMsiAttribute(*msi, "Charge");
   if (nullptr != chg)
   {
-    int a = m.natoms() - 1;
     charge_t q;
     if (! chg->value(q))
     {
       cerr << "_process_msi_atom_to_molecule: Bad change value " << *msi;
       return 0;
     }
-//  cerr << "Setting charge on atom " << a << " to " << q << endl;
-    m.set_charge(a, q);
+    static bool warned = false;
+    if (q != 0.0f && !warned) {
+      cerr << "MSI input: nonzero partial charges are discarded\n";
+      warned = true;
+    }
   }
 
   assert(m.ok());
@@ -122,7 +141,7 @@ _convert_msi_atoms_to_molecule(const msi_object & msi_molecule_object,
                                 Molecule & m, int * xref)
 {
   assert(msi_molecule_object.ok());
-  assert(NAME_OF_MSI_MOLECULE_OBJECT == msi_molecule_object.name());
+  assert(msi_molecule_object.name().strcasecmp(NAME_OF_MSI_MOLECULE_OBJECT) == 0);
   assert(m.ok());
 
   int n = msi_molecule_object.number_elements();
@@ -133,7 +152,7 @@ _convert_msi_atoms_to_molecule(const msi_object & msi_molecule_object,
     const msi_object * msi = msi_molecule_object[i];
     assert(nullptr != msi && msi->ok());
 
-    if (NAME_OF_MSI_ATOM_OBJECT == msi->name())
+    if (msi->name().strcasecmp(NAME_OF_MSI_ATOM_OBJECT) == 0)
     {
       rc = _process_msi_atom_to_molecule(msi, m);
       xref[msi->object_id()] = natoms;
@@ -149,30 +168,31 @@ _process_msi_bond_to_molecule(const msi_object * msi, Molecule & m,
                               const int * xref)
 {
   assert(msi->ok());
-  assert(NAME_OF_MSI_BOND_OBJECT == msi->name());
+  assert(msi->name().strcasecmp(NAME_OF_MSI_BOND_OBJECT) == 0);
   assert(m.ok());
   assert(nullptr != xref);
 
-  const msi_attribute * a1o = msi->attribute("Atom1");
-  const msi_attribute * a2o = msi->attribute("Atom2");
+  const msi_attribute * a1o = MoleculeMsiAttribute(*msi, "Atom1");
+  const msi_attribute * a2o = MoleculeMsiAttribute(*msi, "Atom2");
   assert(nullptr != a1o);
   assert(nullptr != a2o);
 
-  const msi_attribute * boo = msi->attribute("Order");
+  const msi_attribute * boo = MoleculeMsiAttribute(*msi, "Order");
   if (nullptr == boo)
-    boo = msi->attribute("Type");
+    boo = MoleculeMsiAttribute(*msi, "Type");
 
   bond_type_t bt;
-  int tmp;
+  double order;
   if (nullptr == boo)
     bt = SINGLE_BOND;
-  else if (! boo->value(tmp))
+  else if (!boo->value(order) || !std::isfinite(order) || order < 0 ||
+           order > std::numeric_limits<bond_type_t>::max() || order != std::floor(order))
   {
     cerr << "_process_msi_bond_to_molecule: illegal value for bond type " << *msi;
     return 0;
   }
   else
-    bt = static_cast<bond_type_t>(tmp);
+    bt = static_cast<bond_type_t>(order);
 
   atom_number_t a1, a2;
   if (! a1o->value(a1) || ! a2o->value(a2))
@@ -188,7 +208,7 @@ static int
 _convert_msi_bonds_to_molecule(const msi_object & msi_molecule_object,
                                Molecule & m, const int * xref)
 {
-  assert(NAME_OF_MSI_MOLECULE_OBJECT == msi_molecule_object.name());
+  assert(msi_molecule_object.name().strcasecmp(NAME_OF_MSI_MOLECULE_OBJECT) == 0);
   assert(m.ok());
   assert(nullptr != xref);
 
@@ -199,7 +219,7 @@ _convert_msi_bonds_to_molecule(const msi_object & msi_molecule_object,
     const msi_object * msi = msi_molecule_object[i];
     assert(msi->ok());
 
-    if (NAME_OF_MSI_BOND_OBJECT == msi->name())
+    if (msi->name().strcasecmp(NAME_OF_MSI_BOND_OBJECT) == 0)
       rc = _process_msi_bond_to_molecule(msi, m, xref);
   }
 
@@ -220,7 +240,7 @@ _convert_msi_object_to_molecule(const msi_object & msi, Molecule & m,
 
   if (1 == rc)
   {
-    const msi_attribute * msi_name = msi.attribute("Label");
+    const msi_attribute * msi_name = MoleculeMsiAttribute(msi, "Label");
     if (nullptr != msi_name)
       m.set_name(msi_name->stringval());
   }
@@ -237,11 +257,10 @@ _convert_msi_object_to_molecule(const msi_object & msi, Molecule & m)
 // We need a temporary array to cross reference msi object numbers
 // to atom numbers
 
-   int * xref = new_int(msi.number_elements() + 1, 0);
+   auto xref = std::unique_ptr<int[]>(new_int(msi.number_elements() + 1, 0));
 
-   int rc = _convert_msi_object_to_molecule(msi, m, xref);
+   int rc = _convert_msi_object_to_molecule(msi, m, xref.get());
 
-   delete xref;
 
    return rc;
 }
@@ -274,7 +293,7 @@ Molecule::read_molecule_msi_ds(iwstring_data_source & input)
 }
 
 int
-Molecule::write_molecule_msi (std::ostream & os, const IWString & comments) const
+Molecule::write_molecule_msi (std::ostream & os, const IWString & comments, const charge_t* charges) const
 {
   assert (ok());
   assert (os.good());
@@ -294,10 +313,10 @@ Molecule::write_molecule_msi (std::ostream & os, const IWString & comments) cons
   for (int i = 0; i < matoms; i++)
   {
     os << " (" << ++object_counter << " Atom\n";
-    os << "  (A I ACL \"" << atomic_number(i) << " " << atomic_symbol(i) <<
+    os << "  (A C ACL \"" << atomic_number(i) << " " << atomic_symbol(i) <<
           "\")\n";
-    if (charge_on_atom(i))
-      os << "  (A F Charge " << charge_on_atom(i) << ")\n";
+    if (charges != nullptr && charges[i] != 0.0f)
+      os << "  (A F Charge " << charges[i] << ")\n";
 
     os.setf(std::ios::showpoint);
     os << "  (A D XYZ (" << x(i) << " " << y(i) << " " << z(i) << "))\n";

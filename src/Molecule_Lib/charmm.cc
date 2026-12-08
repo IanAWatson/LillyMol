@@ -117,7 +117,7 @@ Molecule::write_molecule_crd(std::ostream & os)
 }
 
 int
-Molecule::write_molecule_psf (std::ostream & os)
+Molecule::write_molecule_psf (std::ostream & os, const charge_t* charges)
 {
   time_t current_time;
   (void) time(&current_time);
@@ -198,10 +198,10 @@ Molecule::write_molecule_psf (std::ostream & os)
       charge_t q;
 
       // template charge
-      if (nullptr == _charges)
+      if (charges == nullptr)
         q = static_cast<charge_t>(0.0);
       else
-        q = _charges->item(i);
+        q = charges[i];
 
       os.width(15);
       os.precision(6);

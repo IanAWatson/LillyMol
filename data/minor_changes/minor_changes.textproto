@@ -39,7 +39,7 @@ remove_fused_aromatics: true
 
 echo_bad_valence: true
 
-reaction: "make_ring_amide_1.rxn"
-reaction: "make_ring_amide_2.rxn"
-reaction: "fuse_biphenyl.rxn"
-file_of_reactions: "${LILLYMOL_HOME}/data/MolecularVariants/reactions"
+# reaction: "make_ring_amide_1.rxn"
+# reaction: "make_ring_amide_2.rxn"
+# reaction: "fuse_biphenyl.rxn"
+# file_of_reactions: "${LILLYMOL_HOME}/data/MolecularVariants/reactions"

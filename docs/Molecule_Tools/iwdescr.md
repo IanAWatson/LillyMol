@@ -140,6 +140,7 @@ Use `-O help` to display the available groups.
 | `crowd` | Atomic crowding descriptors |
 | `dm` | Distance-matrix and molecular-shape descriptors |
 | `donacc` | Donor and acceptor descriptors |
+| `gasteiger` | RDKit-compatible partial-charge extrema (default off) |
 | `hbond` | Legacy compatibility option associated with hydrogen-bond processing; does not independently add columns |
 | `shbond` | Simplified hydrogen-bond descriptors |
 | `lcc` | Long carbon-chain descriptors |
@@ -158,6 +159,10 @@ Use `-O help` to display the available groups.
 | `symm` | Molecular-symmetry descriptors |
 | `alogp` | ALogP |
 | `xlogp` | XLogP |
+
+The `gasteiger` group is disabled by default. Enable it with `-O gasteiger`,
+or use `-O none -O gasteiger` for the core descriptors plus this group.
+`-O all` includes it; `-O -gasteiger` disables it.
 
 The `nchiral` descriptor is always computed using fast chirality perception.
 Enabling `-O chiral` applies more expensive chirality perception when calculating
@@ -427,6 +432,22 @@ reported as zero when a molecule does not contain the required donor or acceptor
 features. A bond is considered non-polar when its endpoint atoms have the same
 atomic number; otherwise it is considered polar.
 
+The Gasteiger descriptors use LillyMol's RDKit-compatible partial-charge mode,
+with one 12-iteration calculation shared by all four values. They are evaluated
+before the optional Bruns formal-charge assignment, using the molecule's formal
+charges after any command-line preprocessing. Implicit hydrogen contributions
+are included in the calculation, but the extrema consider only atoms present
+in the molecule. No partial charges are stored on the molecule.
+
+RDKit's minimum-absolute convention is unusual: it takes the smaller magnitude
+of the two extrema, rather than searching for the atom closest to zero. For
+charges `-0.50, -0.02, +0.30`, `minabspartialcharge` is `0.30` and
+`maxabspartialcharge` is `0.50`. If calculation fails, for example because an
+element has no supported parameters, all four descriptors remain missing
+(`.` by default, subject to the usual missing-value output options).
+See [Gasteiger partial charges](../Molecule_Lib/gasteiger_partial_charges.md)
+for compatibility details.
+
 | Name | Definition | Group |
 | ---- | ---------- | ----- |
 | ohsh | Number of oxygen and sulfur atoms with an attached hydrogen atom. | Always |
@@ -442,6 +463,10 @@ atomic number; otherwise it is considered polar.
 | brunspos | Number of positive formal charges assigned by the Bruns method. | `charge` |
 | brunsneg | Number of negative formal charges assigned by the Bruns method. | `charge` |
 | formal_charge | Number of formally charged atoms (brunspos + brunsneg); this is not the net formal charge. | `charge` |
+| maxpartialcharge | Largest Gasteiger atom charge (`qmax`). | `gasteiger` |
+| minpartialcharge | Smallest Gasteiger atom charge (`qmin`). | `gasteiger` |
+| minabspartialcharge | `min(abs(qmin), abs(qmax))`, the smaller absolute extremum. | `gasteiger` |
+| maxabspartialcharge | `max(abs(qmin), abs(qmax))`, the largest absolute atom charge. | `gasteiger` |
 | nplus | Number of positive formal charges. | `donacc` |
 | nminus | Number of negative formal charges. | `donacc` |
 | aamind | Minimum bond separation between acceptors. | `donacc` and `-b` |

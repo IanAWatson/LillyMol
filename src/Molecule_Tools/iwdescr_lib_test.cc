@@ -124,6 +124,69 @@ TEST(IWDescr, AromaticCarbocycles) {
   }
 }
 
+TEST(IWDescr, GasteigerPartialChargeExtrema) {
+  const char* argv[] = {"iwdescr_test", "-O", "none", "-O", "gasteiger"};
+  Command_Line cl(5, const_cast<char**>(argv), "O:");
+  IWDescr iwdescr;
+  ASSERT_TRUE(iwdescr.Initialise(cl));
+  std::vector<float> values(iwdescr.number_descriptors());
+
+  struct TestCase {
+    const char* smiles;
+    double maximum;
+    double minimum;
+    double abs_minimum;
+    double abs_maximum;
+  };
+  // Independent RDKit reference values; acetic acid distinguishes the smaller
+  // absolute extremum from the atom whose charge is closest to zero.
+  for (const TestCase& test : {
+           TestCase{"CCO", 0.04022058174908642, -0.3966637147812598,
+                    0.04022058174908642, 0.3966637147812598},
+           TestCase{"CC(=O)O", 0.2996845531582142, -0.481433475172105,
+                    0.2996845531582142, 0.481433475172105},
+           TestCase{"C[NH3+]", 0.06338932543724714, -0.35999973441742666,
+                    0.06338932543724714, 0.35999973441742666},
+           TestCase{"c1ccccc1", -0.062268570782092456, -0.062268570782092456,
+                    0.062268570782092456, 0.062268570782092456},
+           TestCase{"FF", 0, 0, 0, 0},
+           TestCase{"CS(=O)(=O)C", 0.1441041774452434, -0.2294144591416005,
+                    0.1441041774452434, 0.2294144591416005}}) {
+    SCOPED_TRACE(test.smiles);
+    Molecule m;
+    ASSERT_TRUE(m.build_from_smiles(test.smiles));
+    ASSERT_TRUE(iwdescr.Process(m, values.data()));
+    EXPECT_NEAR(DescriptorValue(iwdescr, values, "maxpartialcharge"), test.maximum, 1e-6);
+    EXPECT_NEAR(DescriptorValue(iwdescr, values, "minpartialcharge"), test.minimum, 1e-6);
+    EXPECT_NEAR(DescriptorValue(iwdescr, values, "minabspartialcharge"), test.abs_minimum, 1e-6);
+    EXPECT_NEAR(DescriptorValue(iwdescr, values, "maxabspartialcharge"), test.abs_maximum, 1e-6);
+  }
+
+  Molecule unsupported;
+  ASSERT_TRUE(unsupported.build_from_smiles("CC[Se]CC"));
+  ASSERT_TRUE(iwdescr.Process(unsupported, values.data()));
+  for (const char* name : {"maxpartialcharge", "minpartialcharge",
+                           "minabspartialcharge", "maxabspartialcharge"}) {
+    EXPECT_TRUE(std::isnan(DescriptorValue(iwdescr, values, name))) << name;
+  }
+  Molecule ethanol;
+  ASSERT_TRUE(ethanol.build_from_smiles("CCO"));
+  ASSERT_TRUE(iwdescr.Process(ethanol, values.data()));
+  EXPECT_NEAR(DescriptorValue(iwdescr, values, "maxpartialcharge"), 0.04022058174908642, 1e-6);
+}
+
+TEST(IWDescr, GasteigerDescriptorsCanBeDisabled) {
+  const char* argv[] = {"iwdescr_test", "-O", "none", "-O", "gasteiger",
+                        "-O", "-gasteiger"};
+  Command_Line cl(7, const_cast<char**>(argv), "O:");
+  IWDescr iwdescr;
+  ASSERT_TRUE(iwdescr.Initialise(cl));
+  for (const char* name : {"maxpartialcharge", "minpartialcharge",
+                           "minabspartialcharge", "maxabspartialcharge"}) {
+    EXPECT_EQ(DescriptorIndex(iwdescr, name), -1) << name;
+  }
+}
+
 TEST(IWDescr, InternalHydrogenBondPossibilities) {
   const char* argv[] = {"iwdescr_test", "-O", "none", "-O", "dm"};
   Command_Line cl(5, const_cast<char**>(argv), "O:");

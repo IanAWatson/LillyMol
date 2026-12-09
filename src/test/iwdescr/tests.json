@@ -116,6 +116,11 @@
       "args": [ " -B prefix=none -B wpipe",
                 " -O none #{indir}/in.smi"
               ]
+    },
+
+    {
+      "name": "gasteiger",
+      "shell_script": { "script_name": "run_test.py" }
     }
 
   ]

@@ -15,6 +15,7 @@ using std::cerr;
 
 void
 DescriptorsToCompute::SetAll(int s) {
+  _gasteiger = s;
   adjacent_ring_fusion_descriptors = s;
   bonds_between_rings = s;
   charge_descriptors = s;
@@ -59,6 +60,7 @@ If the feature name starts with '-', the feature is disabled.
  -O lcc           enable atomic crowding descriptors
  -O dm            enable descriptors based on the distance matrix
  -O donacc        enable donor acceptor derived descriptors
+ -O gasteiger     enable RDKit-compatible partial-charge extrema (default off)
  -O hbond         enable donor/acceptor derived descriptors
  -O shbond        enable simplistic donor/acceptor derived descriptors
  -O ncon          enable ncon and fncon descriptors
@@ -141,6 +143,11 @@ DescriptorsToCompute::Initialise(Command_Line& cl) {
       donor_acceptor = s;
       if (verbose) {
         cerr << "donor acceptor derived descriptors enabled\n";
+      }
+    } else if (o == "gasteiger") {
+      _gasteiger = s;
+      if (verbose) {
+        cerr << "Gasteiger partial charge descriptors " << (s ? "enabled" : "disabled") << '\n';
       }
     } else if (o == "hbond") {
       hbond_descriptors = s;
@@ -296,6 +303,8 @@ DescriptorsToCompute::ReadDescriptorsToCompute(iwstring_data_source& input) {
       distance_matrix_descriptors = 1;
     } else if (o == "donacc") {
       donor_acceptor = 1;
+    } else if (o == "gasteiger") {
+      _gasteiger = 1;
     } else if (o == "hbond") {
       hbond_descriptors = 1;
     } else if (o == "shbond") {
@@ -647,6 +656,10 @@ Descriptor::set(int s) {
 
 void
 FillDescriptorExtremeties(std::span<Descriptor>&  d, const int resolution) {
+  d[iwdescr_maxpartialcharge].set_min_max_resolution(-3.0f, 3.0f, resolution);
+  d[iwdescr_minpartialcharge].set_min_max_resolution(-3.0f, 3.0f, resolution);
+  d[iwdescr_minabspartialcharge].set_min_max_resolution(0.0f, 3.0f, resolution);
+  d[iwdescr_maxabspartialcharge].set_min_max_resolution(0.0f, 3.0f, resolution);
   d[iwdescr_natoms].set_min_max_resolution(3.0f, 50.0f, resolution);
   d[iwdescr_nrings].set_min_max_resolution(0.0f, 9.35196f, resolution);
   d[iwdescr_nrings3].set_min_max_resolution(0.0f, 6.0f, resolution);

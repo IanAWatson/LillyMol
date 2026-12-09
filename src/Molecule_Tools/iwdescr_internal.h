@@ -326,16 +326,22 @@ enum IWDescr_Enum {
   iwdescr_rmyni,
   iwdescr_rmy_heavy_halogen,
   // Append new descriptors to preserve existing indices and fingerprint bits.
-  iwdescr_fnvrtspsa
+  iwdescr_fnvrtspsa,
+  iwdescr_maxpartialcharge,
+  iwdescr_minpartialcharge,
+  iwdescr_minabspartialcharge,
+  iwdescr_maxabspartialcharge
 };
 
-constexpr int kNumberDescriptors = iwdescr_fnvrtspsa + 1;
+constexpr int kNumberDescriptors = iwdescr_maxabspartialcharge + 1;
 
 
 // Various features can be computed optionally. Put them all into a struct that
 // can be initialised with the -O option. Some of these have default values of 1,
 // some 0.
 struct DescriptorsToCompute {
+  // Unlike historical groups, Gasteiger calculation is opt-in by default.
+  int _gasteiger = 0;
   int adjacent_ring_fusion_descriptors = 1;
   int bonds_between_rings = 1;
   int charge_descriptors = 1;

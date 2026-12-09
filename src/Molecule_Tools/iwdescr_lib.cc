@@ -920,6 +920,7 @@ class IWDescr::IWDescrImpl {
 //int ComputeRingChainDescriptors(Molecule& m, PerMoleculeData& data);
   int ComputeComplexityDescriptors(Molecule& m, PerMoleculeData& data);
   int ComputeNovartisPsaDescriptor(Molecule& m, PerMoleculeData& data);
+  void ComputeGasteigerDescriptors(Molecule& m);
   int ComputeMolarRefractivityDescriptors(Molecule& m, PerMoleculeData& data);
   int ComputeRuleOfFiveDescriptors(Molecule& m, PerMoleculeData& data);
   int ComputeDistanceMatrixDescriptors(Molecule& m, PerMoleculeData& data);
@@ -1722,6 +1723,12 @@ IWDescr::IWDescrImpl::AllocateDescriptors() {
   if (descriptors_to_compute.compute_xlogp) {
     SetDescriptorName(iwdescr_xlogp, "xlogp");
   }
+  if (descriptors_to_compute._gasteiger) {
+    SetDescriptorName(iwdescr_maxpartialcharge, "maxpartialcharge");
+    SetDescriptorName(iwdescr_minpartialcharge, "minpartialcharge");
+    SetDescriptorName(iwdescr_minabspartialcharge, "minabspartialcharge");
+    SetDescriptorName(iwdescr_maxabspartialcharge, "maxabspartialcharge");
+  }
 
   if (descriptors_to_compute.distance_matrix_descriptors) {
     MarkBestFingerprint(iwdescr_maxdarom);
@@ -1915,6 +1922,12 @@ IWDescr::IWDescrImpl::ComputeDescriptorValues(Molecule& m, PerMoleculeData& data
     NearSymmetricDescriptors(m);
   }
 
+  // Use the input formal charges, before the optional charge assigner changes
+  // protonation state. Compute all four extrema from one partial-charge array.
+  if (descriptors_to_compute._gasteiger) {
+    ComputeGasteigerDescriptors(m);
+  }
+
   if (descriptors_to_compute.charge_descriptors && charge_assigner.active()) {
     ComputeChargeDescriptors(m, data);
 
@@ -1926,9 +1939,6 @@ IWDescr::IWDescrImpl::ComputeDescriptorValues(Molecule& m, PerMoleculeData& data
       ComputeDonorAcceptorDescriptors(m, data);
   }
 
-  // Partial-charge descriptor families remain intentionally omitted, matching
-  // the legacy `if (0 && m.has_charges())` block. If that is resurrected later,
-  // it should become a private IWDescrImpl computation hook, not main-side I/O.
   return 1;
 }
 
@@ -5684,6 +5694,26 @@ IWDescr::IWDescrImpl::ComputeComplexityDescriptors(Molecule& m, PerMoleculeData&
 
   return ComputePlanarFusedRings(m, data.atomic_numbers(), ring_already_done.get(),
                                  atmp.get());
+}
+
+void
+IWDescr::IWDescrImpl::ComputeGasteigerDescriptors(Molecule& m) {
+  auto charges = m.PartialCharges(lillymol::PartialChargeMethod::kGasteigerRdkit);
+  if (!charges) [[unlikely]] {
+    // Preserve the reset/unset values on failure, as with unavailable logP.
+    // Do not fabricate zero charges for unsupported elements or atom types.
+    return;
+  }
+
+  const auto [minimum, maximum] = std::minmax_element(charges.get(), charges.get() + m.natoms());
+  descriptor[iwdescr_maxpartialcharge].set(*maximum);
+  descriptor[iwdescr_minpartialcharge].set(*minimum);
+  // RDKit's MinAbsPartialCharge is the smaller absolute EXTREMUM, not the
+  // smallest absolute charge over all atoms in the molecule.
+  const float abs_minimum = std::abs(*minimum);
+  const float abs_maximum = std::abs(*maximum);
+  descriptor[iwdescr_minabspartialcharge].set(std::min(abs_minimum, abs_maximum));
+  descriptor[iwdescr_maxabspartialcharge].set(std::max(abs_minimum, abs_maximum));
 }
 
 int

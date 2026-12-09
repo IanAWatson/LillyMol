@@ -31,6 +31,7 @@ are recognised (* means 3D)
  -comma*
  -dbf*
  -estate
+ -fr
  -ghose
  -ha 
  -hb
@@ -103,6 +104,39 @@ Also computes 2D values.
 ### estate
 E-State descriptors.
 [estate](/src/Molecule_Tools/jwestate.cc)
+
+### fr
+
+Fragment-count descriptors from the distributed substructure queries:
+
+```shell
+make_descriptors.sh -fr train.smi > train.fr
+make_descriptors.sh -w -fr -j 2 train.smi > train.wfr
+```
+
+The generator calls `fragment_descriptors.sh`, which supplies chemical
+standardization and unique-match defaults to `tsubstructure` and reads
+`data/queries/fragment_descriptors/queries.smt`. It writes 85 `fr_` columns.
+The `fr` selector matches that prefix, so descriptor-file selection with
+`-dfile` and downstream model workflows can identify the generator from its
+column names. It is also included by the existing `-2d` and `-all` selectors.
+
+See [Fragment descriptors](rdkit_fragment_descriptors.md) for the definitions,
+ring-bond-count conventions, query coverage, and comparisons with RDKit.
+
+A single sequential comparison on the same `rand50k.smi` input, using the
+current optimized executables through their shell wrappers, measured:
+
+| Generator | Seconds | Output molecules |
+| --- | ---: | ---: |
+| `iwdescr.sh` | 17.51 | 50,000 |
+| `fragment_descriptors.sh` | 11.69 | 50,000 |
+
+Both runs included preprocessing, descriptor calculation, and writing their
+full output files. The fragment generator took about 0.67 times the iwdescr
+runtime. The `-speed` estimate for `fr` is therefore 10.1, scaled relative to
+the existing historical `w` estimate of 15.2. This is a relative planning
+estimate, not a portable runtime guarantee.
 
 ### ghose
 The queries used in a Ghose Crippen logP estimation used as features.

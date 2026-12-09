@@ -1,0 +1,4 @@
+Dataset	Identifier	OriginalSMILES	StandardizedSMILES	OriginalParseFailed	StandardizedParseFailed	SanitizationError
+rand100k.smi	CHEMBL3924478	C1=CC=N2=NC(=CN12)C1=CC=C(C=C1)C(F)(F)F	C1=CC=N2=NC(=CN12)C1=CC=C(C=C1)C(F)(F)F	1	1	AtomValenceException: Explicit valence for atom # 3 N, 5, is greater than permitted
+rand50k.smi	CHEMBL2106604	N1(=C(C)C=C(C)C=C1C)=NC(=O)C1=CC(=C(Cl)C=C1)S(=O)(=O)N	N1(=C(C)C=C(C)C=C1C)=NC(=O)C1=CC(=C(Cl)C=C1)S(=O)(=O)N	1	1	AtomValenceException: Explicit valence for atom # 0 N, 5, is greater than permitted
+rand50k.smi	CHEMBL1969289	O=C1N(=C(C(=N2=NC(=O)N(C2=O)C(C)(C)C)C2=CC=CC=C2)C2=CC=CC=C2)=NC(=O)N1C(C)(C)C	O=C1N(=C(C(=N2=NC(=O)N(C2=O)C(C)(C)C)C2=CC=CC=C2)C2=CC=CC=C2)=NC(=O)N1C(C)(C)C	1	1	AtomValenceException: Explicit valence for atom # 2 N, 5, is greater than permitted

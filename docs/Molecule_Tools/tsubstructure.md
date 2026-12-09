@@ -231,6 +231,13 @@ CC#N acetonitrile |1 matches q3|
 The counts are numbers of embeddings, see [What counts as a match](#what-counts-as-a-match).
 `-M app=<text>` appends `<text>` to the name of every molecule that matches.
 
+For a ready-to-use set of 85 fragment-count descriptors, use
+`fragment_descriptors.sh molecules.smi > fragments.w`. The wrapper in
+`contrib/bin` uses the catalog under `data/queries/fragment_descriptors` and
+supplies standardization and unique-match defaults. See
+[Fragment descriptors](rdkit_fragment_descriptors.md) for the query definitions,
+options, and comparisons with RDKit.
+
 ### Other output
 
 | Option | Result |

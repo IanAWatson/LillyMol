@@ -297,6 +297,8 @@ def main
   descriptors['dbf'] = Descriptor.new('dbf.sh', true, 12.2)
   descriptors['ecfp'] = Descriptor.new('iwecfp_fixed.sh', false, 3.2)
   descriptors['estate'] = Descriptor.new('jwestate.sh', false, 4.4)
+  # rand50k: fragments 11.69s / iwdescr 17.51s; normalize to w's historical 15.2.
+  descriptors['fr'] = Descriptor.new('fragment_descriptors.sh', false, 10.1)
   descriptors['ghose'] = Descriptor.new('ghose_crippen.sh -a -a', false, 16.6)
   descriptors['ha'] = Descriptor.new('ha.sh', false, 14.8)
   descriptors['hb'] = Descriptor.new('hb.sh', false, 14.7)

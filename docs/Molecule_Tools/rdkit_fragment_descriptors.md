@@ -206,74 +206,88 @@ bug was isolated by the annotation and round-trip checks; the report describes
 their limits. The median search times for 100k molecules were 20.18 seconds for
 LillyMol and 42.34 seconds for RDKit, with parsing/standardization timed separately.
 
+## Query atom ordering
+
+Twenty-eight queries were reordered to start at more selective atoms, such as
+carbonyl oxygen, nitrogen, sulfur, or a halogen, rather than carbon. Recursive
+query anchors were retained to preserve what each descriptor counts.
+
+On `rand50k.smi` (50,000 molecules), three runs with alternating execution
+order gave median elapsed times of **10.57 seconds before reordering** and
+**9.22 seconds after reordering**, approximately **13% less runtime**. Both
+used `tsubstructure -g all -u -M nokekule -a` and wrote the complete descriptor
+table. All output tables were byte-for-byte identical across all three runs;
+the focused fragment regression probes also produced identical counts.
+These timings describe this sample and machine, rather than a guaranteed speedup.
+
 ## Complete fragment inventory
 
 | Descriptor | RDKit description | SMARTS |
 | --- | --- | --- |
-| `fr_C_O` | Number of carbonyl O | `[CX3]=[OX1]` |
-| `fr_C_O_noCOO` | Number of carbonyl O, excluding COOH | `[C!$(C-[OH])]=O` |
-| `fr_Al_OH` | Number of aliphatic hydroxyl groups | `[C!$(C=O)]-[OH]` |
-| `fr_Ar_OH` | Number of aromatic hydroxyl groups | `c[OH1]` |
+| `fr_C_O` | Number of carbonyl O | `[OX1]=[CX3]` |
+| `fr_C_O_noCOO` | Number of carbonyl O, excluding COOH | `O=[C!$(C-[OH])]` |
+| `fr_Al_OH` | Number of aliphatic hydroxyl groups | `[OH]-[C!$(C=O)]` |
+| `fr_Ar_OH` | Number of aromatic hydroxyl groups | `[OH1]c` |
 | `fr_methoxy` | Number of methoxy groups -OCH3 | `[OX2](-[#6])-[CH3]` |
-| `fr_oxime` | Number of oxime groups | `[CX3]=[NX2]-[OX2]` |
-| `fr_ester` | Number of esters | `[#6][CX3](=O)[OX2H0][#6]` |
-| `fr_Al_COO` | Number of aliphatic carboxylic acids | `C-C(=O)[O;H1,-]` |
-| `fr_Ar_COO` | Number of aromatic carboxylic acids | `c-C(=O)[O;H1,-]` |
-| `fr_COO` | Number of carboxylic acids | `[#6]C(=O)[O;H,-1]` |
-| `fr_COO2` | Number of carboxylic acids | `[CX3](=O)[OX1H0-,OX2H1]` |
-| `fr_ketone` | Number of ketones | `[#6][CX3](=O)[#6]` |
+| `fr_oxime` | Number of oxime groups | `[OX2]-[NX2]=[CX3]` |
+| `fr_ester` | Number of esters | `O=[CX3]([#6])[OX2H0][#6]` |
+| `fr_Al_COO` | Number of aliphatic carboxylic acids | `[O;H1,-]C(=O)-C` |
+| `fr_Ar_COO` | Number of aromatic carboxylic acids | `[O;H1,-]C(=O)-c` |
+| `fr_COO` | Number of carboxylic acids | `[O;H,-1]C(=O)[#6]` |
+| `fr_COO2` | Number of carboxylic acids | `[OX1H0-,OX2H1][CX3](=O)` |
+| `fr_ketone` | Number of ketones | `O=[CX3]([#6])[#6]` |
 | `fr_ether` | Number of ether oxygens (including phenoxy) | `[OD2]([#6])[#6]` |
 | `fr_phenol` | Number of phenols | `[OX2H]-c1ccccc1` |
-| `fr_aldehyde` | Number of aldehydes | `[CX3H1](=O)[#6]` |
+| `fr_aldehyde` | Number of aldehydes | `O=[CX3H1][#6]` |
 | `fr_quatN` | Number of quaternary nitrogens | `[$([NX4+]),$([NX4]=*)]` |
 | `fr_NH2` | Number of Primary amines | `[NH2,nH2]` |
 | `fr_NH1` | Number of Secondary amines | `[NH1,nH1]` |
 | `fr_NH0` | Number of Tertiary amines | `[NH0,nH0]` |
 | `fr_Ar_N` | Number of aromatic nitrogens | `n` |
 | `fr_Ar_NH` | Number of aromatic amines | `[nH]` |
-| `fr_aniline` | Number of anilines | `c-[NX3;!$(N=*)]` |
+| `fr_aniline` | Number of anilines | `[NX3;!$(N=*)]-c` |
 | `fr_Imine` | Number of Imines | `[Nv3](=C)-[#6]` |
 | `fr_nitrile` | Number of nitriles | `[NX1]#[CX2]` |
 | `fr_hdrzine` | Number of hydrazine groups | `[NX3]-[NX3]` |
-| `fr_hdrzone` | Number of hydrazone groups | `C=N-[NX3]` |
+| `fr_hdrzone` | Number of hydrazone groups | `[NX3]-N=C` |
 | `fr_nitroso` | Number of nitroso groups, excluding NO2 and N-oxides (LillyMol adapted) | `[Nv3;!$(N-O)]=[OD1]` |
 | `fr_N_O` | Number of hydroxylamine groups | `[N!$(N=O)](-O)-C` |
 | `fr_nitro` | Number of nitro groups | `[$([NX3](=O)=O),$([NX3+](=O)[O-])][!#8]` |
-| `fr_azo` | Number of azo groups | `[#6]-N=N-[#6]` |
+| `fr_azo` | Number of azo groups | `N(=[N]-[#6])-[#6]` |
 | `fr_diazo` | Number of diazo groups | `[N+]#N` |
 | `fr_azide` | Number of azide groups (LillyMol neutral form) | `[ND2+0]=[ND2+0]#[ND1+0]` |
-| `fr_amide` | Number of amides | `C(=O)-N` |
-| `fr_priamide` | Number of primary amides | `C(=O)-[NH2]` |
-| `fr_amidine` | Number of amidine groups | `C(=N)(-N)-[!#7]` |
-| `fr_guanido` | Number of guanidine groups | `C(=N)(N)N` |
+| `fr_amide` | Number of amides | `N-C(=O)` |
+| `fr_priamide` | Number of primary amides | `[NH2]-C(=O)` |
+| `fr_amidine` | Number of amidine groups | `N=C(-N)-[!#7]` |
+| `fr_guanido` | Number of guanidine groups | `N=C(N)N` |
 | `fr_Nhpyrrole` | Number of H-pyrrole nitrogens | `[nH]` |
 | `fr_imide` | Number of imide groups | `N(-C(=O))-C=O` |
 | `fr_isocyan` | Number of isocyanates | `N=C=O` |
 | `fr_isothiocyan` | Number of isothiocyanates | `N=C=S` |
 | `fr_thiocyan` | Number of thiocyanates | `S-C#N` |
 | `fr_halogen` | Number of halogens | `[#9,#17,#35,#53]` |
-| `fr_alkyl_halide` | Number of alkyl halides | `[CX4]-[Cl,Br,I,F]` |
+| `fr_alkyl_halide` | Number of alkyl halides | `[Cl,Br,I,F]-[CX4]` |
 | `fr_sulfide` | Number of thioether | `[SX2](-[#6])-C` |
 | `fr_SH` | Number of thiol groups | `[SH]` |
-| `fr_C_S` | Number of thiocarbonyl | `C=[SX1]` |
+| `fr_C_S` | Number of thiocarbonyl | `[SX1]=C` |
 | `fr_sulfone` | Number of sulfone groups | `S(=,-[OX1;+0,-1])(=,-[OX1;+0,-1])(-[#6])-[#6]` |
 | `fr_sulfonamd` | Number of sulfonamides | `N-S(=,-[OX1;+0,-1])(=,-[OX1;+0,-1])-[#6]` |
 | `fr_prisulfonamd` | Number of primary sulfonamides | `[NH2]-S(=,-[OX1;+0,-1])(=,-[OX1;+0,-1])-[#6]` |
-| `fr_barbitur` | Number of barbiturate groups | `C1C(=O)NC(=O)NC1=O` |
-| `fr_urea` | Number of urea groups | `C(=O)(-N)-N` |
+| `fr_barbitur` | Number of barbiturate groups | `O=C1NC(=O)NC(=O)C1` |
+| `fr_urea` | Number of urea groups | `O=C(-N)-N` |
 | `fr_term_acetylene` | Number of terminal acetylenes | `C#[CH]` |
 | `fr_imidazole` | Number of imidazole rings | `n1cncc1` |
 | `fr_furan` | Number of furan rings | `o1cccc1` |
 | `fr_thiophene` | Number of thiophene rings | `s1cccc1` |
-| `fr_thiazole` | Number of thiazole rings | `c1scnc1` |
-| `fr_oxazole` | Number of oxazole rings | `c1ocnc1` |
+| `fr_thiazole` | Number of thiazole rings | `s1cncc1` |
+| `fr_oxazole` | Number of oxazole rings | `o1cncc1` |
 | `fr_pyridine` | Number of pyridine rings | `n1ccccc1` |
 | `fr_piperdine` | Number of piperdine rings | `N1CCCCC1` |
 | `fr_piperzine` | Number of piperzine rings | `N1CCNCC1` |
 | `fr_morpholine` | Number of morpholine rings | `O1CCNCC1` |
 | `fr_lactam` | Number of beta lactams | `N1C(=O)CC1` |
-| `fr_lactone` | Cyclic esters with two ring bonds at each matched ring atom | `[C&x2](=O)[O&x2][C&x2]` |
-| `fr_tetrazole` | Number of tetrazole rings | `c1nnnn1` |
+| `fr_lactone` | Cyclic esters with two ring bonds at each matched ring atom | `O=[C&x2][O&x2][C&x2]` |
+| `fr_tetrazole` | Number of tetrazole rings | `n1nnnc1` |
 | `fr_epoxide` | Number of epoxide rings | `O1CC1` |
 | `fr_unbrch_alkane` | Number of unbranched alkanes  of at least 4 members (excludes halogenated alkanes) | `[CR0;D2,D1][CR0;D2][CR0;D2][CR0;D2,D1]` |
 | `fr_junctionbond` | Bonds of any type joining atoms that each have three ring bonds | `[x3]~[x3]` |
@@ -291,7 +305,7 @@ LillyMol and 42.34 seconds for RDKit, with parsing/standardization timed separat
 | `fr_aryl_methyl` | Number of aryl methyl sites for hydroxylation | `[$(a-[CH3]),$(a-[CH2]-[CH3]),$(a-[CH2]-[CH2]~[!N;!O]);!$(a(:a!:*):a!:*)]` |
 | `fr_Ndealkylation1` | Number of XCCNR groups | `[$(N(-[CH3])-C-[$(C~O),$(C-a),$(C-N),$(C=C)]),$(N(-[CH2][CH3])-C-[$(C~O),$(C-a),$(C-N),$(C=C)])]` |
 | `fr_Ndealkylation2` | Number of tert-alicyclic amines (no heteroatoms, not quinine-like bridged N) (ring-bond-count form) | `[$([N&x2]1(-C)CCC1),$([N&x2]1(-C)CCCC1),$([N&x2]1(-C)CCCCC1),$([N&x2]1(-C)CCCCCC1),$([N&x2]1(-C)CCCCCCC1)]` |
-| `fr_alkyl_carbamate` | Number of alkyl carbamates (subject to hydrolysis) | `C[NH1]C(=O)OC` |
+| `fr_alkyl_carbamate` | Number of alkyl carbamates (subject to hydrolysis) | `O=C([NH1]C)OC` |
 | `fr_ketone_Topliss` | Number of ketones excluding diaryl, a,b-unsat. dienones, heteroatom on Calpha | `[$([CX3](=[OX1])(C)([c,C]));!$([CX3](=[OX1])([CH1]=C)[c,C])]` |
 | `fr_ArN` | Number of N functional groups attached to aromatics | `[$(a-[NX3H2]),$(a-[NH1][NH2]),$(a-C(=[OX1])[NH1][NH2]),$(a-C(=[NH])[NH2])]` |
 | `fr_HOCCN` | Number of C(OH)CCN-Ctert-alkyl or  C(OH)CCNcyclic (ring-bond-count form) | `[$([OX2H1][CX4][CX4H2][NX3&x2]),$([OH1][CX4][CX4H2][NX3][CX4](C)(C)C)]` |

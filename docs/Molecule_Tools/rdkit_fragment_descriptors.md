@@ -220,6 +220,23 @@ table. All output tables were byte-for-byte identical across all three runs;
 the focused fragment regression probes also produced identical counts.
 These timings describe this sample and machine, rather than a guaranteed speedup.
 
+### Explicit constraints on recursive query anchors
+
+Sixteen recursive queries now explicitly constrain their anchor atom outside
+the recursive expressions. For example, `fr_Al_OH_noTert` uses
+`[C;$(C-[OX2H]);!$([CX3](-[OX2H])=[OX1]);!$([CD4]-[OX2H])]`.
+The added element or aromaticity constraint rejects unsuitable atoms before
+recursive matching while retaining the original anchor and recursive conditions.
+The low-precedence AND operator `;` applies the constraint to all OR alternatives.
+
+Benchmarking only these 16 queries on `rand100k.smi` (100,000 molecules), with
+three alternating runs of `tsubstructure -g all -u -M nokekule -a`, reduced
+median elapsed time from **10.46 seconds to 9.40 seconds**, approximately
+**10% less runtime**. This includes standardization and output. The full
+85-query catalog was not timed in this experiment. All three pairs of output
+tables were byte-for-byte identical, and focused regression probes also agreed.
+The timing is specific to this sample and machine.
+
 ## Complete fragment inventory
 
 | Descriptor | RDKit description | SMARTS |
@@ -239,7 +256,7 @@ These timings describe this sample and machine, rather than a guaranteed speedup
 | `fr_ether` | Number of ether oxygens (including phenoxy) | `[OD2]([#6])[#6]` |
 | `fr_phenol` | Number of phenols | `[OX2H]-c1ccccc1` |
 | `fr_aldehyde` | Number of aldehydes | `O=[CX3H1][#6]` |
-| `fr_quatN` | Number of quaternary nitrogens | `[$([NX4+]),$([NX4]=*)]` |
+| `fr_quatN` | Number of quaternary nitrogens | `[N;$([NX4+]),$([NX4]=*)]` |
 | `fr_NH2` | Number of Primary amines | `[NH2,nH2]` |
 | `fr_NH1` | Number of Secondary amines | `[NH1,nH1]` |
 | `fr_NH0` | Number of Tertiary amines | `[NH0,nH0]` |
@@ -292,23 +309,23 @@ These timings describe this sample and machine, rather than a guaranteed speedup
 | `fr_unbrch_alkane` | Number of unbranched alkanes  of at least 4 members (excludes halogenated alkanes) | `[CR0;D2,D1][CR0;D2][CR0;D2][CR0;D2,D1]` |
 | `fr_junctionbond` | Bonds of any type joining atoms that each have three ring bonds | `[x3]~[x3]` |
 | `fr_benzene` | Number of benzene rings | `c1ccccc1` |
-| `fr_phos_acid` | Number of phosphoric acid groups | `[$(P(=[OX1])([$([OX2H]),$([OX1-]),$([OX2]P)])([$([OX2H]),$([OX1-]),$([OX2]P)])[$([OX2H]),$([OX1-]),$([OX2]P)]),$([P+]([OX1-])([$([OX2H]),$([OX1-]),$([OX2]P)])([$([OX2H]),$([OX1-]),$([OX2]P)])[$([OX2H]),$([OX1-]),$([OX2]P)])]` |
-| `fr_phos_ester` | Number of phosphoric ester groups | `[$(P(=[OX1])([OX2][#6])([$([OX2H]),$([OX1-]),$([OX2][#6])])[$([OX2H]),$([OX1-]),$([OX2][#6]),$([OX2]P)]),$([P+]([OX1-])([OX2][#6])([$([OX2H]),$([OX1-]),$([OX2][#6])])[$([OX2H]),$([OX1-]),$([OX2][#6]),$([OX2]P)])]` |
-| `fr_nitro_arom` | Number of nitro benzene ring substituents | `[$(c1(-[$([NX3](=O)=O),$([NX3+](=O)[O-])])ccccc1)]` |
-| `fr_nitro_arom_nonortho` | Number of non-ortho nitro benzene ring substituents | `[$(c1(-[$([NX3](=O)=O),$([NX3+](=O)[O-])])ccccc1);!$(cc-!:*)]` |
-| `fr_dihydropyridine` | Number of dihydropyridines | `[$([NX3H1]1-C=C-C-C=C1),$([Nv3]1=C-C-C=C-C1),$([Nv3]1=C-C=C-C-C1),$([NX3H1]1-C-C=C-C=C1)]` |
-| `fr_phenol_noOrthoHbond` | Number of phenolic OH excluding ortho intramolecular Hbond substituents | `[$(c1(-[OX2H])ccccc1);!$(cc-!:[CH2]-[OX2H]);!$(cc-!:C(=O)[O;H1,-]);!$(cc-!:C(=O)-[NH2])]` |
-| `fr_Al_OH_noTert` | Number of aliphatic hydroxyl groups excluding tert-OH | `[$(C-[OX2H]);!$([CX3](-[OX2H])=[OX1]);!$([CD4]-[OX2H])]` |
+| `fr_phos_acid` | Number of phosphoric acid groups | `[P;$(P(=[OX1])([$([OX2H]),$([OX1-]),$([OX2]P)])([$([OX2H]),$([OX1-]),$([OX2]P)])[$([OX2H]),$([OX1-]),$([OX2]P)]),$([P+]([OX1-])([$([OX2H]),$([OX1-]),$([OX2]P)])([$([OX2H]),$([OX1-]),$([OX2]P)])[$([OX2H]),$([OX1-]),$([OX2]P)])]` |
+| `fr_phos_ester` | Number of phosphoric ester groups | `[P;$(P(=[OX1])([OX2][#6])([$([OX2H]),$([OX1-]),$([OX2][#6])])[$([OX2H]),$([OX1-]),$([OX2][#6]),$([OX2]P)]),$([P+]([OX1-])([OX2][#6])([$([OX2H]),$([OX1-]),$([OX2][#6])])[$([OX2H]),$([OX1-]),$([OX2][#6]),$([OX2]P)])]` |
+| `fr_nitro_arom` | Number of nitro benzene ring substituents | `[c;$(c1(-[$([NX3](=O)=O),$([NX3+](=O)[O-])])ccccc1)]` |
+| `fr_nitro_arom_nonortho` | Number of non-ortho nitro benzene ring substituents | `[c;$(c1(-[$([NX3](=O)=O),$([NX3+](=O)[O-])])ccccc1);!$(cc-!:*)]` |
+| `fr_dihydropyridine` | Number of dihydropyridines | `[N;$([NX3H1]1-C=C-C-C=C1),$([Nv3]1=C-C-C=C-C1),$([Nv3]1=C-C=C-C-C1),$([NX3H1]1-C-C=C-C=C1)]` |
+| `fr_phenol_noOrthoHbond` | Number of phenolic OH excluding ortho intramolecular Hbond substituents | `[c;$(c1(-[OX2H])ccccc1);!$(cc-!:[CH2]-[OX2H]);!$(cc-!:C(=O)[O;H1,-]);!$(cc-!:C(=O)-[NH2])]` |
+| `fr_Al_OH_noTert` | Number of aliphatic hydroxyl groups excluding tert-OH | `[C;$(C-[OX2H]);!$([CX3](-[OX2H])=[OX1]);!$([CD4]-[OX2H])]` |
 | `fr_benzodiazepine` | Benzodiazepine motif with ring connectivity specified by ring-bond count | `[c&x3]12[c&x2][c&x2][c&x2][c&x2][c&x3]1[N&x2][C&x2][C&x2][N&x2]=[C&x2]2` |
-| `fr_para_hydroxylation` | Number of para-hydroxylation sites | `[$([cH]1[cH]cc(c[cH]1)~[$([#8,$([#8]~[H,c,C])])]),$([cH]1[cH]cc(c[cH]1)~[$([#7X3,$([#7](~[H,c,C])~[H,c,C])])]),$([cH]1[cH]cc(c[cH]1)-!:[$([NX3H,$(NC(=O)[H,c,C])])])]` |
-| `fr_allylic_oxid` | Number of allylic oxidation sites excluding steroid dienone | `[$(C=C-C);!$(C=C-C-[N,O,S]);!$(C=C-C-C-[N,O]);!$(C12=CC(=O)CCC1C3C(C4C(CCC4)CC3)CC2)]` |
-| `fr_aryl_methyl` | Number of aryl methyl sites for hydroxylation | `[$(a-[CH3]),$(a-[CH2]-[CH3]),$(a-[CH2]-[CH2]~[!N;!O]);!$(a(:a!:*):a!:*)]` |
-| `fr_Ndealkylation1` | Number of XCCNR groups | `[$(N(-[CH3])-C-[$(C~O),$(C-a),$(C-N),$(C=C)]),$(N(-[CH2][CH3])-C-[$(C~O),$(C-a),$(C-N),$(C=C)])]` |
-| `fr_Ndealkylation2` | Number of tert-alicyclic amines (no heteroatoms, not quinine-like bridged N) (ring-bond-count form) | `[$([N&x2]1(-C)CCC1),$([N&x2]1(-C)CCCC1),$([N&x2]1(-C)CCCCC1),$([N&x2]1(-C)CCCCCC1),$([N&x2]1(-C)CCCCCCC1)]` |
+| `fr_para_hydroxylation` | Number of para-hydroxylation sites | `[c;$([cH]1[cH]cc(c[cH]1)~[$([#8,$([#8]~[H,c,C])])]),$([cH]1[cH]cc(c[cH]1)~[$([#7X3,$([#7](~[H,c,C])~[H,c,C])])]),$([cH]1[cH]cc(c[cH]1)-!:[$([NX3H,$(NC(=O)[H,c,C])])])]` |
+| `fr_allylic_oxid` | Number of allylic oxidation sites excluding steroid dienone | `[C;$(C=C-C);!$(C=C-C-[N,O,S]);!$(C=C-C-C-[N,O]);!$(C12=CC(=O)CCC1C3C(C4C(CCC4)CC3)CC2)]` |
+| `fr_aryl_methyl` | Number of aryl methyl sites for hydroxylation | `[a;$(a-[CH3]),$(a-[CH2]-[CH3]),$(a-[CH2]-[CH2]~[!N;!O]);!$(a(:a!:*):a!:*)]` |
+| `fr_Ndealkylation1` | Number of XCCNR groups | `[N;$(N(-[CH3])-C-[$(C~O),$(C-a),$(C-N),$(C=C)]),$(N(-[CH2][CH3])-C-[$(C~O),$(C-a),$(C-N),$(C=C)])]` |
+| `fr_Ndealkylation2` | Number of tert-alicyclic amines (no heteroatoms, not quinine-like bridged N) (ring-bond-count form) | `[N;$([N&x2]1(-C)CCC1),$([N&x2]1(-C)CCCC1),$([N&x2]1(-C)CCCCC1),$([N&x2]1(-C)CCCCCC1),$([N&x2]1(-C)CCCCCCC1)]` |
 | `fr_alkyl_carbamate` | Number of alkyl carbamates (subject to hydrolysis) | `O=C([NH1]C)OC` |
-| `fr_ketone_Topliss` | Number of ketones excluding diaryl, a,b-unsat. dienones, heteroatom on Calpha | `[$([CX3](=[OX1])(C)([c,C]));!$([CX3](=[OX1])([CH1]=C)[c,C])]` |
-| `fr_ArN` | Number of N functional groups attached to aromatics | `[$(a-[NX3H2]),$(a-[NH1][NH2]),$(a-C(=[OX1])[NH1][NH2]),$(a-C(=[NH])[NH2])]` |
-| `fr_HOCCN` | Number of C(OH)CCN-Ctert-alkyl or  C(OH)CCNcyclic (ring-bond-count form) | `[$([OX2H1][CX4][CX4H2][NX3&x2]),$([OH1][CX4][CX4H2][NX3][CX4](C)(C)C)]` |
+| `fr_ketone_Topliss` | Number of ketones excluding diaryl, a,b-unsat. dienones, heteroatom on Calpha | `[C;$([CX3](=[OX1])(C)([c,C]));!$([CX3](=[OX1])([CH1]=C)[c,C])]` |
+| `fr_ArN` | Number of N functional groups attached to aromatics | `[a;$(a-[NX3H2]),$(a-[NH1][NH2]),$(a-C(=[OX1])[NH1][NH2]),$(a-C(=[NH])[NH2])]` |
+| `fr_HOCCN` | Number of C(OH)CCN-Ctert-alkyl or  C(OH)CCNcyclic (ring-bond-count form) | `[O;$([OX2H1][CX4][CX4H2][NX3&x2]),$([OH1][CX4][CX4H2][NX3][CX4](C)(C)C)]` |
 
 ## Other SMARTS-backed RDKit counts
 

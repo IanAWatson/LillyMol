@@ -765,37 +765,132 @@ set_molecule_name(Molecule& m, const IWString& name_stem, int& ndx) {
   return;
 }
 
+// Reacting one scaffold site can remove atoms that another site needs, and the
+// atoms of a product are numbered differently from those of the scaffold, so the
+// embeddings found for the scaffold are not valid for a product. Each step
+// therefore searches the scaffold query again in the molecule formed so far and
+// reacts the sites that are found. A site that no longer matches is not available.
+//
+// Products that can be formed in more than one order are written once.
+//
+// Caution: if a reaction does not alter the matched site sufficiently, the query
+// still matches after reacting, and that site can react again.
+
+static int enumerate_scaffold_hit_combinations(const int depth, Molecule& m,
+                                               const IWString& name_stem, int& ndx,
+                                               IWReaction& reaction,
+                                               const std::vector<IWString>& site_keys,
+                                               IW_STL_Hash_Set& written,
+                                               Molecule_Output_Object& output);
+
+// The reagent choices made at one site. Empty when the reaction has no reagents.
+static IWString
+combination_site_key(const Reaction_Iterator& iterator) {
+  IWString result;
+  for (int i = 0; i < iterator.number_sidechains(); ++i) {
+    result << iterator.reagent(i) << ',';
+  }
+
+  return result;
+}
+
+// Record a product of one combinatorial step, then extend it with further sites.
 static int
-process_no_reagents_enumerate_scaffold_hits_combinatorial(
-    const int depth, Molecule& m, IWString& name_stem, int& ndx, IWReaction& reaction,
-    const Substructure_Results& sresults, const int istart,
-    Molecule_Output_Object& output) {
-  const int nhits = sresults.number_embeddings();
+record_combination_product(const int depth, Molecule& result,
+                           Molecule_and_Embedding* reagent, const IWString& site_key,
+                           const std::vector<IWString>& site_keys,
+                           const IWString& name_stem, int& ndx, IWReaction& reaction,
+                           const int nhits, IW_STL_Hash_Set& written,
+                           Molecule_Output_Object& output) {
+  std::vector<IWString> keys(site_keys);
+  keys.push_back(site_key);
+  std::sort(keys.begin(), keys.end());
 
-  for (int i = istart; i < nhits; ++i) {
-    set_molecule_name(m, name_stem, ndx);
+  // The same product, with the same reagents, reached in a different order.
+  IWString key(result.unique_smiles());
+  for (const IWString& k : keys) {
+    key << '|' << k;
+  }
 
-    Molecule result;
+  if (written.contains(key)) {
+    return 1;
+  }
 
-    if (!reaction.perform_reaction(&m, sresults.embedding(i), result)) {
-      return 0;
-    }
+  written.insert(key);
 
-    do_write(nullptr, result, 1, output);
+  set_molecule_name(result, name_stem, ndx);
 
-    if (i != nhits - 1 && depth > 0) {
-      process_no_reagents_enumerate_scaffold_hits_combinatorial(
-          depth - 1, result, name_stem, ndx, reaction, sresults, i + 1, output);
-    }
+  do_write(reagent, result, nhits, output);
+
+  if (depth > 0) {
+    return enumerate_scaffold_hit_combinations(depth - 1, result, name_stem, ndx,
+                                               reaction, keys, written, output);
   }
 
   return 1;
 }
 
 static int
-process_no_reagents_enumerate_scaffold_hits_combinatorial(
-    const int depth, Molecule& m, IWReaction& reaction,
-    const Substructure_Results& sresults, Molecule_Output_Object& output) {
+enumerate_scaffold_hit_combinations(const int depth, Molecule& m,
+                                    const IWString& name_stem, int& ndx,
+                                    IWReaction& reaction,
+                                    const std::vector<IWString>& site_keys,
+                                    IW_STL_Hash_Set& written,
+                                    Molecule_Output_Object& output) {
+  Substructure_Results sresults;
+  const int nhits = reaction.determine_matched_atoms(m, sresults);
+
+  const int nr = reaction.number_reagents();
+
+  for (int i = 0; i < nhits; ++i) {
+    const Set_of_Atoms* e = sresults.embedding(i);
+
+    if (0 == nr) {
+      Molecule result;
+      if (!reaction.perform_reaction(&m, e, result)) {
+        if (reaction.has_sidechain_isotope_requirement()) {
+          continue;
+        }
+        cerr << "Yipes, failed to perform reaction\n";
+        return 0;
+      }
+
+      if (!record_combination_product(depth, result, nullptr, IWString(), site_keys,
+                                      name_stem, ndx, reaction, nhits, written, output)) {
+        return 0;
+      }
+    } else {
+      Reaction_Iterator iterator;
+      for (iterator.initialise(reaction); iterator.active(); iterator++) {
+        Molecule result;
+        if (!reaction.perform_reaction(&m, e, iterator, result)) {
+          if (reaction.has_sidechain_isotope_requirement()) {
+            continue;
+          }
+          cerr << "Reaction with " << i << "'th scaffold embedding and reagent "
+               << iterator << " failed\n";
+          return 0;
+        }
+
+        if (!record_combination_product(depth, result, reaction.reagent(iterator),
+                                        combination_site_key(iterator), site_keys,
+                                        name_stem, ndx, reaction, nhits, written,
+                                        output)) {
+          return 0;
+        }
+      }
+    }
+  }
+
+  return 1;
+}
+
+// Combinatorial enumeration of the scaffold hits, `comb` is the number of
+// additional sites that may react after the first. Products are written with
+// at most comb + 1 reacted sites.
+static int
+process_scaffold_hit_combinations(Molecule& m, IWReaction& reaction, const int comb,
+                                  Molecule_Output_Object& output) {
   if (write_scaffolds_to_output_stream) {
     output.write(m);
   }
@@ -805,27 +900,25 @@ process_no_reagents_enumerate_scaffold_hits_combinatorial(
     mname << m.name() << multiple_scaffold_match_name_separator;
   }
 
-  int ndx = 0;
-
-  const int nhits = sresults.number_embeddings();
-
-  for (int i = 0; i < nhits; ++i) {
-    set_molecule_name(m, mname, ndx);
-
-    Molecule result;
-    if (!reaction.perform_reaction(&m, sresults.embedding(i), result)) {
-      return 0;
-    }
-
-    do_write(nullptr, result, 1, output);
-
-    if (i != nhits - 1 && depth > 0) {
-      process_no_reagents_enumerate_scaffold_hits_combinatorial(
-          depth - 1, result, mname, ndx, reaction, sresults, i + 1, output);
-    }
+  int depth = comb;
+  if (std::numeric_limits<int>::max() == depth) {
+    // Unlimited. Reacting a site can leave the query matching, so the number of
+    // sites reacted is limited to the number of scaffold hits to ensure termination.
+    Substructure_Results sresults;
+    const int nhits = reaction.determine_matched_atoms(m, sresults);
+    depth = nhits > 0 ? nhits - 1 : 0;
   }
 
-  return 1;
+  int ndx = 0;
+  IW_STL_Hash_Set written;
+  const std::vector<IWString> no_sites;
+
+  if (!enumerate_scaffold_hit_combinations(depth, m, mname, ndx, reaction, no_sites,
+                                           written, output)) {
+    return 0;
+  }
+
+  return output.ok();
 }
 
 /*
@@ -899,8 +992,8 @@ process_no_reagents(Molecule& m, IWReaction& reaction,
     return process_no_reagents_enumerate_scaffold_hits_individually(m, reaction, sresults,
                                                                     output);
   } else if (smc.combinatorial_expansion_of_scaffold_hits() >= 0) {
-    return process_no_reagents_enumerate_scaffold_hits_combinatorial(
-        smc.combinatorial_expansion_of_scaffold_hits(), m, reaction, sresults, output);
+    return process_scaffold_hit_combinations(
+        m, reaction, smc.combinatorial_expansion_of_scaffold_hits(), output);
   } else if (avoid_overlapping_scaffold_changes) {
     rc = reaction.perform_reaction_recheck_scaffold_reactivity(&m, sresults, result);
   } else {
@@ -937,45 +1030,6 @@ handle_scaffolds_not_reacting(Molecule& m,
   cerr << "No hits to scaffold '" << m.name() << "'\n";
 
   return 0;
-}
-
-static int
-do_enumerate_scaffold_hits_combinatorial(const int depth, Molecule& m,
-                                         const IWString& mname, int& ndx,
-                                         IWReaction& reaction,
-                                         const Substructure_Results& sresults,
-                                         const int istart,
-                                         Molecule_Output_Object& output) {
-  const int nhits = sresults.number_embeddings();
-
-  for (int i = istart; i < nhits; ++i) {
-    set_molecule_name(m, mname, ndx);
-
-    Reaction_Iterator iterator;
-    for (iterator.initialise(reaction); iterator.active(); iterator++) {
-      Molecule result;
-
-      if (reaction.perform_reaction(&m, sresults.embedding(i), iterator, result)) {
-      } else if (reaction.has_sidechain_isotope_requirement()) {
-        // may have failed due to a mismatch on isotope matches.
-        // Or it may have actually failed, cannot tell. Not great...
-        continue;
-      } else {
-        cerr << "Reaction with " << i << "'th scaffold embedding and reagent " << iterator
-             << " failed\n";
-        return 0;
-      }
-
-      do_write(reaction.reagent(iterator), result, nhits, output);
-
-      if (i != nhits - 1 && depth > 0) {
-        do_enumerate_scaffold_hits_combinatorial(depth - 1, result, mname, ndx, reaction,
-                                                 sresults, i + 1, output);
-      }
-    }
-  }
-
-  return 1;
 }
 
 // #define DEBUG_TRXN
@@ -1142,61 +1196,8 @@ trxn(Molecule& m, IWReaction& reaction, Molecule_Output_Object& output) {
   }
 
   if (smc.combinatorial_expansion_of_scaffold_hits() >= 0) {
-    if (write_scaffolds_to_output_stream) {
-      output.write(m);
-    }
-
-    IWString mname;
-    if (multiple_scaffold_match_name_separator.length() > 0) {
-      mname << m.name() << multiple_scaffold_match_name_separator;
-    }
-
-    int ndx = 0;
-
-    // loop over scaffold hits
-    for (int i = 0; i < nhits; i++) {
-      set_molecule_name(m, mname, ndx);
-
-      if (0 == nr) {
-        Molecule result;
-
-        if (reaction.perform_reaction(&m, sresults.embedding(i), result)) {
-        } else if (reaction.has_sidechain_isotope_requirement()) {
-          continue;
-        } else {
-          cerr << "Yipes, failed to perform reaction\n";
-          return 0;
-        }
-
-        do_write(nullptr, result, nhits, output);
-        if (i != nhits - 1 && smc.combinatorial_expansion_of_scaffold_hits() > 0) {
-          process_no_reagents_enumerate_scaffold_hits_combinatorial(
-              smc.combinatorial_expansion_of_scaffold_hits(), result, mname, ndx,
-              reaction, sresults, i + 1, output);
-        }
-      } else {
-        Reaction_Iterator iterator;
-        for (iterator.initialise(reaction); iterator.active(); iterator++) {
-          Molecule result;
-          if (reaction.perform_reaction(&m, sresults.embedding(i), iterator, result)) {
-          } else if (reaction.has_sidechain_isotope_requirement()) {
-            continue;
-          } else {
-            cerr << "Reaction with " << i << "'th scaffold embedding and reagent "
-                 << iterator << " failed\n";
-            return 0;
-          }
-
-          do_write(reaction.reagent(iterator), result, nhits, output);
-
-          if (i != nhits - 1 && smc.combinatorial_expansion_of_scaffold_hits() > 0) {
-            do_enumerate_scaffold_hits_combinatorial(
-                smc.combinatorial_expansion_of_scaffold_hits(), result, mname, ndx,
-                reaction, sresults, i + 1, output);
-          }
-        }
-      }
-    }
+    return process_scaffold_hit_combinations(
+        m, reaction, smc.combinatorial_expansion_of_scaffold_hits(), output);
   }
 
   if (avoid_overlapping_scaffold_changes) {
@@ -2277,7 +2278,7 @@ trxn(int argc, char** argv) {
         }
 
         scaffold_match_conditions.set_combinatorial_expansion_of_scaffold_hits(c);
-      } else if (m.starts_with("comb")) {
+      } else if ("comb" == m) {
         scaffold_match_conditions.set_combinatorial_expansion_of_scaffold_hits(
             std::numeric_limits<int>::max());
         //      rxn.set_do_not_perceive_symmetry_equivalent_matches(1);

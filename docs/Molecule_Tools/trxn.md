@@ -679,15 +679,30 @@ and place the sidechain at just that one site.
 
 ### -m comb
 Enumerate combinations of the scaffold reaction sites. A product is written for
-every non-empty subset of the sites that match. For example a tribromobenzene `Brc1cc(Br)cc(Br)c1` with a Buchwald
-reagent gives 3 products with `-m each` and 7 products with `-m comb`.
+every non-empty subset of the sites that match. For example, with the reaction
+`[c:1][Br]>>[c:1]C` and the input `Brc1cc(Br)ccc1Br`, `-m each` gives 3 products
+and `-m comb` gives 7.
 
-Check these products carefully. In testing, some products from `-m comb` had
-ring atoms broken, giving open chains, so do not use them unreviewed.
+Reacting one site can remove atoms that another site needs, and changes the
+atom numbering, so the scaffold query is searched again in the molecule formed
+so far at each step. A site that no longer matches is not reacted. Products that
+can be formed in more than one order are written once, so symmetric sites give
+one product, not two.
+
+Caution: if a reaction does not alter the reacting site sufficiently, the query
+still matches after reacting, and that site can react a second time. This can
+give undesirable products. When the reaction changes the site so that the query
+no longer matches, as with removal of a halogen or conversion of an acid to an
+amide, there is no problem. Check products carefully before using them when the
+reaction might leave the site matching.
+
+Without a number, at most one less than the number of matching sites is reacted
+in one product. This keeps the enumeration finite when a reaction leaves the
+query matching.
 
 ### -m comb=nn
 As `-m comb`, but each product has at most nn+1 scaffold sites reacted,
-counting the first. With the tribromobenzene above, `-m comb=1` gives 6 products,
+counting the first. With the input above, `-m comb=1` gives 6 products,
 and `-m comb=2` gives 7, the same as `-m comb`.
 
 ### -m RMX

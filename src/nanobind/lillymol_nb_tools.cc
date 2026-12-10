@@ -851,6 +851,11 @@ BindTools(nb::module_& m) {
            nb::arg("value"))
       .def("set_aromatic_distinguishing_formula",
            &Mol2Graph::set_aromatic_distinguishing_formula, nb::arg("value"))
+      .def("set_all_atoms_carbon", &Mol2Graph::set_all_atoms_carbon,
+           nb::arg("value"),
+           "If true, every atom is translated to carbon after graph reduction")
+      .def("all_atoms_carbon",
+           [](const Mol2Graph& options) { return static_cast<bool>(options.all_atoms_carbon()); })
       .def("set_remove_chiral_centres", &Mol2Graph::set_remove_chiral_centres,
            nb::arg("value"))
       .def("turn_on_most_useful_options", &Mol2Graph::TurnOnMostUsefulOptions)

@@ -33,6 +33,8 @@ Mol2Graph::Mol2Graph()
 
   _aromatic_distinguishing_formula = 0;
 
+  _all_atoms_carbon = 0;
+
   _active = false;
 
   return;
@@ -43,6 +45,7 @@ Mol2Graph::debug_print(std::ostream & output) const
 {
   output << "Mol2Graph:debug_print:\n";
   output << " _remove chiral centres " << _remove_chiral_centres << '\n';
+  output << " _all_atoms_carbon " << _all_atoms_carbon << '\n';
   output << " _exclude_triple_bonds_from_graph_reduction "
          << _exclude_triple_bonds_from_graph_reduction << '\n';
   output << " _revert_all_directional_bonds_to_non_directional "
@@ -382,6 +385,23 @@ Molecule::change_to_graph_form(const Mol2Graph & mol2graph)
 
   if (atoms_to_be_removed.number_elements())
     remove_atoms(atoms_to_be_removed);
+
+  // Translate every atom to carbon. Implicit hydrogens are recomputed below
+  // because the valence of the new element differs.
+  if (mol2graph.all_atoms_carbon()) {
+    for (int i = 0; i < _number_elements; ++i) {
+      if (6 != _things[i]->atomic_number()) {
+        set_atomic_number(i, 6);
+        changes++;
+      }
+      // A charged carbon would be strange chemistry, so the charge goes too,
+      // as it does for the other atoms in graph form.
+      if (formal_charge(i) != 0) {
+        set_formal_charge(i, 0);
+        changes++;
+      }
+    }
+  }
 
   if (mol2graph.revert_all_directional_bonds_to_non_directional())
   {

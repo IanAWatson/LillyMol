@@ -792,7 +792,10 @@ BindMolecule(nb::module_& m) {
       .def("remove_bond_between_atoms",
            [](Molecule& mol, atom_number_t a1, atom_number_t a2) {
              CheckAtomNumbers(mol, a1, a2);
-             return mol.remove_bond_between_atoms(a1, a2);
+             if (mol.bond_between_atoms_if_present(a1, a2) == nullptr) {
+               throw nb::value_error("atoms are not bonded");
+             }
+             mol.remove_bond_between_atoms(a1, a2);
            },
            nb::arg("a1"), nb::arg("a2"))
       .def("remove_all_bonds", &Molecule::remove_all_bonds)

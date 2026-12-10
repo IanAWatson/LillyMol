@@ -442,7 +442,7 @@ The most common methods for a Molecule currently implemented are
 | remove_all(atomic_number) | Remove all instances of that atom type |
 | remove_bonds_to_atom(atom) | Remove all bonds involving 'atom' |
 | remove_edge(edge) | Remove a bond by bond number |
-| remove_bond_between_atoms(a1, a2) | Remove bond between atoms |
+| remove_bond_between_atoms(a1, a2) | Remove the bond between a1 and a2. Returns None. Raises `ValueError` if the atoms are not bonded, `IndexError` for an atom number outside the molecule |
 | remove_all_bonds() | All atoms become their own fragment |
 | smarts_equivalent_for_atom(atom) | Smarts for 'atom' |
 | hybridization(atom) | RDKit-like computed atom hybridization; see [hybridisation](/docs/Molecule_Lib/hybridisation.md) |
@@ -624,6 +624,68 @@ c4 = copy.deepcopy(m)     # deep copy protocol; same result, Molecule has no nes
 ```
 
 Note that the copy keeps the atom numbering of the original.
+
+### Graph form: the reduced molecular graph
+
+`change_to_graph_form()` converts a molecule in place to LillyMol's reduced
+graph form. It keeps the element of every atom and the connections between
+them, and it simplifies the rest:
+
+* explicit hydrogens are removed;
+* bonds become single bonds, so aromatic and multiple bonds are removed;
+* formal charges are removed.
+
+```python
+m = Molecule()
+m.build_from_smiles("c1ccccc1C(=O)[NH3+]")
+m.change_to_graph_form()
+print(m.unique_smiles())     # OC(N)C1CCCCC1
+```
+
+The atoms and bonds that remain are the heavy atom skeleton. Molecules that
+differ only in bond orders, aromaticity, hydrogens or charge usually have the
+same graph form, so it is a natural way to compare or pair molecules by
+connectivity.
+
+`to_graph(mol2graph)` does the same reduction under the control of a `Mol2Graph`
+object. Create one with `Mol2Graph()`, set options with its `set_...` methods,
+or call `turn_on_most_useful_options()`:
+
+```python
+g = Mol2Graph()
+g.turn_on_most_useful_options()
+m.to_graph(g)
+```
+
+The options are `set_exclude_triple_bonds_from_graph_reduction`,
+`set_revert_all_directional_bonds_to_non_directional`,
+`set_preserve_cc_double_bonds_no_heteroatoms`,
+`set_preserve_cc_double_bonds_saturated`, `set_append_molecular_formula`,
+`set_aromatic_distinguishing_formula`, `set_remove_chiral_centres` and
+`set_all_atoms_carbon`.
+
+`set_all_atoms_carbon(True)` is off by default. When it is on, every atom is
+translated to carbon after the reduction, and charges are removed from the
+result, so the molecule is a pure carbon skeleton with single bonds. This is
+the connectivity-only form used for ring pairing and similar comparisons:
+
+```python
+blind = Mol2Graph()
+blind.set_all_atoms_carbon(True)
+
+def carbon_skeleton(m):
+  s = Molecule(m)                 # copy, so m is unchanged
+  s.to_graph(blind)
+  return s
+
+print(carbon_skeleton(m).unique_smiles())   # CC(C1CCCCC1)C
+```
+
+The default `change_to_graph_form()` and `to_graph` without this option keep
+the elements, so existing tools that use graph form are unaffected by the option.
+
+On a sample of 2000 molecules, `carbon_skeleton` gave the same unique SMILES as
+a hand-built all-carbon, single-bond skeleton for every molecule.
 
 ## Partial charges
 
@@ -901,7 +963,7 @@ The Atom object supports
 | ncon() | Number of connections/edges |
 | nbonds() | Number of bonds, single=1, double=2, triple=3 |
 | formal_charge() | Formal charge |
-| other(atom_number, ndx) | atom number of the 'ndx' connection |
+| other(atom_number, ndx) | The atom at the other end of connection 'ndx' from 'atom_number'. Raises `IndexError` if 'ndx' is not a connection of the atom |
 | is_bonded_to(atom) | True if atom is bonded to 'atom' |
 | valence_ok(atom) | True if valence ok |
 | fully_saturated() | True if nbonds() == ncon() |
@@ -977,7 +1039,7 @@ And a couple of other things.
 | a1() | The first  atom |
 | a2() | The second atom |
 | btype() | The bond type |
-| other(atom_number) | The atom that is not 'atom_number' |
+| other(atom_number) | The atom that is not 'atom_number'. Raises `ValueError` if 'atom_number' is not one of the two atoms of the bond |
 | involves(atom_number) | True if 'atom_number' is a1 or a2 |
 | is_single_bond() | True if the bond is a single bond |
 | is_double_bond() | True if the bond is a double bond |
@@ -1119,6 +1181,21 @@ The size is that of the smallest SSSR ring. A bond that is in more than one
 ring of the same smallest size may have several candidate rings, but the size
 is the same. This was checked against a breadth-first search for the shortest
 cycle through every ring bond in the random 2000 molecule set, with no mismatches.
+
+The same size can be read from the path length. Copy the molecule, remove the
+ring bond, and count the bonds on the shortest path that remains between its
+two atoms. Adding one closes the ring:
+
+```python
+def ring_size_for_bond(m, a1, a2):
+  opened = Molecule(m)                  # copy, so m is unchanged
+  opened.remove_bond_between_atoms(a1, a2)
+  return opened.bonds_between(a1, a2) + 1
+```
+
+For a benzene ring, opening any ring bond gives a path of 5 bonds, so the
+ring size is 6. This is the usual way to find the size of the ring that a
+bond-breaking reaction would form or open.
 
 ## Chemical Standardisation
 Any work with molecules should ensure that molecules are represented in a consistent

@@ -23,7 +23,14 @@ BindAtomBond(nb::module_& m) {
       .def("valence_ok", [](Atom& atom) { return static_cast<bool>(atom.valence_ok()); })
       .def("fully_saturated", [](Atom& atom) { return static_cast<bool>(atom.fully_saturated()); })
       .def("unsaturation", &Atom::unsaturation)
-      .def("other", nb::overload_cast<atom_number_t, int>(&Atom::other, nb::const_), nb::arg("atom"), nb::arg("connection"))
+      .def("other",
+           [](Atom& atom, atom_number_t other_atom, int connection) {
+             if (connection < 0 || connection >= atom.ncon()) {
+               throw nb::index_error("connection number is outside the connections of this atom");
+             }
+             return atom.other(other_atom, connection);
+           },
+           nb::arg("atom"), nb::arg("connection"))
       .def("is_organic", [](Atom& atom) { return static_cast<bool>(atom.is_organic()); })
       .def("x", [](const Atom& atom) { return atom.x(); }, "Return x coordinate")
       .def("y", [](const Atom& atom) { return atom.y(); }, "Return y coordinate")
@@ -68,7 +75,14 @@ BindAtomBond(nb::module_& m) {
       .def(nb::init<>())
       .def("a1", &Bond::a1)
       .def("a2", &Bond::a2)
-      .def("other", &Bond::other, nb::arg("atom"))
+      .def("other",
+           [](const Bond& bond, atom_number_t atom) {
+             if (!bond.involves(atom)) {
+               throw nb::value_error("atom is not one of the two atoms of this bond");
+             }
+             return bond.other(atom);
+           },
+           nb::arg("atom"))
       .def("involves",
            [](const Bond& bond, atom_number_t atom) {
              return static_cast<bool>(bond.involves(atom));

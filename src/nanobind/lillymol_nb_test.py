@@ -732,7 +732,7 @@ $$$$
         self.assertTrue(mol.bond(0).bond_number_assigned())
         self.assertIsNone(mol.set_bond_type_between_atoms(1, 2, lillymol.BondType.SINGLE_BOND))
         self.assertEqual(mol.bond_type_between_atoms(1, 2), lillymol.BondType.SINGLE_BOND)
-        self.assertEqual(mol.remove_bond_between_atoms(1, 2), 1)
+        self.assertIsNone(mol.remove_bond_between_atoms(1, 2))
         self.assertIsNone(mol.bond_between_atoms(1, 2))
 
         mixture = lillymol.MolFromSmiles("C methane")
@@ -1496,6 +1496,64 @@ $$$$
         with self.assertRaises(ValueError):
             mol.invert_chirality_on_atom(1)
         self.assertIs(mol.remove_chiral_centre_at_atom(1), False)
+
+    def test_remove_bond_and_other_argument_checks(self):
+        mol = lillymol.Molecule()
+        mol.build_from_smiles("CCO")
+        # Atoms 0 and 2 are not bonded in ethanol.
+        with self.assertRaises(ValueError):
+            mol.remove_bond_between_atoms(0, 2)
+        self.assertEqual(mol.nedges(), 2)
+        self.assertIsNone(mol.remove_bond_between_atoms(0, 1))
+        self.assertEqual(mol.nedges(), 1)
+        bond_mol = lillymol.Molecule()
+        bond_mol.build_from_smiles("CCO")
+        bond = bond_mol.bond(0)
+        self.assertEqual(bond.other(0), 1)
+        with self.assertRaises(ValueError):
+            bond.other(2)
+        atom = bond_mol[1]
+        self.assertIsInstance(atom.other(0, 0), int)
+        with self.assertRaises(IndexError):
+            atom.other(0, 5)
+
+    def test_smallest_ring_size_recipe_after_bond_removal(self):
+        # Ring size for a ring bond: bonds on the shortest path with the bond
+        # removed, plus one.
+        mol = lillymol.Molecule()
+        mol.build_from_smiles("c1ccccc1C")
+        mol.compute_aromaticity_if_needed()
+        ring_bond = [(b.a1(), b.a2()) for b in mol.bonds() if b.IsInRing()][0]
+        opened = lillymol.Molecule(mol)
+        opened.remove_bond_between_atoms(*ring_bond)
+        self.assertEqual(opened.bonds_between(*ring_bond) + 1, 6)
+
+    def test_graph_form_keeps_elements_and_drops_charges(self):
+        mol = lillymol.Molecule()
+        mol.build_from_smiles("c1ccccc1[NH+]")
+        mol.change_to_graph_form()
+        self.assertEqual(mol.nedges(), 7)
+        self.assertEqual(mol.atomic_number(6), 7)
+        self.assertEqual(mol.formal_charge(6), 0)
+
+    def test_mol2graph_all_atoms_carbon_option(self):
+        self.assertIs(lillymol.Mol2Graph().all_atoms_carbon(), False)
+        # Default graph form keeps the elements.
+        mol = lillymol.Molecule()
+        mol.build_from_smiles("c1ccccc1C(=O)[NH3+]")
+        mol.change_to_graph_form()
+        self.assertEqual(sorted(mol.atomic_number(i) for i in range(mol.natoms()))[-2:], [7, 8])
+        # With the option, every atom is carbon and carries no charge.
+        mol = lillymol.Molecule()
+        mol.build_from_smiles("c1ccccc1C(=O)[NH3+]")
+        options = lillymol.Mol2Graph()
+        options.set_all_atoms_carbon(True)
+        self.assertIs(options.all_atoms_carbon(), True)
+        mol.to_graph(options)
+        self.assertEqual(mol.natoms(), 9)
+        self.assertEqual({mol.atomic_number(i) for i in range(mol.natoms())}, {6})
+        self.assertEqual({mol.formal_charge(i) for i in range(mol.natoms())}, {0})
+        self.assertEqual(mol.unique_smiles(), "CC(C1CCCCC1)C")
 
     def test_bond_access(self):
         mol = lillymol.MolFromSmiles("CCO ethanol")

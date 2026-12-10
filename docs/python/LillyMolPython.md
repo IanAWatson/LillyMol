@@ -359,6 +359,10 @@ filtering in C++ before constructing the Python list. With default options, it
 uses the original direct-read loop without per-molecule preprocessing checks.
 
 ## Molecule Methods
+Methods that answer a yes or no question return a Python `bool`, so `is True` works.
+Atom, bond, ring and fragment numbers are checked: an out of range number raises `IndexError`
+rather than reaching the C++ code. Methods that change a molecule and return nothing useful return `None`.
+
 The most common methods for a Molecule currently implemented are
 
 | Method | Description |
@@ -380,6 +384,7 @@ The most common methods for a Molecule currently implemented are
 | is_ring_atom(atom) | True if 'atom' is in a ring |
 | IsInRing(atom) | True if 'atom' is in a ring |
 | in_ring_of_size(atom, rsize) | True if 'atom' is in a ring of size 'rsize' |
+| in_ring_of_given_size(atom, rsize) | Alias for `in_ring_of_size` |
 | IsAtomInRingOfSize(atom, rsize) | True if 'atom' is in a ring of size 'rsize' |
 | ring_bond_count(atom) | Number of ring bonds involving 'atom' |
 | get_ring_membership() | Ring membership for each atom |
@@ -412,7 +417,7 @@ The most common methods for a Molecule currently implemented are
 | atomic_symbol(atom) | Atomic symbol of 'atom' |
 | set_atomic_number(atom, atomic_number) | Change an element |
 | add_bond(atom1, atom2, bond_type) | Add a bond. `bond_type` is a `BondType`, see [Bond types](#bond-types). Returns None. Raises `IndexError` for an atom number outside the molecule, `ValueError` if the two atoms are the same or already bonded |
-| set_bond_type_between_atoms(atom1, atom2, btype) | Change an existing bond |
+| set_bond_type_between_atoms(atom1, atom2, bond_type) | Change an existing bond. Returns None. Raises `ValueError` if the atoms are not bonded, `IndexError` for an atom number outside the molecule |
 | is_halogen(atom) | True if 'atom' is a Halogen |
 | remove_atom(atom) | Remove an atom |
 | remove_atoms(list, flag) | Remove all atoms where list[i] == flag |
@@ -467,20 +472,20 @@ The most common methods for a Molecule currently implemented are
 | smarts() | Molecule as smarts - does not work for searching |
 | smiles_starting_with_atom(atom) | smiles where 'atom' is the first atom |
 | smiles_atom_order() | atom order in must recent smiles produced |
-| renumber_atoms(new_number) | Renumber atoms in place. `new_number[i]` is the new atom number for current atom `i` |
+| renumber_atoms(new_number) | Renumber atoms in place. `new_number[i]` is the new atom number for current atom `i`. Returns None |
 | are_bonded(a1, a2) | True if a1 and a2 are bonded |
 | add(Molecule other) | Add the atoms and bonds of 'other' |
 | remove_hydrogens_known_flag_to_fix_valence_errors | Remove problematic square brackets |
 | unset_all_implicit_hydrogen_information(atom) | Discard the implicit Hydrogen count held for 'atom' |
 | formal_charge(atom) | Formal charge on atom |
-| set_formal_charge(atom) | Set formal charge on atom |
+| set_formal_charge(atom, charge) | Set formal charge on atom |
 | has_formal_charges() | True if any atom has a formal charge |
 | number_formal_charges() | Number of formally charged atoms |
 | net_formal_charge() | Net formal charge |
 | number_chiral_centres() | Number of chiral centres |
 | remove_all_chiral_centres() | Remove all chiral centres |
 | chiral_centre_at_atom(atom) | Return the Chiral_Centre on 'atom' |
-| invert_chirality_on_atom(atom) | Invert chirality |
+| invert_chirality_on_atom(atom) | Invert the chirality at 'atom'. Returns None. Raises `ValueError` if 'atom' is not a chiral centre |
 | chiral_centres() | Iterable list of Chiral_Centre |
 | isotope(atom) | Isotope on 'atom' |
 | set_isotope(atom, iso) | Set isotope |
@@ -517,7 +522,7 @@ The most common methods for a Molecule currently implemented are
 | translate(delta) | Translate all atoms by a Coordinates displacement |
 | translate_coordinates(delta) | Alias for translate(delta) |
 | highest_coordinate_dimensionality() | Will be 3 of 3D coordinates available |
-| discern_chirality_from_3d_structure() | Use geometry to discern chiral centres |
+| discern_chirality_from_3d_structure() | Use geometry to discern chiral centres. Returns True if the molecule has 3D coordinates and every candidate centre was assigned, False otherwise. A False return can mean non-3D input (a zero coordinate dimension) or a centre that could not be assigned; a message is written to stderr |
 | dihedral_scan(a2, a3, angle, bump_check=0.0) | Return a list of flat float32 NumPy coordinate arrays for rotations around the a2-a3 bond |
 | non_sssr_rings() | Number of non Smallest Set of Smallest Rings rings |
 | non_sssr_ring(i) | The i'th non-SSSR ring |
@@ -533,6 +538,50 @@ The most common methods for a Molecule currently implemented are
 | valence_ok() | True if all atoms have an OK valence |
 | ok | True if the internal state of the Molecule is ok |
 | debug_string() | String representation of internal state: print(m.debug_string())|
+| GetAtomWithIdx(atom) | Alias for `atom(atom)` |
+| GetAtoms() | Alias for iterating over the molecule: an iterator over Atoms |
+| GetBonds() | Alias for `bonds()` |
+| GetBondWithIdx(bond) | Alias for `bond(bond)` |
+| GetNumBonds() | Alias for `nedges()` |
+| GetNumHeavyAtoms() | Number of atoms that are not hydrogen |
+| GetRingInfo() | Alias for `ring_info()` |
+| NumAtomRings(atom) | Alias for `nrings(atom)` |
+| atom(atom) | The Atom object for 'atom' |
+| bond(bond) | The Bond with bond number 'bond'. Bond numbers are set by `assign_bond_numbers_to_bonds()`. Raises `IndexError` for an out of range number |
+| amw_ignore_isotopes() | Average molecular weight, ignoring isotope labels |
+| aromatic_smiles() | Aromatic SMILES |
+| assign_bond_numbers_to_bonds() | Number the bonds in place. Returns None |
+| atomic_numbers() | List of atomic numbers, one per atom |
+| atoms_in_largest_fragment() | Number of atoms in the largest fragment |
+| bump_check(dist) | Number of non-bonded atom pairs closer than 'dist' |
+| change_to_graph_form() | Convert to the default graph form in place. Returns None |
+| compute_distance_matrix() | Compute or recompute the topological distance matrix. Returns None |
+| find_kekule_form(atoms) | Find a Kekule form for the atoms in the list, in place. Returns True if one was found |
+| first_atom_with_isotope(isotope) | First atom with the isotope, or -1 if there is none |
+| get_coordinates() | Coordinates as a flat list `[x0, y0, z0, x1, ...]` |
+| get_coordinates_numpy() | Coordinates as a flat float32 NumPy array |
+| set_coordinates_numpy(coords) | Set coordinates from a flat float32 NumPy array |
+| is_organic(atom) | True if 'atom' is an organic element |
+| isotopes() | Isotope value for each atom |
+| label_atoms_by_atom_number() | Set each atom's isotope to its atom number |
+| label_atoms_by_ring_system_including_spiro_fused_np() | Ring system identifier for each atom, as a NumPy int32 array |
+| most_distant_pair() | Tuple `(a1, a2)` of the most separated pair of atoms |
+| non_organic_atom_count() | Number of atoms that are not organic |
+| number_records_text_info() | Number of retained SDF/text records |
+| text_info() | Retained SDF/text records, as a list of strings |
+| ok() | True if the internal state of the molecule is consistent. Mainly a debugging aid |
+| remove_fragment(fragment) | Remove a zero-based fragment. Returns the number of atoms removed. Raises `IndexError` for an invalid fragment |
+| remove_hydrogens_known_flag_to_fix_valence_errors() | Remove implicit hydrogen known flags that cause valence errors |
+| revert_all_directional_bonds_to_non_directional() | Remove all directional bond annotations |
+| ring_bond_counts() | Number of ring bonds for each atom |
+| ring_info() | A RingInfo view of the molecule's rings |
+| rotate(axis, angle) | Rotate all atoms about 'axis' (Coordinates) by 'angle'. Returns True if atoms were rotated, False for a molecule with fewer than two atoms |
+| rotate(to_move, flag, axis, angle) | Rotate only the atoms where `to_move[i] == flag`. `to_move` must have one entry per atom. Returns True or False as for `rotate(axis, angle)` |
+| sort_atoms(order) | Sort atoms into ascending order of 'order', one value per atom. Returns None |
+| to_graph(mol2graph) | Convert to graph form under Mol2Graph control. Returns None |
+| transform_to_non_isotopic_form(unset_implicit_h=1) | Replace isotope labels with the non-isotopic form. Returns the number of atoms whose isotope was removed |
+| unsaturation(atom) | Bond order sum for 'atom' minus its number of connections, so the number of multiple bonds |
+| remove_chiral_centre_at_atom(atom) | Remove the chiral centre at 'atom'. Returns True if one was removed, False if there was none |
 | ----- | ----- |
 
 ### Bond types
@@ -858,6 +907,8 @@ The Atom object supports
 | fully_saturated() | True if nbonds() == ncon() |
 | connections() | iterable list of atoms attached |
 | implicit_hydrogens | number of implicit hydrogens attached |
+| is_organic() | True if the atom's element is organic |
+| unsaturation() | Bond order sum minus the number of connections, so the number of multiple bonds |
 | \__iter__ | List of Bonds attached |
 | \__contains__ | True if atom is bonded to |
 | \__len__ | Number of connections |
@@ -934,10 +985,13 @@ And a couple of other things.
 | is_aromatic() | True if the bond is aromatic |
 | nrings() | The number of rings involving this bond |
 | IsInRing() | True if bond is in a ring |
-| is_directional(() | True if bond is directional |
+| is_directional() | True if bond is directional |
 | GetBeginAtomIdx() | Same as a1() |
 | GetEndAtomIdx() | Same as a2() |
 | GetBondType() | Same as btype() |
+| is_aromatic_bond() | Same as is_aromatic() |
+| bond_number() | The bond number, or -1 until bond numbers are assigned with `Molecule.assign_bond_numbers_to_bonds()` |
+| bond_number_assigned() | True if the bond has been numbered |
 | \__contains__ | involves() |
 
 ## Set_of_Atoms Methods
@@ -954,6 +1008,12 @@ Set_of_Atoms contained duplicate atom numbers.
 | scatter(list, value) | Alias for `set_vector(list, value)` |
 | increment_vector(list, value) | Increment list[i] by `value` for each atom i in the set |
 | \__len__ | Number of items |
+| as_list() | The atom numbers as a Python list |
+| extend(atoms) | Append atom numbers from a list |
+| any_atoms_in_common(other) | True if the set and 'other' share an atom |
+| atoms_in_common(other) | Number of atoms the set and 'other' share |
+| first_atom_in_common(other) | The first shared atom, or -1 if none |
+| contains_both(a1, a2) | True if both a1 and a2 are in the set |
 | \__getitem__ | Access via [i] |
 | \__iter__ | Access atoms via iterators |
 | \__contains__ | Is atom included |
@@ -987,6 +1047,12 @@ trace out a bonded path through the ring.
 | is_aromatic() | True if ring is aromatic |
 | \__contains__ | Is atom included |
 | \__len__ | Size |
+| as_list() | The atom numbers in ring order, as a Python list |
+| extend(atoms) | Append atom numbers from a list |
+| any_atoms_in_common(other) | True if the ring and 'other' share an atom |
+| atoms_in_common(other) | Number of atoms the ring and 'other' share |
+| first_atom_in_common(other) | The first shared atom, or -1 if none |
+| contains_both(a1, a2) | True if both a1 and a2 are in the ring |
 
 To count the number of isolated (not fused) 5 membered aromatic rings
 ```
@@ -997,7 +1063,7 @@ To count the number of isolated (not fused) 5 membered aromatic rings
     if len(ring) != 5:
       continue
     if ring.is_fused():
-      continue;
+      continue
     if ring.is_aromatic():
       result += 1
 ```
@@ -1009,11 +1075,11 @@ Counting the number of pyrrole type nitrogens, in isolated rings.
     if len(ring) != 5:
       continue
     if ring.is_fused():
-      continue;
+      continue
     if not ring.is_aromatic():
       continue
     for atom in ring:
-      if m.atomic_number(atom) == 7 && m.hcount(atom) == 1:
+      if m.atomic_number(atom) == 7 and m.hcount(atom) == 1:
         result += 1
 ```
 However it is unclear whether this would be more/or less efficient than the 
@@ -1026,9 +1092,9 @@ equivalent.
       continue
     if not m.is_aromatic(i):
       continue
-    if atom.hcount() == 0:
+    if m.hcount(i) == 0:
       continue
-    if not m.in_ring_of_given_size(i, 5):
+    if not m.in_ring_of_size(i, 5):
       continue
     if m.fused_system_size(i) == 1:
       result += 1

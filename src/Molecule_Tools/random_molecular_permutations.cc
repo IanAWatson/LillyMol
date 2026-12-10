@@ -4872,8 +4872,8 @@ usage(int rc) {
        << ")\n";
   cerr << "  -p <perm>      number of permutations to make on each molecule (default "
        << number_perturbations << ")\n";
-  cerr << "  -F <query>     atoms matching <query> are never changed\n";
-  cerr << "  -f <isotope>   use <isotope> to label the atoms not to be changed\n";
+  cerr << "  -F <query>     atoms matching <query> would never be changed - currently disabled, a warning is printed and the query has no effect\n";
+  cerr << "  -f <isotope>   accepted but ignored\n";
   cerr << "  -P <file>      file containing transformation probabilities\n";
   cerr << "  -r <size>      never form a ring with <size> atoms or smaller\n";
   cerr << "  -R <size>      never form a ring with <size> atoms or larger\n";
@@ -4898,7 +4898,7 @@ usage(int rc) {
   cerr << "  -Q <queries>   queries which must be avoided - matches are discarded\n";
   cerr << "  -K once        write the initial molecule to the output\n";
   cerr << "  -K copy        write the initial molecule to the output before each copy "
-          "(-s)\n";
+          "(-x)\n";
   cerr << "  -K every       write the initial molecule to the output before every "
           "perturbation\n";
   cerr << "  -J <name>      write discarded molecules to <name>\n";
@@ -4907,6 +4907,14 @@ usage(int rc) {
   cerr << "  -M ...         miscellaneous fine control options\n";
   cerr << "  -T <fname>     file of target molecules to try to make, enter -T help for "
           "info\n";
+  cerr << "  -s <seed>      random number seed\n";
+  cerr << "  -S <stem>      output file stem (default is stdout)\n";
+  cerr << "  -o <type>      output file type(s), e.g. smi (default smi)\n";
+  cerr << "  -i <type>      input file type, e.g. smi (default is from the file suffix)\n";
+  cerr << "  -a <number>    assign sequence numbers to output names; also replace, noparen, digits=<n>, nochange\n";
+  cerr << "  -A <type>      aromaticity model, e.g. D (Daylight, the default)\n";
+  cerr << "  -N <file>      accepted but not used by the current code\n";
+  cerr << "  -E <spec>      accepted but ignored\n";
   //(void) display_standard_aromaticity_options(cerr);
   // cerr << "  -E <symbol>    create an element with symbol <symbol>\n";
   // cerr << "  -E autocreate  automatically create new elements when encountered\n";
@@ -6640,24 +6648,24 @@ random_molecular_permutations(int argc, char** argv) {
   }
 
   if (cl.option_present('q')) {
-    if (!process_queries(cl, queries_to_avoid, verbose > 1, 'q')) {
-      cerr << "Cannot process queries to avoid (-q option)\n";
-      usage(5);
-    }
-
-    if (verbose) {
-      cerr << "Defined " << queries_to_avoid.number_elements() << " queries to avoid\n";
-    }
-  }
-
-  if (cl.option_present('Q')) {
-    if (!process_queries(cl, queries_to_match, verbose > 1, 'Q')) {
-      cerr << "Cannot process queries to match (-Q option)\n";
+    if (!process_queries(cl, queries_to_match, verbose > 1, 'q')) {
+      cerr << "Cannot process queries to match (-q option)\n";
       usage(5);
     }
 
     if (verbose) {
       cerr << "Defined " << queries_to_match.number_elements() << " queries to match\n";
+    }
+  }
+
+  if (cl.option_present('Q')) {
+    if (!process_queries(cl, queries_to_avoid, verbose > 1, 'Q')) {
+      cerr << "Cannot process queries to avoid (-Q option)\n";
+      usage(5);
+    }
+
+    if (verbose) {
+      cerr << "Defined " << queries_to_avoid.number_elements() << " queries to avoid\n";
     }
   }
 

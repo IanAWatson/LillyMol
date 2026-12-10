@@ -360,7 +360,7 @@ DicerFragmentsCollate::InsertIntoProtoHash(dicer_data::DicerFragment& proto,
   auto iter = _hash.find(proto.smi());
   if (iter != _hash.end()) {
     const int n = iter->second.n();
-    iter->second.set_n(n + 1);
+    iter->second.set_n(n + proto.n());
     return 1;
   }
 
@@ -386,7 +386,7 @@ DicerFragmentsCollate::InsertIntoDataHash(dicer_data::DicerFragment& proto,
   auto iter = _hash_data.find(proto.smi());
   if (iter != _hash_data.end()) {
     const int n = iter->second.n;
-    iter->second.n = n + 1;
+    iter->second.n = n + proto.n();
     iter->second.natoms = proto.nat();
     return 1;
   }

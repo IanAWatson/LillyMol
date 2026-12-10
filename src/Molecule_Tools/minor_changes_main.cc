@@ -31,7 +31,7 @@ Usage(int rc) {
 #endif
 // clang-format on
 // clang-format off
-  cerr << R"(Makes a potentially large number of small changes to a molecule.\n";
+  cerr << R"(Makes a potentially large number of small changes to a molecule.
  -C <fname>    textproto file with MinorChangesData options.
  -F <fname>    one or more DicerFragment textproto files (from get_substituents).
  -B <fname>    one or more DicerFragment textproto files with bivalent (two isotopes) fragments.
@@ -44,8 +44,12 @@ Usage(int rc) {
  -M <max>      soft product limit per starting molecule (may be exceeded; 0 is unlimited).
  -p            write the parent molecule.
  -c            remove chirality.
- -l            strip to largest fragment.
+ -l            strip to largest fragment (already the default; -l has no further effect).
  -g ...        chemical standardisation.
+ -i <type>     input file type, e.g. smi (default is from the file suffix).
+ -E <spec>     element table options, e.g. autocreate.
+ -A <type>     aromaticity model, e.g. D (Daylight), P (Pearlman), PUBCHEM.
+ -T E1=E2      element transformation applied to input molecules; -T help gives the syntax.
  -v            verbose output.
 )";
 // clang-format on

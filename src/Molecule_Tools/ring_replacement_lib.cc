@@ -74,7 +74,8 @@ Usage(int rc) {
  -F <query>    only consider replacement rings that match <query>.  eg. -F 'SMARTS:2n' 
  -D <query>    discard any replacement ring that matches <query>.   eg. -D 'SMARTS:c=O'
 
- -f <n>        only replace a ring if the molecular formula differs by at most <n>. Min value 2, must be even.
+ -P <atype>    atom typing specification - atoms are typed with it when matching ring atoms.
+ -f <n>        only replace a ring if the molecular formula differs by at most <n>. A value of 1 is rejected; other whole numbers are accepted.
  -3            if the input molecules contain 3D coordinates, copy the old atom's coordinates to the new atom.
  -I .          remove isotopes from product molecules
  -I <n>        change all existing isotopes to <n> (useful if atom types used)
@@ -82,6 +83,10 @@ Usage(int rc) {
  -X ...        miscellaneous options, enter '-X help' for info
  -c            remove chirality
  -l            strip to largest fragment
+ -g <spec>     chemical standardisation, enter '-g help' for info
+ -A <spec>     aromaticity options, enter '-A help' for info
+ -E <spec>     element options, enter '-E help' for info
+ -i <type>     input file type, eg -i smi
  -v            verbose output
 )";
   // clang-format on

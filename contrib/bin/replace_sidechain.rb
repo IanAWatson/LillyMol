@@ -63,6 +63,38 @@ def get_sidechains(cl)
   exit 1
 end
 
+# Locate the trxn executable. Order:
+#   $LILLYMOL_HOME/bin/<Linux|Darwin>/trxn
+#   $LILLYMOL_HOME/src/bazel-bin/Molecule_Tools/trxn
+#   trxn on PATH
+# Exits with an error listing the locations tried if none is found.
+def find_trxn
+  uname = RUBY_PLATFORM.include?('darwin') ? 'Darwin' : 'Linux'
+  tried = []
+
+  if ENV['LILLYMOL_HOME']
+    lillymol_home = ENV['LILLYMOL_HOME']
+    candidates = ["#{lillymol_home}/bin/#{uname}/trxn",
+                  "#{lillymol_home}/src/bazel-bin/Molecule_Tools/trxn"]
+    candidates.each do |candidate|
+      tried << candidate
+      return candidate if File.file?(candidate) && File.executable?(candidate)
+    end
+  end
+
+  ENV.fetch('PATH', '').split(File::PATH_SEPARATOR).each do |dir|
+    next if dir.empty?
+    candidate = File.join(dir, 'trxn')
+    return 'trxn' if File.file?(candidate) && File.executable?(candidate)
+  end
+  tried << 'trxn on PATH'
+
+  $stderr << "Could not find trxn executable. Tried:\n"
+  tried.each { |t| $stderr << "  #{t}\n" }
+  $stderr << "Set LILLYMOL_HOME or put trxn on PATH.\n"
+  exit 1
+end
+
 def main
   cl = IWCmdline.new("-v-sidechains=sfile-support=ipos-smarts1=s-smarts2=s-trxn=close-S=s")
   if cl.unrecognised_options_encountered
@@ -179,8 +211,10 @@ END_REACTION2
     end
   end
 
+  trxn_exe = find_trxn
+
   # cmd = "trxn.sh -z i -m each -P #{rxnfile} -J rpt=100000 -J nomshmsg"
-  cmd = "/lrlhps/users/rx87690/LillyMolPrivate/src/bazel-bin/Molecule_Tools/trxn -z i -m each -P #{rxnfile} -J rpt=100000 -J nomshmsg"
+  cmd = "#{trxn_exe} -z i -m each -P #{rxnfile} -J rpt=100000 -J nomshmsg"
 
   cmd << ' ' << cl.value('trxn') if cl.option_present('trxn')
 
@@ -193,7 +227,10 @@ END_REACTION2
   cmd << ' -v' if verbose
   cmd << " #{ARGV[0]} #{sidechains}"
   $stderr << "Executing #{cmd}\n" if verbose
-  system(cmd)
+  unless system(cmd)
+    $stderr << "trxn failed (#{$?.nil? ? 'did not run' : $?.inspect}): #{cmd}\n"
+    exit 1
+  end
 
   files_to_delete.each do |fname|
 #   File.unlink(fname)

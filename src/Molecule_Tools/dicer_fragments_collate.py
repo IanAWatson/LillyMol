@@ -43,7 +43,7 @@ def main(argv):
 
         proto = text_format.Parse(rest, dicer_fragments_pb2.DicerFragment())
         if proto.smi in seen:
-          seen[proto.smi].n += 1
+          seen[proto.smi].n += proto.n
         else:
           seen[proto.smi] = proto
 

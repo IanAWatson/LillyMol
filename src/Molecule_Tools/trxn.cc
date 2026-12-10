@@ -221,14 +221,19 @@ One file for the scaffold, mandatory, and zero or more file(s) for each sidechai
  -D rmunmp      remove unmapped elements shown on LHS but absent on RHS
  -P <file>      reaction as proto file
  -K <smirks>    reaction as smirks. F:<fname> means smirks is in file
+ -R <file>      reaction as reaction smiles, the first record of <file>
+ -y <file>      secondary reaction file, applied to each product (give only one)
  -z i           ignore molecules not reacting
  -z w           write molecules not reacting
+ -z write=<fname> write non-reacting scaffolds to <fname>
  -Z             ignore sidechains not reacting
  -C <string>    append <string> to the name of all changed molecules
  -C ifmult      only append the -C string in the case of multiple scaffold matches
  -m <number>    the maximum number of scaffold reaction sites to process
  -m do=number   process site number <number> in the scaffold
  -m each        enumerate each scaffold hit separately
+ -m comb        enumerate combinations of scaffold hits
+ -m comb=nn     as -m comb, but at most nn+1 scaffold sites reacted in one product
  -m RMX         ignore scaffolds that generate multiple substructure hits
  -X <symbol>    extract/remove all atoms of type <symbol>. No bonds changed
  -I             change isotopes to natural form in product molecules
@@ -247,6 +252,7 @@ One file for the scaffold, mandatory, and zero or more file(s) for each sidechai
  -u             one embedding per start atom
  -d             suppress duplicate molecules - only checks current molecule. Repeat for global de-duping.
  -k             don't perceive symmetry equivalents in the scaffold
+ -t E1=E2       element transform, all E1 atoms in generated molecules become E2
  -J ...         various special purpose options, enter '-J help' for details
  -S <string>    create output files with name stem <string>
  -o <type>      specify output file type(s)
@@ -1536,7 +1542,7 @@ display_dash_j_qualifiers(int rc) {
  -J msm=<s>     text designating multiple scaffold matches, use NONE to skip.
  -J marvin      the input reaction file (-D) has come from Marvin.
  -J BUMPCHK=<dist>  apply a 3d bump check to products. Fail if any atoms closer than <dist>.
- -H BCMINSEP=<n>    only 3d bump check atoms if they are more than <n> bonds apart.
+ -J BCMINSEP=<n>    only 3d bump check atoms if they are more than <n> bonds apart.
  -J keepatmn    retain any atom map numbers in output molecules.
  -J larf        in smirks, if an atom is lost, remove the fragment.
  -J rmsmkele    in smirks, remove all elements that are in the LHS but not in RHS.
@@ -1547,6 +1553,7 @@ display_dash_j_qualifiers(int rc) {
  -J maxpfs=<n>  discard products with a fragment with > maxpfs atoms.
  -J mfpseparate write multi fragment products as separate molecules.
  -J nomshmsg    do NOT write 'hits in scaffold' messages for multiple scaffold query hits.
+ -J nomscfmsg   same as nomshmsg.
  -J noschmsg    do NOT write warning messages about no sidechain substructure matches.
  -J rpt=<n>     report progress every <n> products written.
  -J noparent    add the starting molecule to the duplicate hash - so starting molecules are not recreated.

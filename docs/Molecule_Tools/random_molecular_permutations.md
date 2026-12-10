@@ -59,6 +59,46 @@ member can be attached is a successful change observed. This could
 be addressed by having multiple, independent fragment libraries,
 but today, all libraries on the command line are concatenated into one.
 
+## Options
+Options not described elsewhere in this document.
+
+* `-L <type>=<file>` fragment library. Types: `single=` (joined at the first
+  atom, which must have a hydrogen), `singleR=` (singly attached, joined from any
+  atom), `double=` (doubly attached), `arom=` (added only to aromatic rings),
+  `aromR=` (aromatic rings), `aliphR=` (aliphatic rings), `fsarom=` (aromatic
+  rings to fuse, partial rings as input). Example: `-L single=singles.smi`.
+* `-P <file>` transformation probabilities, one `name probability` pair per
+  line; `#` starts a comment line. A probability of zero turns a transformation
+  off. Example file line: `add_carbon 1.0`. Names are those in the
+  `TransformationProbabilities` proto, for example `add_carbon`, `remove_atom`,
+  `make_ring`, `add_from_single_attachment_library`.
+* `-M prd=<n>` stop after producing `<n>` molecules. `-M run=<secs>` stop after
+  `<secs>` seconds. `-M stopfile=<fname>` stop if `<fname>` exists. These three
+  are checked before each starting molecule, so the current molecule completes
+  and the output can exceed `<n>`.
+* `-M all` give every transformation unit probability. Other `-M` qualifiers:
+  `afras` (fused ring atoms may swap atoms), `cblast` (the changed-by string
+  keeps only the last change), `okcage` (allow strongly fused cage systems),
+  `scrand` (random sidechain attachment points), `ssintra` (sequential, not
+  random, scan of the intramolecular transformations), `nowarnvalence`. `-M help`
+  lists them.
+* `-F <query>` **do not use**. The option is read, but the tool prints
+  `The never change query option does not work now` and the query has no effect.
+* `-s <seed>` random number seed. The same seed and inputs give the same output.
+* `-S <stem>` output file stem. The default is stdout.
+* `-i <type>` input file type, for example `smi`.
+* `-o <type>` output file type(s). The default is `smi`.
+* `-a <n>` number the products, starting at `<n>`, as `R(n)` in the name.
+  Also `replace`, `noparen`, `digits=<n>`, `nochange`; see `numass`.
+* `-A <type>` aromaticity model, for example `D` (Daylight). Daylight is the
+  default.
+* `-G +<n>` maximum number of rings that may be added to a molecule. `-G -<n>`
+  maximum number that may be removed. Molecules exceeding the limit are discarded.
+* `-J <stem>` write discarded molecules to a file named by `<stem>`.
+* `-N <file>` accepted, but not used by the current code.
+* `-E <spec>` accepted, but ignored.
+* `-v` verbose output.
+
 ## HOWTO
 The tool is necessarily complex, due to the fact that there are
 a large number of different kinds of transformations possible,
@@ -68,13 +108,15 @@ There are two parameters that are fundamental to the operation of
 `random_molecular_permutations`
 
 1. The number of copies of the starting molecule, `-x` option
-2. The number of recursive permutations of each copy to make `-p` option.
+2. The number of recursive permutations of each copy to make, `-p` option (default 5).
 
 For each input molecule, sequentially make `-x` copies of
 that molecule. Then for each copy make a single, randomly selected, change.
-If the `-p` option is greater than 1, make random change
-to that product molecule, and then if the `-p` option is greater
-than 2 make...
+If the `-p` option is greater than 1, make another random change
+to that product molecule. Each of the `-p` steps applies one more change
+to the product of the previous step, so with `-p 3` a copy receives three
+successive changes. Each successful product is written, labelled with its
+`perm` number (`perm 0`, `perm 1`, ...).
 
 Clearly as the `-p` option increases, molecules will diverge
 from their starting point.
@@ -91,21 +133,23 @@ the command line
 
 * `-c` lowest number of atoms in a molecule
 * `-C` largest number of atoms in a molecule
-* `-r` lowest ring size allowed
-* `-R` largest ring size allowed
 * `-y` lowest number of rings allowed
 * `-Y` largest number of rings allowed
+
+`-r` and `-R` are not molecule filters. They limit the ring sizes that
+transformations can form: `-r <size>` never forms a ring with `<size>`
+atoms or fewer, and `-R <size>` never forms a ring with `<size>` atoms
+or more.
 
 ### Substructure Based
 Substructure queries can be used as either positive or negative
 filters.
 
-If the `-q` option is present, only molecules that match **all** of
-those queries will be written or passed on. I am thinking this
-`all` match should be an or match...
+`-q <queries>` (must match): if the `-q` option is present, a molecule
+that fails to match **all** of those queries is discarded.
 
-If the `-Q` option is present, any molecule that matches one of
-those queries will be immediately discarded.
+`-Q <queries>` (must avoid): if the `-Q` option is present, any molecule
+that matches one of those queries is discarded.
 
 Note that if you want to specify these queries as smarts, the syntax
 `-q 'SMARTS:[CD3H](=O)-[#6]'` works.
@@ -147,7 +191,7 @@ Options for controlling building towards a target population of molecules
 ```
 
 A set of molecules is read from <fname> and their fingerprints are computed.
-As new molecule are generated, they are compared with this target set of molecules.
+As new molecules are generated, they are compared with this target set of molecules.
 Molecules that are further than <dmax> are ignored, but still continue
 being processed.
 
@@ -182,9 +226,10 @@ Clearly the generation and filtering process could be enhanced with tools such a
 
 all of which are `C++` and could be linked.
 
-I always wanted to hook up the tool to a model, and use the model feedback to
-decide whether a proposed change was improving things or not. Allow for a
-few mis-steps, like in a simulated annealing type simulation.
+A possible extension is to connect the tool to a model, and use the model's
+feedback to decide whether a proposed change improves things. Allowing a few
+unfavourable steps, as in a simulated annealing type simulation, would then
+be possible. This is not implemented.
 
 ## Uniqueness
 Depending on the intent of the invocation, you probably do not
@@ -250,10 +295,12 @@ of some exploration.
 
 In exploring this here is an invocation that I found interesting
 ```
-graph_edit_changes -U each -K every -x 1000 -p 1 -v file.smi
+LILLYMOL_HOME/contrib/bin/graph_edit_changes.sh -U each -K every -x 1000 -p 1 -v file.smi
 ```
-where for each molecules in the input, I make 1000 copies, and
+For each molecule in the input, I make 1000 copies, and
 from each of those 1000 copies, make a single graph edit change.
+The wrapper passes `-r 4 -R 7` before the command line arguments, so by default
+only 5 and 6 membered rings can be formed.
 
 This took a couple of minutes, with the starting 2000 molecules
 generating 84k new molecules, or about 42 variants per starting
@@ -282,7 +329,7 @@ each, so we had 2M attempts at a transformation, but only
 
 If we look at how many atoms have a Hydrogen, 
 ```
-new_tsubstructure.sh -s '[*H]' -v -v 
+LILLYMOL_HOME/contrib/bin/tsubstructure.sh -s '[*H]' -v -v file.smi
 ```
 we find that on average, each starting molecule has about 8.6
 atoms with an implicit Hydrogen. So if each of those sites were

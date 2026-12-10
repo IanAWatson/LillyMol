@@ -11,25 +11,36 @@ similar chemical environment, the likelihood of a viable molecule increases.
 
 ## Data
 LillyMol comes with a file of aromatic sidechains extracted from a recent Chembl.
-This [file](/data/chembl_sidechains.textproto.xz) contains about 67k sidechains. It is
-sorted by prevalence, so the first few records might be
+This [file](/data/chembl_sidechains.textproto.xz) is xz-compressed. The
+uncompressed file, `data/chembl_sidechains.textproto`, contains 162,565 sidechains.
+It is not sorted by prevalence. `replace_sidechain` reads the uncompressed
+`data/chembl_sidechains.textproto` by default (override with `-sidechains <fname>`),
+so decompress it before use if it is missing, for example
 ```
-[1OH]C iso: ATT smi: "[1OH]C" par: "CHEMBL232552" nat: 2 n: 561404 
-F[1CH](F)F iso: ATT smi: "F[1CH](F)F" par: "CHEMBL15897" nat: 4 n: 360369 
-C[1CH](C)C iso: ATT smi: "C[1CH](C)C" par: "CHEMBL1797277" nat: 4 n: 77121 
-O[1CH]=O iso: ATT smi: "O[1CH]=O" par: "CHEMBL21708" nat: 3 n: 66808 
+xz -dk data/chembl_sidechains.textproto.xz
+```
+The most frequent record is
+```
+[1OH]C iso: ATT smi: "[1OH]C" par: "CHEMBL500202" nat: 2 n: 627987
 ```
 and unsurprisingly, the most frequent aromatic substituent in Chembl is
 a methoxy - the isotopic atom indicates the attachment point. In this case
-we see that there are 561404 examples in Chembl. The first molecule
-that examplified this substituent was 'CHEMBL232552' but that will be
-arbitrary. The 'nat' attribute is the number of atoms in the sidechain.
+we see that there are 627987 examples in Chembl. The 'par' molecule is the first
+molecule that exemplified this substituent in the source, which is arbitrary.
+The 'nat' attribute is the number of atoms in the sidechain.
 
-The maximum atom count in this file is 11, but that could be filtered via any of
+The maximum atom count in this file is 12, but that could be filtered via any of
 the filtering tools in LillyMol - [fileconv](/docs/Molecule_Tools/fileconv.md)
 or [molecule_filter](/docs/Molecule_Tools/molecule_filter.md).
 
 ## Simple Tool
+Note: `replace_sidechain` runs `trxn` from a fixed developer path,
+`/lrlhps/users/rx87690/LillyMolPrivate/src/bazel-bin/Molecule_Tools/trxn`,
+which does not exist on other systems. The script needs `trxn` at that path.
+If the binary is missing the script fails silently: it writes no output and
+exits with status 0 (checked with `-support 20` on one molecule). Check that
+the path exists before relying on the output. Fixing the script is a separate change.
+
 In contrib/bin the tool [replace_sidechain](/contrib/bin/replace_sidechain.rb)
 can be used to quickly perform either sidechain addition or sidechain replacement
 using the substituents extracted from Chembl.
@@ -49,7 +60,7 @@ sidechains may be drawing errors.
 ```
 replace_sidechain.sh -support 20 file.smi > new.smi
 ```
-will result in about 6300 new substituents rather than the initial 67k.
+will keep 16,124 of the 162,565 sidechains.
 There is no 'right' number. The lower the number, the greater the chance
 of generating molecules that Chemists may disdain.
 
@@ -109,7 +120,7 @@ by default the `-f` option matches as an **or** condition. If you want it
 to match as an **and** condition, add the `-a` option, but that will
 necessarily reduce the number of fragments found.
 ```
-time get_substituents.sh -S substituent.textproto -n -s '[nr5]1nc(cc1)' -O 2 -m  5 -M 12 -f F -f '[#7]' -I 1 -z i -v chembl.smi
+time get_substituents -S substituent.textproto -n -s '[nr5]1nc(cc1)' -O 2 -m  5 -M 12 -f F -f '[#7]' -I 1 -z i -v chembl.smi
 ```
 which takes 60 seconds to run and reports
 ```
@@ -192,15 +203,20 @@ sidechain {
 merely joining isotope 1 in the scaffold with isotope 1 in the sidechain via a single bond.
 For those more comfortable with smirks,
 ```
-trxn.sh -K '[1:1].[1:2]>>[1:1]-[1:2]' 
+trxn.sh -K '[1:1].[1:2]>>[1:1]-[1:2]' scaffold.smi substituent.textproto
 ```
-yields the same result.
+where `scaffold.smi` is the isotopically labelled starting molecule and
+`substituent.textproto` is the sidechain file from `get_substituents` above.
+The scaffold file is required, and so is the reagent file: without it trxn
+stops with "Sidechain without reagents, but no source on command line".
+On a small test set (2 scaffolds, 3 reagents) this gives the same products
+as the textproto reaction file above.
 
 ## Analysis
 If the file from `get_substituents` was used unchanged, there are a bunch of
 extra columns in the output. Strip to what is of interest and sort the results
 ```
-iwcut.sh -f 1,7,11 trxn.smi | sort -k 3,3gr | sed -e 's/"//g' > replaced.smi
+iwcut -f 1,7,11 trxn.smi | sort -k 3,3gr | sed -e 's/"//g' > replaced.smi
 ```
 Fetch the top 20 and draw aligned png's with CACTVS's `csib`.
 ```

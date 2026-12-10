@@ -119,13 +119,28 @@ ring_replacement \
   -u -w p-benzene.smi > variants.smi
 ```
 
-Example output includes:
+Output from the command above (18 records, Kekulé form, using the shipped
+`rings_6a.smi` collection; the support counts depend on that collection):
 
 ```text
-Cl[1c]1cc[1c](F)cc1 p-benzene %% CHEMBL503634.6a 1496512
-Cl[1c]1c[n][1c](F)cc1 p-benzene %% CHEMBL156037.6a 83606
-Cl[1c]1[n]c[1c](F)c[n]1 p-benzene %% CHEMBL1171471.6a 19926
-Cl[1c]1[n][n][1c](F)cc1 p-benzene %% CHEMBL600052.6a 10360
+Cl[1C]1=CC=[1C](F)C=C1 p-benzene %% CHEMBL503634.6a 892904
+Cl[1C]1=CC=[1C](F)N=C1 p-benzene %% CHEMBL156037.6a 65018
+Cl[1C]1=NC=[1C](F)C=N1 p-benzene %% CHEMBL1171471.6a 20421
+Cl[1C]1=NN=[1C](F)C=C1 p-benzene %% CHEMBL600052.6a 6792
+Cl[1C]1=NC=[1C](F)N=C1 p-benzene %% CHEMBL268339.6a 6677
+Cl[1C]1=CC=[1C](F)NC1=O p-benzene %% CHEMBL48776.6a 985
+Cl[1C]1=CO[1C](=CC1=O)F p-benzene %% CHEMBL9792.6a 696
+Cl[1C]1=CC(=O)[1C](=CN1)F p-benzene %% CHEMBL4466751.6a 233
+Cl[1C]1=NN=[1C](F)N=N1 p-benzene %% CHEMBL17447.6a 49
+Cl[1C]1=NC=[1C](F)NC1=O p-benzene %% CHEMBL6647.6a 48
+Cl[1C]1=NN=[1C](F)N=C1 p-benzene %% CHEMBL351412.6a 46
+Cl[1C]1=CC=[1C](F)C(=O)O1 p-benzene %% CHEMBL3310190.6a 35
+Cl[1C]1=NN[1C](=NC1=O)F p-benzene %% CHEMBL4896701.6a 28
+Cl[1C]1=CO[1C](=CC1=S)F p-benzene %% CHEMBL496910.6a 2
+Cl[1C]1=NC(=O)[1C](=CS1)F p-benzene %% CHEMBL2006972.6a 2
+Cl[1C]1=CC=[1C](F)C(=S)N1 p-benzene %% CHEMBL560081.6a 2
+Cl[1C]1=NN=[1C](F)C(=N)S1 p-benzene %% CHEMBL2009397.6a 2
+Cl[1C]1=NC(=N)C(=CN1)F p-benzene %% CHEMBL4579021.6a 1
 ```
 
 Each output record contains:
@@ -148,8 +163,9 @@ set an appropriate minimum for the application.
 
 ## Choosing breadth versus confidence
 
-Ring replacement offers a progression from conservative generation to broad
-scaffold exploration. In this discussion, *lower risk* or *safer* means that a
+The settings below run from conservative generation to broad scaffold
+exploration. Items 1 to 3 are `ring_replacement` options; items 4 and 5 are
+`ring_replacement_inexact` options. In this discussion, *lower risk* or *safer* means that a
 product is more strongly supported by precedents and therefore more likely to be
 chemically realistic and makable. It does not refer to laboratory or toxicological
 safety, and no setting guarantees synthetic accessibility.
@@ -182,6 +198,13 @@ when synthetic plausibility is paramount. Less constrained modes are useful when
 exploration and structural novelty justify reviewing a larger number of weaker
 proposals.
 
+`ring_replacement_inexact` is a separate program, not a superset of
+`ring_replacement`. It adds `-e`, `-o`, `-x`, `-V` and `-X any`, which
+`ring_replacement` does not accept. It does not accept `-u`, `-w`, `-d`, `-f`,
+`-F`, `-D`, `-P`, `-B` or `-3`, which are `ring_replacement` options. The
+`-n`, `-s`, `-q`, `-z`, `-p`, `-Y`, `-N`, `-I` and `-R` options are common to
+both.
+
 ## Using `ring_replacement`
 
 `ring_replacement` performs exact replacement: the basic topology of the parent
@@ -205,8 +228,10 @@ also requires the observed substitution pattern to be preserved.
 - `-z i` ignores input molecules that do not match any `-s` or `-q` query.
 - `-z w` writes nonmatching input molecules unchanged. It is normally combined
   with `-z i`.
-- `-d` stops requiring preservation of an observed substitution pattern. The
-  ring-system topology is still preserved.
+- `-d` does not require replacement records to preserve an observed substitution
+  pattern. Without `-d`, only records marked `conn: true` are read. With `-d`,
+  records marked `conn: true` and `conn: false` are both read, which produces
+  more products and potentially less plausible substitution patterns.
 
 If neither `-s` nor `-q` is specified, every ring compatible with the supplied
 replacement collections can be considered.
@@ -251,6 +276,8 @@ replacement avoids writing unwanted products.
 - `-A ...`, `-E ...`, and `-i ...` provide the standard LillyMol aromaticity,
   element, and input-type controls.
 - `-v` increases diagnostic output and may be repeated.
+- `-X no_valence_warning` suppresses warnings about invalid valences.
+- `-X arom_loss_warning` displays warnings about loss of aromaticity.
 - `-X help` lists miscellaneous controls.
 
 
@@ -279,6 +306,13 @@ ring_replacement \
   -R RINGS_5a6a.smi -P UST:CY -n 5 -u -I . \
   input.smi > variants.smi
 ```
+
+The shipped collections under `data/ring_replacement/` are not atom-typed. The
+example above needs a collection built with `-P UST:CY` in the ring extraction
+step, as shown. Running the replacement step with `-P UST:CY` against a
+collection that was not built that way produces no products. For example,
+`ring_replacement -R rings_6a.smi -P UST:CY -n 5 -u -I . p-benzene.smi` exits
+with status 0 and writes nothing to stdout.
 
 If the specifications differ, the isotopic atom-type labels in the replacement
 collection will not correspond to the types calculated for the input molecule,
@@ -396,11 +430,11 @@ Configuration that filters replacement records, especially
 collection per `RingReplacement` object. `number_replacement_rings()` reports how
 many records were retained from that collection.
 
-By default, `set_preserve_connectivity(True)` requires replacement records to
-preserve an observed substitution pattern. Calling
-`set_preserve_connectivity(False)` is equivalent to command-line `-d`: it admits
-records marked `conn: false`, broadening the generated structures and potentially
-producing less plausible substitution patterns. This setting determines which
+By default, `set_preserve_connectivity(True)` reads only replacement records
+marked `conn: true`, which preserve an observed substitution pattern. Calling
+`set_preserve_connectivity(False)` is equivalent to command-line `-d`: it reads
+records marked both `conn: true` and `conn: false`, broadening the generated
+structures and potentially producing less plausible substitution patterns. This setting determines which
 records are retained while the replacement collection is read, so it must be set
 before `read_replacement_rings()`. Calling it after the collection has been read
 raises `RuntimeError`.
@@ -525,8 +559,8 @@ same-ring relationships matter, and set `-x` during exploratory runs.
   required; its value is currently not otherwise interpreted.
 - `-c`, `-l`, and `-g ...` provide chirality removal, largest-fragment reduction,
   and chemical standardization.
-- `-A ...`, `-E ...`, and `-i ...` provide standard aromaticity, element, and
-  input-type controls.
+- `-i <type>` sets the input file type, for example `-i smi`. `-A ...` and
+  `-E ...` provide the standard aromaticity and element controls.
 - `-v` enables progress and summary information.
 
 The `-F`, `-D`, `-d`, and `-f` options described for exact replacement are not
@@ -654,10 +688,22 @@ precedes `A`. Examples include:
 | `6A6a` | same rings as `6a6A` | rejected; wrapper suggests `6a6A` |
 | `6a5a` | same rings as `5a6a` | rejected; wrapper suggests `5a6a` |
 
-On a case-sensitive filesystem, the wrapper looks for files such as
-`<collection>_6a.smi` and `<collection>_6a6A.smi`. On a macOS-style collection
-using `Ar`/`Al` filenames, the same user input is translated automatically; for
-example `--ring 6a6A` resolves to `<collection>_6Ar6Al.smi`. The wrapper probes
+The wrapper expects this layout, under `--collections-dir`:
+
+```text
+<collections-dir>/<collection>/ring_replacement_<collection>/<collection>_6a.smi
+```
+
+For example, `--ring 6a` resolves to
+`<collections-dir>/<collection>/ring_replacement_<collection>/<collection>_6a.smi`,
+and `--ring 6a6A` to `<collection>_6a6A.smi` in the same directory. A flat
+layout (`<collections-dir>/<collection>/<collection>_6a.smi`, without the
+`ring_replacement_<collection>` subdirectory) is rejected with an error. On a
+macOS-style collection using `Ar`/`Al` filenames, the same user input is
+translated automatically; for example `--ring 6a6A` resolves to
+`<collection>_6Ar6Al.smi` in that directory. The layout and the flat-layout
+rejection were run with `--dry-run` and `--list-rings`; the `Ar`/`Al`
+translation was taken from `contrib/bin/ring_replacement.py` and not run. The wrapper probes
 for the common six-membered aromatic collection, `6a` or `6Ar`, to determine the
 preferred filename convention, with a fallback based on the files present.
 

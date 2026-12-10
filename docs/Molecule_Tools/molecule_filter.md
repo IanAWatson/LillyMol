@@ -136,12 +136,21 @@ file, while still retaining the overall utility as an extra column.
 | `-F <fname>` | Textproto configuration file. Required. |
 | `-l` | Reduce each input record to the largest fragment before molecule-level processing. |
 | `-c` | Remove all chirality before molecule-level processing. |
-| `-g ...` | Apply LillyMol chemical standardisation options. |
+| `-g ...` | Apply LillyMol chemical standardisation to each molecule before the property checks, for example `-g all`. Enter `-g help` for the qualifiers. A standardised molecule is written as modified SMILES. |
 | `-B <fname>` | Write rejected input records to `<fname>.smi`. |
 | `-u` | With utilities, write `smiles id overall_utility` instead of a descriptor table. |
+| `-i seek=<N>` | Start reading each input file at byte offset `N`. |
+| `-i stop=<N>` | Stop reading each input file once the file position reaches byte offset `N`. |
+| `-A <spec>` | Aromaticity model, for example `-A D` for Daylight. Applied to input parsing; see `docs/Molecule_Lib/aromaticity.md`. |
+| `-E <symbol>` | Element specification, applied to input parsing; see `docs/Molecule_Lib/elements.md`. |
 | `-v` | Verbose output, including rejection summary. |
 
-Standard LillyMol aromaticity and element options are also accepted.
+`-i seek` and `-i stop` take byte offsets, not record numbers, so `seek` should
+point at the start of a line. Otherwise the first record read is a fragment of
+a line. For example, with `CC ethane` (10 bytes) as the first line of
+`mf.smi`, `-i seek=12` reads `O ethanol` rather than `CCO ethanol`.
+`-i stop` processes the record that crosses the offset and then stops.
+Other `-i` qualifiers are rejected at startup.
 
 ## Hard filters
 
@@ -192,7 +201,23 @@ min_sp3_carbon_fraction: 0.20
 max_aromatic_density: 0.8
 max_chiral: 2
 max_number_fragments: 2
+min_amw: 100
+max_amw: 600
+min_hba_rdkit: 0
+max_hba_rdkit: 10
+min_hbd_rdkit: 0
+max_hbd_rdkit: 5
+min_distance: 2
+min_largest_ring_size: 0
 ```
+
+`min_amw` and `max_amw` are average molecular weight with hydrogens included.
+`min_hba_rdkit`/`max_hba_rdkit` and `min_hbd_rdkit`/`max_hbd_rdkit` are
+RDKit-compatible hydrogen bond counts, which differ from the Lipinski counts
+`min_hba`/`max_hba` and `min_hbd`/`max_hbd`. `min_distance` is the lower bound
+on the longest interatomic path, the counterpart of `max_distance`, and it
+enables largest-fragment processing in the same way. `min_largest_ring_size`
+is the lower bound matching `max_largest_ring_size`.
 
 As written, this example is not intended as a recommended filter. It is an
 illustration of available fields. In particular, it is usually unnecessary to
@@ -250,6 +275,7 @@ Canonical utility feature names are:
 
 ```text
 natoms
+amw
 nrings
 heteroatom_count
 heteroatom_fraction
@@ -263,6 +289,8 @@ alogp
 xlogp
 hba
 hbd
+hba_rdkit
+hbd_rdkit
 largest_ring_size
 halogen_count
 max_distance
@@ -271,6 +299,7 @@ sp3_carbon_fraction
 aromatic_density
 chiral
 number_fragments
+qed
 ```
 
 Recognised aliases are:
@@ -287,7 +316,14 @@ nfrag
 fragments
 fraction_csp3
 fcsp3
+mw
+molecular_weight
 ```
+
+`amw` is the average molecular weight with hydrogens included, the same
+quantity as `min_amw`/`max_amw`. `hba_rdkit` and `hbd_rdkit` are the
+RDKit-compatible hydrogen bond counts, as for the hard filters of the same
+name. `qed` is the QED drug-likeness score.
 
 `sp3_carbon_fraction` is the fraction of carbon atoms that are fully saturated
 sp3 carbons. The denominator is the number of carbon atoms, not the total atom
@@ -319,7 +355,7 @@ Use `-l` when salts or mixtures should be reduced before molecule-level checks.
 molecule_filter -F config.textproto -l input.smi > passed.smi
 ```
 
-If `max_distance` is specified and `-l` is not present, `molecule_filter`
+If `min_distance` or `max_distance` is specified and `-l` is not present, `molecule_filter`
 automatically enables largest-fragment processing, because longest-path checks
 are meaningful only within a fragment.
 
@@ -412,6 +448,7 @@ for speed.
 - `required_smarts` and `must_not_have_smarts` are present in the proto but are
   not implemented. For structural queries, it is usually better to combine this
   tool with `tsubstructure`.
-- `-c` cannot be combined with `max_chiral`; removing chirality and filtering on
-  chirality are contradictory.
+- `-c` cannot be combined with `min_chiral` greater than 0, or with `max_chiral`;
+  removing chirality and filtering on chirality are contradictory. The tool
+  refuses the combination at startup (exit 1).
 - Utility mode changes output format unless `-u` is used.

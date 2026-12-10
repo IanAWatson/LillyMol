@@ -36,14 +36,14 @@ to rebuild the molecule.
 The fundamental idea behind the methodologies outlined here is the idea that SAFE fragments
 can be interchanged with others, just by adjusting the ring numbers. So if the starting
 fragment includes ring number `%12` then another SAFE fragment with just one ring number
-can be substitued, as long as its ring number is converted to `%12`. Similarly for
+can be substituted, as long as its ring number is converted to `%12`. Similarly for
 SAFE fragments with two join points, etc. These string operations are cheap.
 
 The tools outlined below can impose constraints on other aspects of any proposed
 change based on swapping a SAFE fragment.
 
 ## De-Novo Generation
-There are thre modes of operation:
+There are three modes of operation:
 
 1. Replace a SAFE fragment with a random fragment from a library.
 2. Replace a SAFE fragment with each plausible fragment from a library.
@@ -371,8 +371,8 @@ safe_generate ... -L library.textproto -C generate.config file.safe.smi > new_mo
  -Y <query>             queries for atoms that are allowed to change
  -N <query>             queries for atoms that are NOT allowed to change
  -z i                   ignore molecules not matching queries
- -x extra=<n>           the number of extra atoms in a fragment being substitued
- -x fewer=<n>           the number of fewer atoms in a fragment being substitued
+ -x extra=<n>           the number of extra atoms in a fragment being substituted
+ -x fewer=<n>           the number of fewer atoms in a fragment being substituted
  -n <n>                 number of molecules to generate by fragment swap from library
  -b <n>                 number of molecules to generate by breeding
  -e <n>                 for each molecule, exhaustively scan the library(s) making all possibilities.
@@ -416,7 +416,7 @@ possibilities are available - that molecule generated over
 Given that the path through a molecule is arbitrary, something
 like an amide fragment can equally likely appear as `[1N]%11[1C](=O)%12` or
 as `[1C]%11(=O)-[1N]%12`, which means that if both are present in a 
-fragment library, then bidirctional amide formation will be observed.
+fragment library, then bidirectional amide formation will be observed.
 Note that even if unique smiles are used, there will still be
 arbitrary numbers of amide SAFE fragments in either direction.
 

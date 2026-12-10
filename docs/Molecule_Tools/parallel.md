@@ -39,6 +39,7 @@ Currently the following utilities are provided
 . fileconv_parallel
 . iwdescr_parallel
 . tsubstructure_parallel
+. molecule_filter_parallel
 . trxn_parallel
 . gfp_make_parallel
 . unique_molecules_parallel

@@ -5,31 +5,34 @@ starting molecules. The workflows are aimed at data augmentation and pretraining
 where the goal is a large, chemically plausible population of molecules around
 compounds of interest, not an exhaustive enumeration of analogues.
 
-The generated molecules are used for two main purposes:
-
-1. Classic de novo generation, producing virtual molecules for use in models.
-2. Generating molecules for pretraining AI models.
+The generated molecules are intended for augmenting training sets and for
+pretraining AI models.
 
 The workflows below assume that you have a starting SMILES file, `start.smi`,
-containing molecules worth augmenting. Product counts and run times quoted in
-this document come from earlier runs with the options shown. They depend on the
-input, the options and the hardware, so treat them as indicative only.
+containing molecules worth augmenting. Timings and product counts quoted in this
+document were measured on an Intel Xeon Platinum 8488C server with 32 logical
+CPUs and 61 GB of memory. They depend on the input, the options and the hardware,
+so treat them as indicative only.
 
 ## Choosing a Generator
 
 Several LillyMol tools can generate new molecules from a starting set. They use
 very different strategies, and it is usually worth trying more than one method.
 
-| Tool | Strategy | Typical scale |
-| ---- | -------- | ------------- |
-| [medchem_wizard](/docs/Molecule_Tools/medchemwizard.md) | reaction-driven transformations | moderate |
-| [minor_changes](/docs/Molecule_Tools/minor_changes.md) | small local edits to one molecule | moderate |
-| [random_molecular_permutations](/docs/Molecule_Tools/random_molecular_permutations.md) | larger random edits from fragment rules | tunable |
-| [sidechain_switcheroo](/docs/Molecule_Tools/sidechain_switcheroo.md) | swaps sidechains found within the input set | high, input-size dependent |
-| [safe_generate](/docs/Molecule_Tools/SAFE.md) | text-based SAFE fragment replacement and breeding | high, library dependent |
-| [substituent_identification](/docs/Molecule_Tools/substituent_identification.md) | local matched-pair-like substituent replacement | library dependent |
-| [ring_replacement](/docs/Molecule_Tools/ring_replacement.md) | exact ring replacement from a ring library | moderate |
-| [ring_replacement_inexact](/docs/Molecule_Tools/ring_replacement.md) | broader ring replacement from a ring library | moderate to high |
+| Tool | Strategy | Behaviour | Typical scale |
+| ---- | -------- | --------- | ------------- |
+| [medchem_wizard](/docs/Molecule_Tools/medchemwizard.md) | reaction-driven transformations | exhaustive, deterministic | moderate |
+| [minor_changes](/docs/Molecule_Tools/minor_changes.md) | small local edits to one molecule | exhaustive | moderate |
+| [random_molecular_permutations](/docs/Molecule_Tools/random_molecular_permutations.md) | larger random edits from fragment rules | stochastic | tunable |
+| [sidechain_switcheroo](/docs/Molecule_Tools/sidechain_switcheroo.md) | swaps sidechains found within the input set | exhaustive, deterministic | can blow up combinatorially |
+| [safe_generate](/docs/Molecule_Tools/SAFE.md) | text-based SAFE fragment replacement and breeding | stochastic by default, exhaustive with `-e` | high, library dependent |
+| [substituent_identification](/docs/Molecule_Tools/substituent_identification.md) | local matched-pair-like substituent replacement | exhaustive | library dependent |
+| [ring_replacement](/docs/Molecule_Tools/ring_replacement.md) | exact ring replacement from a ring library | exhaustive | moderate |
+| [ring_replacement_inexact](/docs/Molecule_Tools/ring_replacement.md) | broader ring replacement from a ring library | bounded by `-x`, which variants are kept is arbitrary | moderate to high |
+
+"Exhaustive" means the tool explores every opportunity allowed by its options and
+limits. "Stochastic" means it samples, so a run explores only part of the
+possible space, so repeat runs can give different products.
 
 Some tools operate on individual molecules, while others operate on a set of
 molecules and so can create hybrids within the starting set. Tools that make
@@ -145,15 +148,18 @@ atom) and sidechain (second matched atom). `-x 2` permits up to two sites to be
 permuted at once. `-X <n>` keeps only the `<n>` smallest sidechains found, which
 is a useful way to reduce the number of products.
 
-This can generate very large numbers of molecules from large, diverse input sets.
-Because the fundamental operation is exchanging sidechains within the input,
-splitting the input changes the accessible sidechain combinations. Do not split
-it unless that is intentional.
+The tool is exhaustive and deterministic, so every permitted combination is
+generated. On large, diverse sets of starting molecules this can blow up
+combinatorially: the number of products grows with the number of distinct
+sidechains in the input, and the limits `-x` and `-X` are the main controls.
+Because the operation exchanges sidechains within the input, splitting the input
+changes the accessible sidechain combinations, so do not split it unless that is
+intentional.
 
-Starting with a random set of 2000 ChEMBL molecules, which are by definition
-diverse, the tool had generated about 16M molecules in about 20 minutes and had
-not finished. This tool is designed for focussed sets of related molecules rather
-than diverse sets.
+On a random set of 2000 ChEMBL molecules, which are by definition diverse, the run
+had produced about 16M molecules after 20 minutes and 55.4M after 1 hour 15
+minutes. It was not stopped, and the count was still rising. This tool is best
+suited to focussed sets of related molecules.
 
 ### SAFE Generate
 
@@ -184,18 +190,23 @@ library form that `safe_generate` reads, so it is passed directly with `-L`; it
 does not need to go through `mol2SAFE`.
 
 ```bash
-safe_generate -n 1000 -b 1000 -e 0 -L frag.textproto -L start.lib.textproto \
+safe_generate -n 1000 -b 1000 -L frag.textproto -L start.lib.textproto \
   start.safe.smi > products.smi
 ```
 
 - `-n 1000` requests up to 1000 products from each starting molecule by replacing
-  SAFE fragments with library fragments.
+  SAFE fragments with randomly chosen library fragments. This mode is stochastic.
 - `-b 1000` requests up to 1000 products by breeding fragments between input
   molecules.
-- `-e 0` disables exhaustive library replacement. Increase it if you want that
-  mode.
+- `-e <n>` adds exhaustive replacement from each library, writing at most `<n>`
+  accepted variants per input molecule per library. `-e 0` removes the limit, which
+  can produce very large outputs, so it is not used in this example. `-e` needs a
+  fragment library.
 - `-C <file>` optionally supplies a `safe_generate` textproto configuration. The
   example runs without one.
+
+The three modes run one after another in a single invocation, so `-n`, `-b` and
+`-e` can be combined.
 
 Using only the starting set as the library (no `frag.textproto`), with the same
 2000-molecule input, `safe_generate` produced 171k products in 4 minutes 48
@@ -222,6 +233,10 @@ This may take a while. `-Y rpt=10000` reports progress every 10,000 molecules.
 The database size depends strongly on the maximum radius (`-R`) and the maximum
 substituent size (`-M`).
 
+`Makefile.collection` builds `substituent.5.bdb` in the same way from a large
+compound collection. That database is very broad, so for many tasks it will
+contain substituents that are too diverse for the starting set.
+
 Once the database has been built, use it to replace substituents in the starting
 set:
 
@@ -246,13 +261,14 @@ input molecules generated 12.4M products in about 20 minutes. A broader variant
 is:
 
 ```bash
-substituent_identification -v -d substituent.5.bdb -M 8 -y -k -r 2 ...
+substituent_identification -v -d substituent.5.bdb -M 8 -y -k -r 2 -I \
+  -Y maxgen=100 start.smi > products.smi
 ```
 
 This allows substituents of up to 8 atoms, processes all atoms with hydrogens
 and all non-ring single bonds (`-y`), and uses a radius-2 context for comparable
-fragment swaps (`-r 2`). The `...` stands for the input file and any other
-options you need.
+fragment swaps (`-r 2`). `-Y maxgen=100` is kept as a guard against very large
+output.
 
 ## Ring Generators
 
@@ -280,10 +296,20 @@ list is needed.
 ring_replacement -R F:rings.list -n 10 -s '[R]' -z i -u -d -I . start.smi > products.smi
 ```
 
-`-s '[R]'` selects any ring atom. `-u` writes unique products only, and `-d`
-does not preserve substitution patterns. To limit how much the molecular formula
-can change, use `-f <n>`, which allows a ring replacement only when the formula
-differs by at most `<n>` (minimum 2, must be even).
+`-s '[R]'` selects any ring atom. `-u` writes unique products only.
+
+By default a replacement ring is used only if it has been observed with the same
+substitution pattern as the starting ring. So a para-substituted ring is replaced
+only by rings seen with a para substitution pattern. `-d` relaxes that
+requirement, so a substitution pattern can be generated on a ring that has never
+been observed with it. This gives many more products, some of them chemically
+unusual. To limit how much the molecular formula can change, use `-f <n>`, which
+allows a ring replacement only when the formula differs by at most `<n>` (minimum
+2, must be even).
+
+The names in `rings.list` are resolved relative to the list's directory unless
+they are absolute, so keep the list beside the ring files. `Makefile.collection`
+does this.
 
 Running with the rings restricted to at least 10 exemplar structures, this
 generated 178k molecules in 2 minutes 28 seconds.
@@ -303,9 +329,10 @@ to limit the number of products per starting molecule; it is worth setting for
 exploratory runs. Use `-e` to keep same-ring attachment relationships from the
 starting molecule.
 
-If you plan to run `ring_replacement_inexact`, running exact `ring_replacement`
-may be unnecessary, because exact replacements should generally be a subset of
-the inexact output.
+`ring_replacement_inexact` output will include many of the products of exact
+`ring_replacement`, as well as replacements with different ring topologies. The two
+tools use different code paths, so the overlap is not guaranteed and has not been
+tested. Run both if you need the exact products.
 
 Starting with 2000 random ChEMBL molecules, `ring_replacement_inexact` generated
 10.9M molecules in about 26 minutes. These molecules are likely to be further
@@ -338,24 +365,26 @@ Run each raw product file through `fileconv` before combining product streams:
 fileconv -V -g all -I change -v -f lod -S products_ok products.smi
 ```
 
-This writes `products_ok.smi`. It:
-
-- discards molecules with abnormal valences (`-V`);
-- applies chemical standardisation (`-g all`);
-- changes isotopic atoms to their normal form (`-I change`);
-- keeps the fragment with the most organic atoms and desirable features (`-f lod`).
-
-You may also want atom-count limits with `-c` and `-C`, or ring limits with `-r`
-and `-R`.
+This writes `products_ok.smi`. The options discard molecules with abnormal
+valences (`-V`), standardise them (`-g all`), remove isotopic labels (`-I change`)
+and keep the best fragment (`-f lod`). Atom-count and ring limits are available
+with `-c`, `-C`, `-r` and `-R`.
 
 If you need to keep track of which generator produced each molecule, record that
 before combining the product files. `medchem_wizard -W <sep>` appends reaction
-names to its products; for other tools, add a tag to each file's SMILES records
-with a simple script.
+names to its products. For other tools, append a tag to each record:
+
+```bash
+awk -v g=minor_changes '{ print $0, g }' products.smi > products_tagged.smi
+```
+
+This adds the tag as a further word on each line, so it becomes part of the name
+field.
 
 These virtual molecules were not generated with a general reactivity or
-undesirable-functionality filter, so this is also a good stage to apply Medchem
-Rules or project-specific filters.
+undesirable-functionality filter, so this is also a good stage to apply
+[Lilly Medchem Rules](/docs/GettingStarted.md#medchem-rules) or project-specific
+filters.
 
 After cleanup, combine the product files and deduplicate them. For large files,
 use [unique_molecules_parallel](/docs/Molecule_Tools/unique_molecules_parallel.md):
@@ -366,6 +395,40 @@ unique_molecules_parallel.sh -thr 16 -S unique generated.smi
 
 Use a thread count appropriate for the machine. Depending on how many molecules
 were generated, this may be the longest step in the workflow.
+
+## Triage and Substructure Filtering
+
+Generated sets are usually much larger than needed, so a fast first pass on
+simple properties and substructures is worth doing before the slower steps.
+
+[molecule_filter](/docs/Molecule_Tools/molecule_filter.md) applies hard limits on
+simple molecular descriptors, such as atom count, ring count and alogP, set in a
+textproto file. It writes the molecules that pass. It can also score the survivors
+with utility functions.
+
+```bash
+molecule_filter -F config.textproto products_ok.smi > passed.smi
+```
+
+For large inputs, `molecule_filter_parallel.sh` runs the same filter on several
+threads with the same options. It accepts only one input file.
+
+```bash
+molecule_filter_parallel.sh -thr 16 -F config.textproto products_ok.smi > passed.smi
+```
+
+For positive or negative substructure filtering, use
+[tsubstructure](/docs/Molecule_Tools/tsubstructure.md) through
+`tsubstructure_parallel.sh`. `-m` writes the matching molecules and `-n` writes the
+non-matching ones, so one run splits the set in two. Both need named files rather
+than stdout.
+
+```bash
+tsubstructure_parallel.sh -thr 16 -m matched.smi -n unmatched.smi -s 'c1ccccc1' products_ok.smi
+```
+
+Omit `-n` if you only want the matches. The [tsubstructure](/docs/Molecule_Tools/tsubstructure.md)
+documentation describes the query options for more complex queries.
 
 ## Proximity to Starting Molecules
 

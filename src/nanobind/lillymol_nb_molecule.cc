@@ -344,13 +344,13 @@ BindMolecule(nb::module_& m) {
       .def("IsAtomInRingOfSize",
            [](RingInfo& ring_info, atom_number_t atom, int ring_size) {
              CheckAtomNumber(*ring_info.mol, atom);
-             return ring_info.mol->in_ring_of_given_size(atom, ring_size);
+             return static_cast<bool>(ring_info.mol->in_ring_of_given_size(atom, ring_size));
            },
            nb::arg("atom"), nb::arg("ring_size"))
       .def("is_atom_in_ring_of_size",
            [](RingInfo& ring_info, atom_number_t atom, int ring_size) {
              CheckAtomNumber(*ring_info.mol, atom);
-             return ring_info.mol->in_ring_of_given_size(atom, ring_size);
+             return static_cast<bool>(ring_info.mol->in_ring_of_given_size(atom, ring_size));
            },
            nb::arg("atom"), nb::arg("ring_size"))
       .def("AreAtomsInSameRing",
@@ -417,7 +417,7 @@ BindMolecule(nb::module_& m) {
            "Return an independent copy of the molecule")
       .def("build_from_smiles",
            [](Molecule& mol, const std::string& smiles) {
-             return mol.build_from_smiles(smiles);
+             return static_cast<bool>(mol.build_from_smiles(smiles));
            },
            nb::arg("smiles"))
       .def("ok", [](const Molecule& mol) { return static_cast<bool>(mol.ok()); })
@@ -511,13 +511,19 @@ BindMolecule(nb::module_& m) {
       .def("in_ring_of_size",
            [](Molecule& mol, atom_number_t atom, int ring_size) {
              CheckAtomNumber(mol, atom);
-             return mol.in_ring_of_given_size(atom, ring_size);
+             return static_cast<bool>(mol.in_ring_of_given_size(atom, ring_size));
            },
            nb::arg("atom"), nb::arg("ring_size"))
+      .def("in_ring_of_given_size",
+           [](Molecule& mol, atom_number_t atom, int ring_size) {
+             CheckAtomNumber(mol, atom);
+             return static_cast<bool>(mol.in_ring_of_given_size(atom, ring_size));
+           },
+           nb::arg("atom"), nb::arg("ring_size"), "Alias for in_ring_of_size")
       .def("IsAtomInRingOfSize",
            [](Molecule& mol, atom_number_t atom, int ring_size) {
              CheckAtomNumber(mol, atom);
-             return mol.in_ring_of_given_size(atom, ring_size);
+             return static_cast<bool>(mol.in_ring_of_given_size(atom, ring_size));
            },
            nb::arg("atom"), nb::arg("ring_size"))
       .def("NumAtomRings",
@@ -582,7 +588,7 @@ BindMolecule(nb::module_& m) {
       .def("is_spiro_fused",
            [](Molecule& mol, atom_number_t atom) {
              CheckAtomNumber(mol, atom);
-             return mol.is_spiro_fused(atom);
+             return static_cast<bool>(mol.is_spiro_fused(atom));
            },
            nb::arg("atom"), "True if atom is spiro fused")
       .def("label_atoms_by_atom_number",
@@ -697,7 +703,7 @@ BindMolecule(nb::module_& m) {
            "Return the number of atoms in the largest fragment")
       .def("remove_non_periodic_table_elements", &Molecule::remove_all_non_natural_elements,
            "Remove non periodic table elements")
-      .def("organic_only", nb::overload_cast<>(&Molecule::organic_only, nb::const_),
+      .def("organic_only", [](const Molecule& mol) { return static_cast<bool>(mol.organic_only()); },
            "True if only organic elements are present")
       .def("non_organic_atom_count", &Molecule::non_organic_atom_count,
            "Return the number of non-organic atoms")
@@ -718,7 +724,7 @@ BindMolecule(nb::module_& m) {
       .def("set_atomic_number",
            [](Molecule& mol, atom_number_t atom, atomic_number_t z) {
              CheckAtomNumber(mol, atom);
-             return mol.set_atomic_number(atom, z);
+             mol.set_atomic_number(atom, z);
            },
            nb::arg("atom"),
            nb::arg("atomic_number"), "Set the atomic number for atom")
@@ -741,12 +747,15 @@ BindMolecule(nb::module_& m) {
       .def("set_bond_type_between_atoms",
            [](Molecule& mol, atom_number_t a1, atom_number_t a2, BondType bond_type) {
              CheckAtomNumbers(mol, a1, a2);
-             return mol.set_bond_type_between_atoms(a1, a2, ToLillyMolBondType(bond_type));
+             if (mol.bond_between_atoms_if_present(a1, a2) == nullptr) {
+               throw nb::value_error("atoms are not bonded");
+             }
+             mol.set_bond_type_between_atoms(a1, a2, ToLillyMolBondType(bond_type));
            },
            nb::arg("a1"), nb::arg("a2"), nb::arg("bond_type"), "Set bond type")
       .def("add", [](Molecule& mol, const Molecule& other) { return mol.add_molecule(&other); },
            nb::arg("other"), "Add molecule as a separate fragment")
-      .def("assign_bond_numbers_to_bonds", &Molecule::assign_bond_numbers_to_bonds)
+      .def("assign_bond_numbers_to_bonds", [](Molecule& mol) { mol.assign_bond_numbers_to_bonds(); })
       .def("bond_between_atoms",
            [](const Molecule& mol, atom_number_t a1, atom_number_t a2) -> const Bond* {
              CheckAtomNumbers(mol, a1, a2);
@@ -847,7 +856,7 @@ BindMolecule(nb::module_& m) {
       .def("is_halogen",
            [](const Molecule& mol, atom_number_t atom) {
              CheckAtomNumber(mol, atom);
-             return mol.is_halogen(atom);
+             return static_cast<bool>(mol.is_halogen(atom));
            },
            nb::arg("atom"), "True if atom is a halogen")
       .def("smarts_equivalent_for_atom",
@@ -908,13 +917,16 @@ BindMolecule(nb::module_& m) {
       .def("invert_chirality_on_atom",
            [](Molecule& mol, atom_number_t atom) {
              CheckAtomNumber(mol, atom);
-             return mol.invert_chirality_on_atom(atom);
+             if (mol.chiral_centre_at_atom(atom) == nullptr) {
+               throw nb::value_error("atom is not a chiral centre");
+             }
+             mol.invert_chirality_on_atom(atom);
            },
            nb::arg("atom"))
       .def("remove_chiral_centre_at_atom",
            [](Molecule& mol, atom_number_t atom) {
              CheckAtomNumber(mol, atom);
-             return mol.remove_chiral_centre_at_atom(atom);
+             return static_cast<bool>(mol.remove_chiral_centre_at_atom(atom));
            },
            nb::arg("atom"))
       .def("chiral_centres",
@@ -994,7 +1006,7 @@ BindMolecule(nb::module_& m) {
              return mol.set_formal_charge(atom, formal_charge);
            },
            nb::arg("atom"), nb::arg("formal_charge"))
-      .def("has_formal_charges", nb::overload_cast<>(&Molecule::has_formal_charges, nb::const_))
+      .def("has_formal_charges", [](const Molecule& mol) { return static_cast<bool>(mol.has_formal_charges()); })
       .def("number_formal_charges", nb::overload_cast<>(&Molecule::number_formally_charged_atoms, nb::const_))
       .def("net_formal_charge", nb::overload_cast<>(&Molecule::net_formal_charge, nb::const_))
       .def("molecular_formula",
@@ -1023,7 +1035,7 @@ BindMolecule(nb::module_& m) {
       .def("implicit_hydrogens_known",
            [](Molecule& mol, atom_number_t atom) {
              CheckAtomNumber(mol, atom);
-             return mol.implicit_hydrogens_known(atom);
+             return static_cast<bool>(mol.implicit_hydrogens_known(atom));
            },
            nb::arg("atom"))
       .def("make_implicit_hydrogens_explicit", nb::overload_cast<>(&Molecule::make_implicit_hydrogens_explicit))
@@ -1036,10 +1048,10 @@ BindMolecule(nb::module_& m) {
       .def("RemoveHs", [](Molecule& mol) { return mol.remove_all(1); })
       .def("to_scaffold", &ToScaffoldInPlace, "Convert to scaffold in place")
       .def("scaffold", &ScaffoldMolecule, "Return a new Molecule containing the scaffold")
-      .def("change_to_graph_form", nb::overload_cast<>(&Molecule::change_to_graph_form),
+      .def("change_to_graph_form", [](Molecule& mol) { mol.change_to_graph_form(); },
            "Convert to default graph form in place")
       .def("to_graph",
-           [](Molecule& mol, const Mol2Graph& mol2graph) { return mol.change_to_graph_form(mol2graph); },
+           [](Molecule& mol, const Mol2Graph& mol2graph) { mol.change_to_graph_form(mol2graph); },
            nb::arg("mol2graph"), "Convert to graph form under Mol2Graph control")
       .def("valence_ok", [](Molecule& mol) { return static_cast<bool>(mol.valence_ok()); })
       .def("valence_ok",
@@ -1093,10 +1105,10 @@ BindMolecule(nb::module_& m) {
                throw std::invalid_argument("sort_atoms requires one value per atom");
              }
              static constexpr int kAscending = 1;
-             return mol.sort(order.data(), kAscending);
+             mol.sort(order.data(), kAscending);
            },
            nb::arg("order"), "Sort atoms by ascending values in order")
-      .def("compute_distance_matrix", &Molecule::recompute_distance_matrix,
+      .def("compute_distance_matrix", [](Molecule& mol) { mol.recompute_distance_matrix(); },
            "Compute or recompute the topological distance matrix")
       .def("renumber_atoms",
            [](Molecule& mol, const std::vector<int>& new_number) {
@@ -1115,7 +1127,7 @@ BindMolecule(nb::module_& m) {
                }
                seen[destination] = 1;
              }
-             return mol.renumber_atoms(new_number.data());
+             mol.renumber_atoms(new_number.data());
            },
            nb::arg("new_number"), "Renumber atoms")
       .def("smiles_starting_with_atom",
@@ -1143,7 +1155,7 @@ BindMolecule(nb::module_& m) {
       .def("are_bonded",
            [](const Molecule& mol, atom_number_t a1, atom_number_t a2) {
              CheckAtomNumbers(mol, a1, a2);
-             return mol.are_bonded(a1, a2);
+             return static_cast<bool>(mol.are_bonded(a1, a2));
            },
            nb::arg("a1"), nb::arg("a2"), "True if atoms are bonded")
       .def("bonds_between", [](Molecule& mol, atom_number_t a1, atom_number_t a2) {
@@ -1392,7 +1404,7 @@ BindMolecule(nb::module_& m) {
            "Translate selected atoms where to_move[i] == flag")
       .def("rotate",
            [](Molecule& mol, const Coordinates& axis, angle_t angle) {
-             return mol.rotate_atoms(axis, angle);
+             return static_cast<bool>(mol.rotate_atoms(axis, angle));
            },
            nb::arg("axis"), nb::arg("angle"), "Rotate all atoms around axis")
       .def("rotate",
@@ -1401,7 +1413,7 @@ BindMolecule(nb::module_& m) {
              if (static_cast<int>(to_move.size()) != mol.natoms()) {
                throw std::invalid_argument("rotate selection requires one value per atom");
              }
-             return mol.rotate_atoms(axis, angle, to_move.data(), flag);
+             return static_cast<bool>(mol.rotate_atoms(axis, angle, to_move.data(), flag));
            },
            nb::arg("to_move"), nb::arg("flag"), nb::arg("axis"), nb::arg("angle"),
            "Rotate selected atoms where to_move[i] == flag")
@@ -1450,7 +1462,8 @@ BindMolecule(nb::module_& m) {
            nb::arg("dist"), "Return number of non-bonded atom pairs closer than dist")
       .def("highest_coordinate_dimensionality", &Molecule::highest_coordinate_dimensionality,
            "Return highest coordinate dimensionality present")
-      .def("discern_chirality_from_3d_structure", &Molecule::discern_chirality_from_3d_structure,
+      .def("discern_chirality_from_3d_structure",
+           [](Molecule& mol) { return static_cast<bool>(mol.discern_chirality_from_3d_structure()); },
            "Perceive chiral centres from 3D coordinates")
       .def("debug_string", &Molecule::debug_string,
            "Return a dump of internal data structures")

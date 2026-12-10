@@ -451,6 +451,8 @@ A descriptor generator [make_descriptors](Molecule_Tools/make_descriptors.md).
 
 ## make_these_molecules
 Given a combinatorial library scheme, make specific molecules from among those possible.
+See [make_these_molecules](Molecule_Tools/make_these_molecules.md) for reagent
+identifiers, embedded reagents, reaction sequences, and preprocessing options.
 
 ## marvin2gfp
 Convert Marvin fingerprint output to gfp form.

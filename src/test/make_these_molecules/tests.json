@@ -37,6 +37,11 @@
           "args": [ " -E autocreate -A D -z i -z f -l -R #{indir}/amideFormation.rxn -R #{indir}/amideFormation.rxn",
                    " -M #{indir}/products.lbl #{indir}/amines.smi #{indir}/enamine_bb.smi #{indir}/acids.smi " ],
           "comment": [ "Simple test" ]
+        },
+        {
+          "name": "correctness",
+          "difftool": "diff",
+          "shell_script": {"script_name": "run_test.py"}
         }
     ]
 }

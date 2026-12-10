@@ -1995,7 +1995,7 @@ trxn(int argc, char** argv) {
         j.remove_leading_chars(9);
         if (! j.numeric_value(bump_check_min_separation) || bump_check_min_separation < 2) {
           cerr << "The Bump Check Minimum Separation BCMINSEP must be a whole +ve number\n";
-          return 0;
+          return 1;
         }
         if (verbose) {
           cerr << "Will only bump check atoms that are more than " << bump_check_min_separation
@@ -2216,7 +2216,13 @@ trxn(int argc, char** argv) {
   if (cl.option_present('y')) {
     number_secondary_reactions = cl.option_count('y');
 
-    assert(1 == number_secondary_reactions);  // limitation for now, fix this sometime
+    // Limitation for now, fix this sometime. perform_secondary_reactions() relies on
+    // there being exactly one secondary reaction.
+    if (number_secondary_reactions > 1) {
+      cerr << "Only one secondary reaction file can be specified with -y, '"
+           << number_secondary_reactions << "' given\n";
+      return 1;
+    }
 
     secondary_reactions = new IWReaction[number_secondary_reactions];
 

@@ -156,7 +156,6 @@ usage(int rc) {
   cerr << "  -r             find one embedding per root atom match\n";
   cerr << "  -c             remove chirality before doing any matching\n";
   cerr << "  -l             reduce to largest fragment before doing search\n";
-//cerr << "  -p             respect aromaticity of smarts queries\n";
 //cerr << "  -K             aromatic bonds lose their Kekule forms - no longer match single or double\n";
   cerr << "  -M <...>       miscellaneous query conditions, enter '-M help' for details\n";
   cerr << "  -R <fname>     create report file, how many times each query matches. Enter '-R help' for info\n";
@@ -2410,7 +2409,7 @@ FinishOutputs(const resizable_array_p<Substructure_Hit_Statistics>& queries) {
 static int
 tsubstructure(int argc, char** argv) {
   Command_Line cl(argc, argv,
-                  "w:W:y:R:X:hj:J:E:rcls:S:t:A:K:bBfm:n:uvo:i:q:ag:pkG:Y:N:H:M:x:T:P:");
+                  "w:W:y:R:X:hj:J:E:rcls:S:t:A:K:bBfm:n:uvo:i:q:ag:kG:Y:N:H:M:x:T:P:");
 
   if (cl.unrecognised_options_encountered()) {
     usage(1);

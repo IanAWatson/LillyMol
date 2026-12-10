@@ -646,9 +646,14 @@ DicerFragmentsCollate::Report(std::ostream& output) const {
     if (_atoms_in_fragment[i] == 0) {
       continue;
     }
-    output << i << sep << _atoms_in_fragment[i] << sep << _singleton_count[i] << sep <<
-              iwmisc::Fraction<float>(_singleton_count[i], _atoms_in_fragment[i]) << '\n';
-    total_singletons += _singleton_count[i];
+    // _singleton_count is only extended when a singleton is seen, so it may
+    // be shorter than _atoms_in_fragment, including empty. The const
+    // operator[] does not bounds check, so treat out of range as zero.
+    const uint32_t singletons =
+        (i < _singleton_count.number_elements()) ? _singleton_count[i] : 0;
+    output << i << sep << _atoms_in_fragment[i] << sep << singletons << sep <<
+              iwmisc::Fraction<float>(singletons, _atoms_in_fragment[i]) << '\n';
+    total_singletons += singletons;
   }
 
   output << total_singletons << " singletons, max count " << _max_count << '\n';

@@ -90,7 +90,7 @@ int
 Element_Transformation::build(const IWString& value) {
   IWString esource(value);
 
-  if (esource.ends_with(",valence")) {
+  if (esource.ends_with(",valence") || esource.ends_with(".valence")) {
     _reverse_bad_valence = 1;
     esource.chop(8);
   }
@@ -126,6 +126,11 @@ Element_Transformation::build(const IWString& value) {
 
   if (nullptr == _to) {
     _to = create_element_with_symbol(ee);
+  }
+
+  if (nullptr == _to) {
+    cerr << "Element_Transformation::build: unknown target element '" << ee << "'\n";
+    return 0;
   }
 
   return 1;

@@ -45,10 +45,6 @@ sources and manifest:
 python3 install.py --directory /path/to/collection --platform Darwin
 ```
 
-`common_rings.txt` is an informational subset list with current record counts.
-Its filenames use the Linux convention; substitute `Al` for `A` and `Ar` for
-`a` when using the corresponding installed files on Mac.
-
 ## Collection provenance and format
 
 The current 183 files were supplied from

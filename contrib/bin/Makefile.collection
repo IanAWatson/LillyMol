@@ -101,8 +101,9 @@ $(STEM).dicer_fragments/DICER_1_3.textproto: $(STEM).fragstat
 
 ring_replacement_$(STEM): $(STEM)gO.smi
 	mkdir -p $@
-	ring_extraction -R 7 -k -c -v -S $@/$(STEM) $<
-	ring_extraction -R 7 -k -c -v -S $@/$(STEM) -X noarom $<
+	ring_extraction -R 7 -k -c -v -S $@/$(STEM) -X list=$@/aromatic.list $<
+	ring_extraction -R 7 -k -c -v -S $@/$(STEM) -X noarom -X list=$@/noarom.list $<
+	cat $@/aromatic.list $@/noarom.list > $@/rings.list
 
 $(STEM).substituent.5.bdb: $(STEM)gO.smi
 	substituent_identification -d $@ -B -R 5 -w 10 -M 12 -v -Y dbproto $<

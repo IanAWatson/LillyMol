@@ -4,7 +4,14 @@
  * 1. JCICS, 2001, 41, 321-329, Liu et al
  * 2. JCICS, 1999, 39, 951-957, Liu et al
 
- It looks as if this version assumes no explicit Hydrogen atoms.
+ This is the canonical E-State implementation for LillyMol - it assumes
+ hydrogens are implicit (never atoms of their own), which is how LillyMol
+ molecules are normally held. Explicit hydrogens are refused loudly (see
+ CheckNoExplicitHydrogens below) rather than silently producing a wrong
+ answer or incurring the extra cost of stripping them internally; callers
+ that need to handle a molecule that happens to carry explicit hydrogens
+ should remove them first (Molecule::remove_all(1), the inverse of
+ make_implicit_hydrogens_explicit()).
  */
 
 #include "e_state_computation_procedure.h"
@@ -21,6 +28,28 @@
 #include "Molecule_Lib/molecule.h"
 
 namespace lillymol_estate {
+
+using std::cerr;
+
+// This implementation assumes hydrogens are implicit. An explicit hydrogen
+// atom would be silently treated as any other heavy atom by the loops
+// below (included in the topological distance sums with no special
+// handling), giving a wrong answer with no indication anything was amiss -
+// so refuse loudly instead.
+void
+CheckNoExplicitHydrogens(Molecule& m) {
+  const int n_explicit_h = m.natoms(1);
+  if (n_explicit_h == 0) {
+    return;
+  }
+
+  cerr << "lillymol_estate: FATAL: molecule '" << m.name() << "' has "
+       << n_explicit_h
+       << " explicit hydrogen atom(s) - this E-State implementation assumes"
+          " implicit hydrogens only. Remove explicit hydrogens first"
+          " (Molecule::remove_all(1))\n";
+  ::exit(1);
+}
 
 int
 principal_quantum_number(const atomic_number_t atomic_number_i) {
@@ -167,6 +196,8 @@ int
 determine_atom_e_state_index(Molecule& m, double e_state_index[],
                              const Atom* const* atoms, const atomic_number_t* z,
                              const int* hcount) {
+  CheckNoExplicitHydrogens(m);
+
   int n_atoms = m.natoms();
 
   double* i_state = new double[n_atoms];
@@ -230,6 +261,8 @@ determine_atom_e_state_index(Molecule& m, double e_state_index[]) {
 int
 determine_hydrogen_e_state_index(Molecule& m, double h_e_state_index[],
                                  const atomic_number_t* z) {
+  CheckNoExplicitHydrogens(m);
+
   int n_atoms = m.natoms();
   double* relative_electronegativity = new double[n_atoms];
   std::unique_ptr<double[]> free_relative_electronegativity(relative_electronegativity);

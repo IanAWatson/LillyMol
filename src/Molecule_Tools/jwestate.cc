@@ -25,7 +25,7 @@
 #include "Molecule_Lib/molecule.h"
 #include "Molecule_Lib/standardise.h"
 
-#include "Molecule_Tools/e_state_computation_procedure_ori.h"
+#include "Molecule_Tools/e_state_computation_procedure.h"
 
 using std::cerr;
 using std::endl;
@@ -414,7 +414,7 @@ determine_e_state_atom_type(Molecule& m, int e_state_atom_type[],
             e_state_atom_type[i] = 3;
           }
         } else if (nconi == nbondsi - 1) {
-          int bonds_in_conjugated_system = number_of_bond_in_conjugated_system(m, i);
+          int bonds_in_conjugated_system = lillymol_estate::number_of_bond_in_conjugated_system(m, i);
           if (2 == h_count) {
             e_state_atom_type[i] = 4;
           } else if (1 == h_count) {
@@ -433,7 +433,7 @@ determine_e_state_atom_type(Molecule& m, int e_state_atom_type[],
             }
           }
         } else if (nconi == nbondsi - 2) {
-          if (!is_triple_bonded(m, i)) {
+          if (!lillymol_estate::is_triple_bonded(m, i)) {
             e_state_atom_type[i] = 7;
           } else {
             if (1 == h_count) {
@@ -468,7 +468,7 @@ determine_e_state_atom_type(Molecule& m, int e_state_atom_type[],
             }
           }
         } else if (nconi == nbondsi - 1) {
-          int bonds_in_conjugated_system = number_of_bond_in_conjugated_system(m, i);
+          int bonds_in_conjugated_system = lillymol_estate::number_of_bond_in_conjugated_system(m, i);
 
           if (1 == h_count) {
             if (2 == bonds_in_conjugated_system) {
@@ -805,13 +805,13 @@ jw_e_state(Molecule& m, IWString_and_File_Descriptor& output, double e_state_ind
 
   m.atomic_numbers(z);
 
-  determine_atom_e_state_index(m, e_state_index, z);
+  lillymol_estate::determine_atom_e_state_index(m, e_state_index);
 
   if (fingerprint_output_is_atom_estate) {
     return write_fingerprint(m, z, e_state_index, output);
   }
 
-  determine_hydrogen_e_state_index(m, h_e_state, z);
+  lillymol_estate::determine_hydrogen_e_state_index(m, h_e_state);
 
   if (fingerprint_output_is_hydrogen_estate) {
     return write_fingerprint(m, z, h_e_state, output);
@@ -837,9 +837,10 @@ jw_e_state(Molecule& m, IWString_and_File_Descriptor& output, double e_state_ind
 static int
 jw_e_state(Molecule& m, IWString_and_File_Descriptor& output)
 {
-  m.make_implicit_hydrogens_explicit();  // all hydrogen is needed for the computation of
-                                         // connections and bonds
-
+  // Hydrogens are assumed implicit - lillymol_estate::* will exit loudly
+  // (via CheckNoExplicitHydrogens) if this molecule happens to carry any
+  // explicit hydrogen atoms, rather than silently computing a wrong
+  // answer or paying the cost of stripping them here on every molecule.
   const int n_atoms = m.natoms();
 
   double* tmpd = new double[n_atoms + n_atoms];

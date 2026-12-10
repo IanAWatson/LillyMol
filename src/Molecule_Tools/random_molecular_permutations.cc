@@ -4872,7 +4872,7 @@ usage(int rc) {
        << ")\n";
   cerr << "  -p <perm>      number of permutations to make on each molecule (default "
        << number_perturbations << ")\n";
-  cerr << "  -F query       never change fragments labelled with isotope <isotope>\n";
+  cerr << "  -F <query>     atoms matching <query> are never changed\n";
   cerr << "  -f <isotope>   use <isotope> to label the atoms not to be changed\n";
   cerr << "  -P <file>      file containing transformation probabilities\n";
   cerr << "  -r <size>      never form a ring with <size> atoms or smaller\n";

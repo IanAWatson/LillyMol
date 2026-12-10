@@ -72,7 +72,7 @@ Usage(int rc) {
   // clang-format on
   // clang-format off
   cerr << "Extracts rings and ring systems creating ReplacementRing protos that can be used by ring_replacement\n";
-  cerr << " -S <stem>         create ring data files with <stem>\n";
+  cerr << " -S <stem>         write ring files named <stem>_<label>.smi, one per ring type\n";
   cerr << " -R <rsize>        max ring size to process (def 7)\n";
   cerr << " -Z <size>         max ring system size to process (def 3)\n";
   cerr << " -k                also generate smarts with connectivity not specified\n";
@@ -328,7 +328,8 @@ DisplayDashXOption(int rc) {
  -X noarom  generate smarts that do not specify aromaticity,
             this enables replacing aromatic with aliphatic rings and vice verse
  -X degsqb  write the degree designator as a bracketed range rather than >
- -X list=<fname>  write a list of all files generated to <fname>
+ -X list=<fname>  write the bare names of all files generated, one per line,
+                 for use with ring_replacement -R F:<fname>
 )";
   // clang-format on
 

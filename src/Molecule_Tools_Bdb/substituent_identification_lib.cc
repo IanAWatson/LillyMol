@@ -1148,27 +1148,27 @@ substituents that have been found in the same context.
  -e <max>      during building, concatenate as many as <max> names of exemplar molecules (generate large db)
  -h            during building, discern Hydrogen as a substituent
 
-Options used during addition/replacement
- -m <natoms>   min number of atoms in a substituent. Use -n for as many as 'n' fewer atoms than an existing sidechain.
- -M <natoms>   max number of atoms in a substituent. Use +n for as many as 'n' more atoms than an existing sidechain.
- -q <query>    during addition, query  describing anchor atoms needing new substituents.
- -s <smarts>   during addition, smarts describing anchor atoms needing new substituents.
- -k            during addition, break bond btw first two matched atoms, discard the fragment.
- -D ...        during addition write a database with bitnum->smarts mappings. Enter '-D help' for info.
+Options used during replacement
+ -m <natoms>   min number of atoms in a substituent. -m -<n> instead allows the replacement to have up to <n> fewer atoms than the fragment removed.
+ -M <natoms>   max number of atoms in a substituent. -M +<n> instead allows the replacement to have up to <n> more atoms than the fragment removed.
+ -q <query>    during replacement, query  describing anchor atoms needing new substituents.
+ -s <smarts>   during replacement, smarts describing anchor atoms needing new substituents.
+ -k            during replacement, break bond btw first two matched atoms, discard the fragment.
+ -D ...        during replacement write a database with bitnum->smarts mappings. Enter '-D help' for info.
                containing the second atom, and then look for replacements.
                For example to replace an aniline try    -k -s 'c-[NH2]'
- -y            during addition, process all atoms with H's and all non ring single bonds (no -q or -s).
- -L <natoms>   during addition, max atoms lost from parent with -k option
- -r <bonds>    during addition, min radius to be considered
- -a            during addition, only produce molecules at the largest radius found
- -b S,D,T      during addition, only add via the kinds of bond(s) specified
- -C <natoms>   during addition, discard any products with more than <natoms> atoms
- -H ...        during addition, queries that substituents must     contain, SMARTS:ccc for smarts. See -Y allHmatch.
- -K ...        during addition, queries that substituents must NOT contain, SMARTS:ccc for smarts.
- -p            during addition, write starting molecule
- -u <number>   during addition, min number of example molecules needed for a fragment to be added
- -V <fname>    during addition, avoid forming any of the molecules in <fname>
- -I            during addition, remove isotopes before writing
+ -y            during replacement, process all atoms with H's and all non ring single bonds (no -q or -s).
+ -L <natoms>   during replacement, max atoms lost from parent with -k option
+ -r <bonds>    during replacement, min radius to be considered
+ -a            during replacement, only produce molecules at the largest radius found
+ -b S,D,T      during replacement, only add via the kinds of bond(s) specified
+ -C <natoms>   during replacement, discard any products with more than <natoms> atoms
+ -H ...        during replacement, queries that substituents must     contain, SMARTS:ccc for smarts. See -Y allHmatch.
+ -K ...        during replacement, queries that substituents must NOT contain, SMARTS:ccc for smarts.
+ -p            during replacement, write starting molecule
+ -u <number>   during replacement, min number of example molecules needed for a fragment to be added
+ -V <fname>    during replacement, avoid forming any of the molecules in <fname>
+ -I            during replacement, remove isotopes before writing
  -Y ...        more options, enter '-Y help' for info
  -l            reduce to largest fragment (automatically turned on)
  -c            remove all chirality (automatically turned on during building)
@@ -3765,10 +3765,10 @@ DisplayDashYOptions(int rc) {
  -Y textproto=<fname> during building also write database contents as textproto form to <fname>.
  -Y exph           make implicit Hydrogens explicit.
  -Y x0             during building strip leading 0's from identifiers - may help with db size.
- -Y amap           during addition, label connections points with atom map numbers - rather than isotopes.
- -Y write_frag     during addition, write the fragment added.
- -Y maxgen=<n>     during addition, max number of molecules produced per input molecule (def 10000).
- -Y qat=<n>        during addition, number of query atoms to process - default the first query atom match.
+ -Y amap           during replacement, label connections points with atom map numbers - rather than isotopes.
+ -Y write_frag     during replacement, write the fragment added.
+ -Y maxgen=<n>     during replacement, max number of molecules produced per input molecule (def 10000).
+ -Y qat=<n>        during replacement, number of query atoms to process - default the first query atom match.
  -Y rpt=<n>        report progress every <n> molecules processed.
  -Y textproto      write substituent_identification::Result textproto as output.
  -Y smitextproto   write smiles + substituent_identification::Result textproto as output.
@@ -4048,7 +4048,7 @@ SubstituentIdentification::operator()(int argc, char** argv) {
     if (m.starts_with('-')) {
       m.remove_leading_chars(1);
       if (! m.numeric_value(_max_atoms_lost_during_addition)) {
-        cerr << "The max atoms lost during addition must be a whole +ve number\n";
+        cerr << "The max atoms lost during replacement must be a whole +ve number\n";
         _usage(1);
       }
       if (_verbose) {

@@ -86,18 +86,18 @@ replaces those ring systems with fused 6 membered aromatics instead.
 With some common, useful options
 ring_replacement_inexact -z i -p -c -v -R rings_6a6a.smi -s '[/IWfss2r5r5]' file.smi
 
- -R <fname>     one or more RplRing::ReplacementRing textproto files, such as what is generated
-                by ring_extraction.
-                Use  '-R F:file.txt'  for a file containing a list of replacement rings.
- -n <n>         minimum support level for replacement rings, the 'n:' value in the proto.
+ -R <fname>     one or more replacement ring files created by ring_extraction, such as rings_6a6a.smi.
+                Use '-R F:file.txt' for a file listing replacement ring files, one per line.
+                Names in the list are relative to the list's directory unless absolute.
+ -n <n>         only use replacement rings with at least <n> examples.
  -j <n>         discard replacements with more than <n> points of attachment.
  -s <smarts>    specify one or more ring atoms that define the ring(s) to be removed
                 and replaced.
  -q <query>     query file specification of the atoms to be removed - same as the -s option.
  -z i           ignore molecules that do not match any of the -s/-q queries.
- -x <n>         max number of products per starting molecule. Arbitrary variants will be generated.
+ -x <n>         stop after <n> products per starting molecule. Which variants are kept is arbitrary.
  -o             disallow ortho substitions of rings.
- -I .           remove the isotopic labels from product molecules. Second arg is mandatory, but not parsed.
+ -I .           remove isotopic labels from products. The argument is required but ignored; use '.'.
  -p             write the parent molecule before writing the variants.
  -V             discard any product with an invalid valence.
  -e             preserve the same-ring attachment patterns of the starting molecule.

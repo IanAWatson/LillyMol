@@ -721,8 +721,8 @@ $$$$
         o = mol.add_atom(8)
         self.assertEqual((c1, c2, o), (0, 1, 2))
         self.assertEqual(mol.natoms(), 3)
-        self.assertEqual(mol.add_bond(0, 1, lillymol.BondType.SINGLE_BOND), 1)
-        self.assertEqual(mol.add_bond(1, 2, lillymol.BondType.DOUBLE_BOND), 1)
+        self.assertIsNone(mol.add_bond(0, 1, lillymol.BondType.SINGLE_BOND))
+        self.assertIsNone(mol.add_bond(1, 2, lillymol.BondType.DOUBLE_BOND))
         self.assertEqual(mol.nedges(), 2)
         self.assertIsNotNone(mol.bond_between_atoms(0, 1))
         self.assertIsNone(mol.bond_between_atoms(0, 2))
@@ -730,9 +730,9 @@ $$$$
         self.assertIsNone(mol.bond_type_between_atoms(0, 2))
         mol.assign_bond_numbers_to_bonds()
         self.assertTrue(mol.bond(0).bond_number_assigned())
-        self.assertEqual(mol.set_bond_type_between_atoms(1, 2, lillymol.BondType.SINGLE_BOND), 1)
+        self.assertIsNone(mol.set_bond_type_between_atoms(1, 2, lillymol.BondType.SINGLE_BOND))
         self.assertEqual(mol.bond_type_between_atoms(1, 2), lillymol.BondType.SINGLE_BOND)
-        self.assertEqual(mol.remove_bond_between_atoms(1, 2), 1)
+        self.assertIsNone(mol.remove_bond_between_atoms(1, 2))
         self.assertIsNone(mol.bond_between_atoms(1, 2))
 
         mixture = lillymol.MolFromSmiles("C methane")
@@ -777,7 +777,7 @@ $$$$
         order = mol.smiles_atom_order()
         self.assertEqual(sorted(order), [0, 1, 2])
 
-        self.assertEqual(mol.renumber_atoms([2, 1, 0]), 1)
+        self.assertIsNone(mol.renumber_atoms([2, 1, 0]))
         self.assertEqual(mol.atomic_symbol(0), "O")
         with self.assertRaises(Exception):
             mol.renumber_atoms([0, 0, 1])
@@ -1225,12 +1225,12 @@ $$$$
                             lillymol.ChiralType.CHI_TETRAHEDRAL_CCW])
         self.assertEqual(lillymol.tetrahedral_chirality(mol, 0), None)
         self.assertEqual(lillymol.tetrahedral_chirality(mol, 1, check_is_chiral=True), tag)
-        self.assertEqual(mol.invert_chirality_on_atom(1), 1)
+        self.assertIsNone(mol.invert_chirality_on_atom(1))
         inverted = lillymol.tetrahedral_chirality(mol, 1)
         self.assertIn(inverted, [lillymol.ChiralType.CHI_TETRAHEDRAL_CW,
                                  lillymol.ChiralType.CHI_TETRAHEDRAL_CCW])
         self.assertNotEqual(inverted, tag)
-        self.assertEqual(mol.remove_chiral_centre_at_atom(1), 1)
+        self.assertIs(mol.remove_chiral_centre_at_atom(1), True)
         self.assertEqual(mol.number_chiral_centres(), 0)
         self.assertIsNone(mol.chiral_centre_at_atom(1))
 
@@ -1380,10 +1380,180 @@ $$$$
         atom = mol.atom(1)
         self.assertEqual(atom.atomic_number(), 6)
         self.assertEqual(atom.atomic_symbol(), "C")
-        self.assertEqual(mol.set_atomic_number(1, 7), 1)
+        self.assertIsNone(mol.set_atomic_number(1, 7))
         self.assertEqual(atom.atomic_number(), 7)
         self.assertEqual(atom.atomic_symbol(), "N")
         self.assertEqual(mol.atomic_number(1), 7)
+
+    def test_add_bond_argument_checking(self):
+        mol = lillymol.Molecule()
+        mol.build_from_smiles("CCO")
+        self.assertIsNone(mol.add_bond(0, 2, lillymol.BondType.SINGLE_BOND))
+        self.assertEqual(mol.nedges(), 3)
+        # Out of range atoms raise IndexError.
+        with self.assertRaises(IndexError):
+            mol.add_bond(0, 99, lillymol.BondType.SINGLE_BOND)
+        with self.assertRaises(IndexError):
+            mol.add_bond(-1, 1, lillymol.BondType.SINGLE_BOND)
+        # Self bonds and already bonded atoms raise ValueError.
+        with self.assertRaises(ValueError):
+            mol.add_bond(1, 1, lillymol.BondType.SINGLE_BOND)
+        with self.assertRaises(ValueError):
+            mol.add_bond(0, 2, lillymol.BondType.SINGLE_BOND)
+        self.assertEqual(mol.nedges(), 3)
+
+    def test_atom_index_argument_checking(self):
+        mol = lillymol.Molecule()
+        mol.build_from_smiles("CCO")
+        with self.assertRaises(IndexError):
+            mol.atomic_number(42)
+        with self.assertRaises(IndexError):
+            mol.nbonds(42)
+        with self.assertRaises(IndexError):
+            mol.are_bonded(0, 42)
+        with self.assertRaises(IndexError):
+            mol.other_atom(0, 7)
+        with self.assertRaises(IndexError):
+            mol.x(42)
+        with self.assertRaises(IndexError):
+            mol.setx(42, 1.0)
+        with self.assertRaises(IndexError):
+            mol.set_formal_charge(42, 1)
+        with self.assertRaises(IndexError):
+            mol.in_ring_of_size(42, 6)
+        with self.assertRaises(IndexError):
+            mol.bond(99)
+        with self.assertRaises(IndexError):
+            mol.remove_edge(99)
+        with self.assertRaises(IndexError):
+            mol.atoms_in_fragment(5)
+        with self.assertRaises(IndexError):
+            mol.delete_fragment(-1)
+        with self.assertRaises(IndexError):
+            mol.non_sssr_ring(0)
+        with self.assertRaises(IndexError):
+            mol.dihedral_angle(0, 1, 2, 42)
+        with self.assertRaises(IndexError):
+            lillymol.tetrahedral_chirality(mol, 42)
+        self.assertEqual(mol.atomic_number(0), 6)
+
+    def test_predicates_return_bool(self):
+        mol = lillymol.Molecule()
+        mol.build_from_smiles("CCO")
+        self.assertIs(mol.are_bonded(0, 1), True)
+        self.assertIs(mol.are_bonded(0, 2), False)
+        self.assertIs(mol.is_halogen(0), False)
+        self.assertIs(mol.has_formal_charges(), False)
+        self.assertIs(mol.implicit_hydrogens_known(0), False)
+        self.assertIs(mol.valence_ok(), True)
+        self.assertIs(mol.is_organic(2), True)
+        self.assertIs(mol.in_ring_of_size(0, 6), False)
+        self.assertIs(mol.build_from_smiles("CCO"), True)
+        self.assertIs(mol.build_from_smiles("C["), False)
+        atom_mol = lillymol.Molecule()
+        atom_mol.build_from_smiles("CCO")
+        self.assertIs(atom_mol[0].is_organic(), True)
+        self.assertIs(atom_mol[0].valence_ok(), True)
+        self.assertIs(atom_mol[0].fully_saturated(), True)
+        bond_mol = lillymol.Molecule()
+        bond_mol.build_from_smiles("CCO")
+        bond = bond_mol.bond(0)
+        self.assertIs(bond.is_directional(), False)
+        self.assertIs(bond.bond_number_assigned(), False)
+        ring_mol = lillymol.Molecule()
+        ring_mol.build_from_smiles("c1ccccc1")
+        self.assertIs(ring_mol.in_ring_of_size(0, 6), True)
+        self.assertIs(ring_mol.ring(0).contains_both(0, 1), True)
+        atoms = lillymol.Set_of_Atoms([0, 1])
+        self.assertIs(atoms.contains_both(0, 1), True)
+        self.assertIs(atoms.contains_both(0, 2), False)
+        self.assertIs(0 in atoms, True)
+        self.assertIs(5 in atoms, False)
+        self.assertIs(atoms.any_atoms_in_common(lillymol.Set_of_Atoms([1, 4])), True)
+        self.assertIs(atoms.any_atoms_in_common(lillymol.Set_of_Atoms([3, 4])), False)
+
+    def test_in_ring_of_given_size_alias_and_status_returns(self):
+        mol = lillymol.Molecule()
+        mol.build_from_smiles("c1ccccc1")
+        self.assertIs(mol.in_ring_of_given_size(0, 6), True)
+        self.assertIs(mol.in_ring_of_given_size(0, 5), False)
+        self.assertIs(mol.in_ring_of_size(0, 6), True)
+        # 2D input has no third coordinate dimension, so no 3D chirality.
+        self.assertIs(mol.discern_chirality_from_3d_structure(), False)
+        # Status methods that only do their work return None.
+        self.assertIsNone(mol.assign_bond_numbers_to_bonds())
+        self.assertIsNone(mol.compute_distance_matrix())
+        # rotate returns True when atoms were rotated.
+        self.assertIs(mol.rotate(lillymol.Coordinates(0.0, 0.0, 1.0), 0.5), True)
+
+    def test_chirality_and_bond_type_without_target_raise(self):
+        mol = lillymol.Molecule()
+        mol.build_from_smiles("CCO")
+        # No bond between atoms 0 and 2 in ethanol.
+        with self.assertRaises(ValueError):
+            mol.set_bond_type_between_atoms(0, 2, lillymol.BondType.DOUBLE_BOND)
+        # Atom 1 has no chiral centre.
+        with self.assertRaises(ValueError):
+            mol.invert_chirality_on_atom(1)
+        self.assertIs(mol.remove_chiral_centre_at_atom(1), False)
+
+    def test_remove_bond_and_other_argument_checks(self):
+        mol = lillymol.Molecule()
+        mol.build_from_smiles("CCO")
+        # Atoms 0 and 2 are not bonded in ethanol.
+        with self.assertRaises(ValueError):
+            mol.remove_bond_between_atoms(0, 2)
+        self.assertEqual(mol.nedges(), 2)
+        self.assertIsNone(mol.remove_bond_between_atoms(0, 1))
+        self.assertEqual(mol.nedges(), 1)
+        bond_mol = lillymol.Molecule()
+        bond_mol.build_from_smiles("CCO")
+        bond = bond_mol.bond(0)
+        self.assertEqual(bond.other(0), 1)
+        with self.assertRaises(ValueError):
+            bond.other(2)
+        atom = bond_mol[1]
+        self.assertIsInstance(atom.other(0, 0), int)
+        with self.assertRaises(IndexError):
+            atom.other(0, 5)
+
+    def test_smallest_ring_size_recipe_after_bond_removal(self):
+        # Ring size for a ring bond: bonds on the shortest path with the bond
+        # removed, plus one.
+        mol = lillymol.Molecule()
+        mol.build_from_smiles("c1ccccc1C")
+        mol.compute_aromaticity_if_needed()
+        ring_bond = [(b.a1(), b.a2()) for b in mol.bonds() if b.IsInRing()][0]
+        opened = lillymol.Molecule(mol)
+        opened.remove_bond_between_atoms(*ring_bond)
+        self.assertEqual(opened.bonds_between(*ring_bond) + 1, 6)
+
+    def test_graph_form_keeps_elements_and_drops_charges(self):
+        mol = lillymol.Molecule()
+        mol.build_from_smiles("c1ccccc1[NH+]")
+        mol.change_to_graph_form()
+        self.assertEqual(mol.nedges(), 7)
+        self.assertEqual(mol.atomic_number(6), 7)
+        self.assertEqual(mol.formal_charge(6), 0)
+
+    def test_mol2graph_all_atoms_carbon_option(self):
+        self.assertIs(lillymol.Mol2Graph().all_atoms_carbon(), False)
+        # Default graph form keeps the elements.
+        mol = lillymol.Molecule()
+        mol.build_from_smiles("c1ccccc1C(=O)[NH3+]")
+        mol.change_to_graph_form()
+        self.assertEqual(sorted(mol.atomic_number(i) for i in range(mol.natoms()))[-2:], [7, 8])
+        # With the option, every atom is carbon and carries no charge.
+        mol = lillymol.Molecule()
+        mol.build_from_smiles("c1ccccc1C(=O)[NH3+]")
+        options = lillymol.Mol2Graph()
+        options.set_all_atoms_carbon(True)
+        self.assertIs(options.all_atoms_carbon(), True)
+        mol.to_graph(options)
+        self.assertEqual(mol.natoms(), 9)
+        self.assertEqual({mol.atomic_number(i) for i in range(mol.natoms())}, {6})
+        self.assertEqual({mol.formal_charge(i) for i in range(mol.natoms())}, {0})
+        self.assertEqual(mol.unique_smiles(), "CC(C1CCCCC1)C")
 
     def test_bond_access(self):
         mol = lillymol.MolFromSmiles("CCO ethanol")
@@ -1408,7 +1578,7 @@ $$$$
         bond = mol.bond(0)
         self.assertTrue(bond.is_single_bond())
         self.assertEqual(bond.btype(), lillymol.BondType.SINGLE_BOND)
-        self.assertEqual(mol.set_bond_type_between_atoms(0, 1, lillymol.BondType.DOUBLE_BOND), 1)
+        self.assertIsNone(mol.set_bond_type_between_atoms(0, 1, lillymol.BondType.DOUBLE_BOND))
         self.assertFalse(bond.is_single_bond())
         self.assertTrue(bond.is_double_bond())
         self.assertEqual(bond.btype(), lillymol.BondType.DOUBLE_BOND)
@@ -1870,7 +2040,7 @@ query {
         self.assertIn("c", benzene.smarts())
         atoms = [1] * benzene.natoms()
         self.assertTrue(benzene.find_kekule_form(atoms))
-        self.assertEqual(benzene.compute_distance_matrix(), 1)
+        self.assertIsNone(benzene.compute_distance_matrix())
         self.assertEqual(benzene.revert_all_directional_bonds_to_non_directional(), 0)
 
         labelled = lillymol.MolFromSmiles("CCO ethanol")
@@ -1894,7 +2064,7 @@ query {
             np.testing.assert_array_equal(ring_systems_np, np.asarray(ring_systems_spiro, dtype=np.int32))
 
         sorted_mol = lillymol.MolFromSmiles("OCN sort")
-        self.assertEqual(sorted_mol.sort_atoms([2, 1, 0]), 1)
+        self.assertIsNone(sorted_mol.sort_atoms([2, 1, 0]))
         self.assertEqual(sorted_mol.atomic_numbers(), [8, 6, 7])
         with self.assertRaises(Exception):
             sorted_mol.sort_atoms([1, 2])
@@ -1910,11 +2080,11 @@ query {
         self.assertEqual(scaffold_source.unique_smiles(), scaffold.unique_smiles())
 
         graph = lillymol.MolFromSmiles("CCO graph")
-        self.assertEqual(graph.change_to_graph_form(), 1)
+        self.assertIsNone(graph.change_to_graph_form())
         graph2 = lillymol.MolFromSmiles("CCO graph")
         mol2graph = lillymol.Mol2Graph()
         mol2graph.turn_on_most_useful_options()
-        self.assertEqual(graph2.to_graph(mol2graph), 1)
+        self.assertIsNone(graph2.to_graph(mol2graph))
 
     def test_element_and_hybridization_helpers(self):
         self.assertEqual(lillymol.count_atoms_in_smiles("CCO"), 3)

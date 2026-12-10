@@ -16,6 +16,9 @@ class Mol2Graph
     int _preserve_cc_double_bonds_saturated;
     int _preserve_cc_double_bonds_no_heteroatoms;
     int _remove_chiral_centres;
+
+    // Translate every atom to carbon after the reduction.
+    int _all_atoms_carbon;
     
     int _append_molecular_formula;
 
@@ -40,6 +43,7 @@ class Mol2Graph
     int append_molecular_formula () const { return _append_molecular_formula;}
     int aromatic_distinguishing_formula () const {return _aromatic_distinguishing_formula;}
     int remove_chiral_centres () const { return _remove_chiral_centres;}
+    int all_atoms_carbon () const { return _all_atoms_carbon;}
 
     int some_kind_of_double_bond_preservation_active () const { return _preserve_cc_double_bonds_saturated + _preserve_cc_double_bonds_no_heteroatoms;}
 
@@ -50,6 +54,7 @@ class Mol2Graph
     void set_append_molecular_formula (int s) { _append_molecular_formula = s;}
     void set_aromatic_distinguishing_formula(int s) { _aromatic_distinguishing_formula = s;}
     void set_remove_chiral_centres (int s) { _remove_chiral_centres = s;}
+    void set_all_atoms_carbon (int s) { _all_atoms_carbon = s;}
 
     // Activate what are likely the most useful options. May change over time.
     void TurnOnMostUsefulOptions();

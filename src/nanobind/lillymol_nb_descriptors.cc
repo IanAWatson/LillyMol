@@ -616,9 +616,7 @@ BindDescriptors(nb::module_& m) {
         nb::arg("hybridization"));
   m.def("hybridization",
         [](Molecule& mol, atom_number_t atom) {
-          if (!mol.ok_atom_number(atom)) {
-            throw std::invalid_argument("hybridization atom number outside [0, natoms)");
-          }
+          CheckAtomNumber(mol, atom);
           return HybridizationState(mol, atom);
         },
         nb::arg("mol"), nb::arg("atom"),

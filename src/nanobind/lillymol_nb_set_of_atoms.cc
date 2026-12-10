@@ -10,7 +10,7 @@ BindSetOfAtomsAndRing(nb::module_& m) {
       .def("empty", [](const Set_of_Atoms& atoms) { return atoms.empty(); })
       .def("any_atoms_in_common",
            [](const Set_of_Atoms& lhs, const Set_of_Atoms& rhs) {
-             return lhs.any_members_in_common(rhs);
+             return static_cast<bool>(lhs.any_members_in_common(rhs));
            },
            nb::arg("rhs"))
       .def("first_atom_in_common", &Set_of_Atoms::first_member_in_common,
@@ -57,13 +57,13 @@ BindSetOfAtomsAndRing(nb::module_& m) {
            "Increment entries in a Python list for atoms in this embedding")
       .def("contains_both",
            [](const Set_of_Atoms& atoms, atom_number_t a1, atom_number_t a2) {
-             return atoms.contains_atoms(a1, a2);
+             return static_cast<bool>(atoms.contains_atoms(a1, a2));
            },
            nb::arg("a1"), nb::arg("a2"))
       .def("__len__", [](const Set_of_Atoms& atoms) { return atoms.size(); })
       .def("__contains__",
            [](const Set_of_Atoms& atoms, atom_number_t atom) {
-             return atoms.contains(atom);
+             return static_cast<bool>(atoms.contains(atom));
            })
       .def("__getitem__",
            [](const Set_of_Atoms& atoms, int index) { return atoms.item(index); })

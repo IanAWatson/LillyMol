@@ -66,13 +66,15 @@ BindChirality(nb::module_& m) {
       .def("lone_pairs", &Chiral_Centre::lone_pair_count)
       .def("__repr__", &ChiralCentreRepr);
 
-  m.def("tetrahedral_chirality", &TetrahedralChirality,
+  m.def("tetrahedral_chirality",
+        [](Molecule& mol, atom_number_t atom, bool check_is_chiral) {
+          CheckAtomNumber(mol, atom);
+          return TetrahedralChirality(mol, atom, check_is_chiral);
+        },
         nb::arg("mol"), nb::arg("atom"), nb::arg("check_is_chiral") = false);
   m.def("is_actually_chiral",
         [](Molecule& mol, atom_number_t atom) {
-          if (atom < 0 || atom >= mol.natoms()) {
-            throw std::invalid_argument("atom number outside molecule");
-          }
+          CheckAtomNumber(mol, atom);
           return static_cast<bool>(::is_actually_chiral(mol, atom));
         },
         nb::arg("mol"), nb::arg("atom"));

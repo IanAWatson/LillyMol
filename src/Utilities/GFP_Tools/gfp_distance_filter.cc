@@ -393,13 +393,12 @@ usage (int rc)
   cerr << "Filter molecules according to how close they come to members of a pool\n";
   cerr << prog_name << ": usage <options> <input_file>\n";
   cerr << " -p <file>        specify file against which input is to be compared\n";
-  cerr << " -s <number>      specify max pool size\n";
+  cerr << " -s <number>      maximum number of -p molecules used as the pool (default all)\n";
   cerr << " -t <dis>         lower distance threshold\n";
   cerr << " -n <n>           reject molecules that violate lower threshold <n> times or more\n";
   cerr << " -T <dis>         upper distance threshold\n";
-  cerr << " -N <n>           reject molecules that violate upper threshold <n> times or more\n";
+  cerr << " -N <n>           reject molecules unless at least <n> pool members are within the upper threshold (-T)\n";
   cerr << "To pass the thresholds, a distance must be >= lower && <= upper\n";
-  cerr << "                  must be less <= pool size\n";
   cerr << " -f               write smiles as output\n";
   cerr << " -U <file>        write molecules that fail the filter to <file>\n";
   cerr << " -X <distance>    abandon distance computation if any component > distance\n";

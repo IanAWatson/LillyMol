@@ -83,7 +83,7 @@ See the proto definition file for all options recognised.
 The following options are recognised.
 
  -C <fname>             safe_generate textproto configuration file.
- -a <ncon>              maximum value for number of connections processed - applied to library.
+ -a <ncon>              ignore library fragments with more than <ncon> connections (default 10).
  -L <fname>             fragment library of SAFE fragments
  -j <iso>               recognise only this isotope as an attachment point.
                         Must match the -I value used with mol2SAFE; preserve other isotopes.
@@ -91,8 +91,8 @@ The following options are recognised.
  -Y <query>             queries for atoms that are allowed to change
  -N <query>             queries for atoms that are NOT allowed to change
  -z i                   ignore molecules not matching queries
- -x extra=<n>           the number of extra atoms in a fragment being substitued
- -x fewer=<n>           the number of fewer atoms in a fragment being substitued
+ -x extra=<n>           allow library fragments up to <n> atoms larger than the one replaced
+ -x fewer=<n>           allow library fragments up to <n> atoms smaller than the one replaced
  -n <n>                 number of molecules to generate by fragment swap from library
  -b <n>                 number of molecules to generate by breeding
  -e <n>                 for each molecule, exhaustively scan the library(s) making all possibilities.

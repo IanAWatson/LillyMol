@@ -195,6 +195,105 @@ void BindReaction(nb::module_& m);
 void BindTools(nb::module_& m);
 void BindMinorChanges(nb::module_& m);
 
+// Argument checks for atom, bond and ring numbers passed from Python.
+//
+// An out of range number must raise IndexError. Without the check it reaches
+// the Molecule code, where it is undefined behaviour, usually a crash. The
+// checks cost a couple of comparisons, which is small next to the cost of the
+// call from Python.
+//
+// To compile the checks out, set kCheckBindingArguments to false. The branches
+// are discarded at compile time, so no preprocessor is involved.
+inline constexpr bool kCheckBindingArguments = true;
+
+inline void CheckAtomNumber(const Molecule& mol, int atom) {
+  if constexpr (kCheckBindingArguments) {
+    if (atom < 0 || atom >= mol.natoms()) {
+      std::string message = "atom number " + std::to_string(atom) +
+                            " is outside [0, " + std::to_string(mol.natoms()) +
+                            ") for this molecule";
+      throw nb::index_error(message.c_str());
+    }
+  } else {
+    static_cast<void>(mol);
+    static_cast<void>(atom);
+  }
+}
+
+inline void CheckBondNumber(const Molecule& mol, int bond_number) {
+  if constexpr (kCheckBindingArguments) {
+    if (bond_number < 0 || bond_number >= mol.nedges()) {
+      std::string message = "bond number " + std::to_string(bond_number) +
+                            " is outside [0, " + std::to_string(mol.nedges()) +
+                            ") for this molecule";
+      throw nb::index_error(message.c_str());
+    }
+  } else {
+    static_cast<void>(mol);
+    static_cast<void>(bond_number);
+  }
+}
+
+// Molecule::nrings() is not const, hence the non-const reference.
+inline void CheckRingNumber(Molecule& mol, int ring_number) {
+  if constexpr (kCheckBindingArguments) {
+    if (ring_number < 0 || ring_number >= mol.nrings()) {
+      std::string message = "ring number " + std::to_string(ring_number) +
+                            " is outside [0, " + std::to_string(mol.nrings()) +
+                            ") for this molecule";
+      throw nb::index_error(message.c_str());
+    }
+  } else {
+    static_cast<void>(mol);
+    static_cast<void>(ring_number);
+  }
+}
+
+// Fragment numbers are zero based. Molecule::number_fragments() is not const
+// because it computes fragment information when needed.
+inline void CheckFragmentNumber(Molecule& mol, int fragment) {
+  if constexpr (kCheckBindingArguments) {
+    const int nfragments = mol.number_fragments();
+    if (fragment < 0 || fragment >= nfragments) {
+      std::string message = "fragment number " + std::to_string(fragment) +
+                            " is outside [0, " + std::to_string(nfragments) +
+                            ") for this molecule";
+      throw nb::index_error(message.c_str());
+    }
+  } else {
+    static_cast<void>(mol);
+    static_cast<void>(fragment);
+  }
+}
+
+// Non-SSSR rings are zero based. Molecule::non_sssr_rings() computes them
+// when needed, so it is not const.
+inline void CheckNonSSSRRingNumber(Molecule& mol, int ring_number) {
+  if constexpr (kCheckBindingArguments) {
+    const int nrings = mol.non_sssr_rings();
+    if (ring_number < 0 || ring_number >= nrings) {
+      std::string message = "non SSSR ring number " + std::to_string(ring_number) +
+                            " is outside [0, " + std::to_string(nrings) +
+                            ") for this molecule";
+      throw nb::index_error(message.c_str());
+    }
+  } else {
+    static_cast<void>(mol);
+    static_cast<void>(ring_number);
+  }
+}
+
+// Check any number of atom numbers, for example CheckAtomNumbers(mol, a1, a2).
+template <typename... Atoms>
+inline void CheckAtomNumbers(const Molecule& mol, Atoms... atoms) {
+  if constexpr (kCheckBindingArguments) {
+    (CheckAtomNumber(mol, static_cast<int>(atoms)), ...);
+  } else {
+    static_cast<void>(mol);
+    (static_cast<void>(atoms), ...);
+  }
+}
+
 }  // namespace lillymol_nb
 
 #endif  // LILLYMOL_NANOBIND_LILLYMOL_NB_INTERNAL_H_

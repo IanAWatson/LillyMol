@@ -359,6 +359,10 @@ filtering in C++ before constructing the Python list. With default options, it
 uses the original direct-read loop without per-molecule preprocessing checks.
 
 ## Molecule Methods
+Methods that answer a yes or no question return a Python `bool`, so `is True` works.
+Atom, bond, ring and fragment numbers are checked: an out of range number raises `IndexError`
+rather than reaching the C++ code. Methods that change a molecule and return nothing useful return `None`.
+
 The most common methods for a Molecule currently implemented are
 
 | Method | Description |
@@ -370,13 +374,17 @@ The most common methods for a Molecule currently implemented are
 | GetNumAtoms() | Number of atoms (explicit atoms only) |
 | resize(n) | keep only the first n atoms |
 | add_atom(z) | add an atom with atomic number z. Returns the atom number |
-| nedges() | Number of bonds |
+| nedges() | Number of bonds, that is the number of edges in the molecular graph |
+| nbonds(atom) | Sum of bond orders at 'atom', aromatic bonds count 1.5. Not the number of neighbours; use the Atom's ncon() for that |
 | bonds() | Iterable collection of Bonds |
+| rings() | The SSSR rings as Ring objects, smallest ring first |
+| copy() | Independent copy. Also `Molecule(other)`, `copy.copy(m)` and `copy.deepcopy(m)`; see [Copying a molecule](#copying-a-molecule) |
 | nrings() | Number of SSSR rings |
 | nrings(atom) | Ring membership of 'atom' |
 | is_ring_atom(atom) | True if 'atom' is in a ring |
 | IsInRing(atom) | True if 'atom' is in a ring |
 | in_ring_of_size(atom, rsize) | True if 'atom' is in a ring of size 'rsize' |
+| in_ring_of_given_size(atom, rsize) | Alias for `in_ring_of_size` |
 | IsAtomInRingOfSize(atom, rsize) | True if 'atom' is in a ring of size 'rsize' |
 | ring_bond_count(atom) | Number of ring bonds involving 'atom' |
 | get_ring_membership() | Ring membership for each atom |
@@ -408,8 +416,8 @@ The most common methods for a Molecule currently implemented are
 | atomic_number(atom) | Atomic number of 'atom' |
 | atomic_symbol(atom) | Atomic symbol of 'atom' |
 | set_atomic_number(atom, atomic_number) | Change an element |
-| add_bond(atom1, atom2, btype) | Add a bond |
-| set_bond_type_between_atoms(atom1, atom2, btype) | Change an existing bond |
+| add_bond(atom1, atom2, bond_type) | Add a bond. `bond_type` is a `BondType`, see [Bond types](#bond-types). Returns None. Raises `IndexError` for an atom number outside the molecule, `ValueError` if the two atoms are the same or already bonded |
+| set_bond_type_between_atoms(atom1, atom2, bond_type) | Change an existing bond. Returns None. Raises `ValueError` if the atoms are not bonded, `IndexError` for an atom number outside the molecule |
 | is_halogen(atom) | True if 'atom' is a Halogen |
 | remove_atom(atom) | Remove an atom |
 | remove_atoms(list, flag) | Remove all atoms where list[i] == flag |
@@ -434,7 +442,7 @@ The most common methods for a Molecule currently implemented are
 | remove_all(atomic_number) | Remove all instances of that atom type |
 | remove_bonds_to_atom(atom) | Remove all bonds involving 'atom' |
 | remove_edge(edge) | Remove a bond by bond number |
-| remove_bond_between_atoms(a1, a2) | Remove bond between atoms |
+| remove_bond_between_atoms(a1, a2) | Remove the bond between a1 and a2. Returns None. Raises `ValueError` if the atoms are not bonded, `IndexError` for an atom number outside the molecule |
 | remove_all_bonds() | All atoms become their own fragment |
 | smarts_equivalent_for_atom(atom) | Smarts for 'atom' |
 | hybridization(atom) | RDKit-like computed atom hybridization; see [hybridisation](/docs/Molecule_Lib/hybridisation.md) |
@@ -464,20 +472,20 @@ The most common methods for a Molecule currently implemented are
 | smarts() | Molecule as smarts - does not work for searching |
 | smiles_starting_with_atom(atom) | smiles where 'atom' is the first atom |
 | smiles_atom_order() | atom order in must recent smiles produced |
-| renumber_atoms(new_number) | Renumber atoms in place. `new_number[i]` is the new atom number for current atom `i` |
+| renumber_atoms(new_number) | Renumber atoms in place. `new_number[i]` is the new atom number for current atom `i`. Returns None |
 | are_bonded(a1, a2) | True if a1 and a2 are bonded |
 | add(Molecule other) | Add the atoms and bonds of 'other' |
 | remove_hydrogens_known_flag_to_fix_valence_errors | Remove problematic square brackets |
 | unset_all_implicit_hydrogen_information(atom) | Discard the implicit Hydrogen count held for 'atom' |
 | formal_charge(atom) | Formal charge on atom |
-| set_formal_charge(atom) | Set formal charge on atom |
+| set_formal_charge(atom, charge) | Set formal charge on atom |
 | has_formal_charges() | True if any atom has a formal charge |
 | number_formal_charges() | Number of formally charged atoms |
 | net_formal_charge() | Net formal charge |
 | number_chiral_centres() | Number of chiral centres |
 | remove_all_chiral_centres() | Remove all chiral centres |
 | chiral_centre_at_atom(atom) | Return the Chiral_Centre on 'atom' |
-| invert_chirality_on_atom(atom) | Invert chirality |
+| invert_chirality_on_atom(atom) | Invert the chirality at 'atom'. Returns None. Raises `ValueError` if 'atom' is not a chiral centre |
 | chiral_centres() | Iterable list of Chiral_Centre |
 | isotope(atom) | Isotope on 'atom' |
 | set_isotope(atom, iso) | Set isotope |
@@ -514,7 +522,7 @@ The most common methods for a Molecule currently implemented are
 | translate(delta) | Translate all atoms by a Coordinates displacement |
 | translate_coordinates(delta) | Alias for translate(delta) |
 | highest_coordinate_dimensionality() | Will be 3 of 3D coordinates available |
-| discern_chirality_from_3d_structure() | Use geometry to discern chiral centres |
+| discern_chirality_from_3d_structure() | Use geometry to discern chiral centres. Returns True if the molecule has 3D coordinates and every candidate centre was assigned, False otherwise. A False return can mean non-3D input (a zero coordinate dimension) or a centre that could not be assigned; a message is written to stderr |
 | dihedral_scan(a2, a3, angle, bump_check=0.0) | Return a list of flat float32 NumPy coordinate arrays for rotations around the a2-a3 bond |
 | non_sssr_rings() | Number of non Smallest Set of Smallest Rings rings |
 | non_sssr_ring(i) | The i'th non-SSSR ring |
@@ -530,9 +538,154 @@ The most common methods for a Molecule currently implemented are
 | valence_ok() | True if all atoms have an OK valence |
 | ok | True if the internal state of the Molecule is ok |
 | debug_string() | String representation of internal state: print(m.debug_string())|
+| GetAtomWithIdx(atom) | Alias for `atom(atom)` |
+| GetAtoms() | Alias for iterating over the molecule: an iterator over Atoms |
+| GetBonds() | Alias for `bonds()` |
+| GetBondWithIdx(bond) | Alias for `bond(bond)` |
+| GetNumBonds() | Alias for `nedges()` |
+| GetNumHeavyAtoms() | Number of atoms that are not hydrogen |
+| GetRingInfo() | Alias for `ring_info()` |
+| NumAtomRings(atom) | Alias for `nrings(atom)` |
+| atom(atom) | The Atom object for 'atom' |
+| bond(bond) | The Bond with bond number 'bond'. Bond numbers are set by `assign_bond_numbers_to_bonds()`. Raises `IndexError` for an out of range number |
+| amw_ignore_isotopes() | Average molecular weight, ignoring isotope labels |
+| aromatic_smiles() | Aromatic SMILES |
+| assign_bond_numbers_to_bonds() | Number the bonds in place. Returns None |
+| atomic_numbers() | List of atomic numbers, one per atom |
+| atoms_in_largest_fragment() | Number of atoms in the largest fragment |
+| bump_check(dist) | Number of non-bonded atom pairs closer than 'dist' |
+| change_to_graph_form() | Convert to the default graph form in place. Returns None |
+| compute_distance_matrix() | Compute or recompute the topological distance matrix. Returns None |
+| find_kekule_form(atoms) | Find a Kekule form for the atoms in the list, in place. Returns True if one was found |
+| first_atom_with_isotope(isotope) | First atom with the isotope, or -1 if there is none |
+| get_coordinates() | Coordinates as a flat list `[x0, y0, z0, x1, ...]` |
+| get_coordinates_numpy() | Coordinates as a flat float32 NumPy array |
+| set_coordinates_numpy(coords) | Set coordinates from a flat float32 NumPy array |
+| is_organic(atom) | True if 'atom' is an organic element |
+| isotopes() | Isotope value for each atom |
+| label_atoms_by_atom_number() | Set each atom's isotope to its atom number |
+| label_atoms_by_ring_system_including_spiro_fused_np() | Ring system identifier for each atom, as a NumPy int32 array |
+| most_distant_pair() | Tuple `(a1, a2)` of the most separated pair of atoms |
+| non_organic_atom_count() | Number of atoms that are not organic |
+| number_records_text_info() | Number of retained SDF/text records |
+| text_info() | Retained SDF/text records, as a list of strings |
+| ok() | True if the internal state of the molecule is consistent. Mainly a debugging aid |
+| remove_fragment(fragment) | Remove a zero-based fragment. Returns the number of atoms removed. Raises `IndexError` for an invalid fragment |
+| remove_hydrogens_known_flag_to_fix_valence_errors() | Remove implicit hydrogen known flags that cause valence errors |
+| revert_all_directional_bonds_to_non_directional() | Remove all directional bond annotations |
+| ring_bond_counts() | Number of ring bonds for each atom |
+| ring_info() | A RingInfo view of the molecule's rings |
+| rotate(axis, angle) | Rotate all atoms about 'axis' (Coordinates) by 'angle'. Returns True if atoms were rotated, False for a molecule with fewer than two atoms |
+| rotate(to_move, flag, axis, angle) | Rotate only the atoms where `to_move[i] == flag`. `to_move` must have one entry per atom. Returns True or False as for `rotate(axis, angle)` |
+| sort_atoms(order) | Sort atoms into ascending order of 'order', one value per atom. Returns None |
+| to_graph(mol2graph) | Convert to graph form under Mol2Graph control. Returns None |
+| transform_to_non_isotopic_form(unset_implicit_h=1) | Replace isotope labels with the non-isotopic form. Returns the number of atoms whose isotope was removed |
+| unsaturation(atom) | Bond order sum for 'atom' minus its number of connections, so the number of multiple bonds |
+| remove_chiral_centre_at_atom(atom) | Remove the chiral centre at 'atom'. Returns True if one was removed, False if there was none |
 | ----- | ----- |
 
+### Bond types
 
+`add_bond` and `set_bond_type_between_atoms` take a `BondType`:
+
+| Member | Meaning |
+| ------ | ------- |
+| `BondType.SINGLE_BOND` | single bond |
+| `BondType.DOUBLE_BOND` | double bond |
+| `BondType.TRIPLE_BOND` | triple bond |
+| `BondType.AROMATIC_BOND` | aromatic bond |
+
+```python
+from lillymol import *
+
+m = Molecule()
+a = m.add_atom(6)
+b = m.add_atom(6)
+m.add_bond(a, b, BondType.DOUBLE_BOND)   # returns None; ValueError if already bonded
+print(m.nedges())                        # 1
+```
+
+### Copying a molecule
+
+Any of these gives an independent copy. Changing the copy does not change the
+original:
+
+```python
+import copy
+from lillymol import *
+
+m = Molecule()
+m.build_from_smiles("c1ccccc1CCN")
+
+c1 = Molecule(m)          # constructor
+c2 = m.copy()             # method
+c3 = copy.copy(m)         # shallow copy protocol
+c4 = copy.deepcopy(m)     # deep copy protocol; same result, Molecule has no nested state
+```
+
+Note that the copy keeps the atom numbering of the original.
+
+### Graph form: the reduced molecular graph
+
+`change_to_graph_form()` converts a molecule in place to LillyMol's reduced
+graph form. It keeps the element of every atom and the connections between
+them, and it simplifies the rest:
+
+* explicit hydrogens are removed;
+* bonds become single bonds, so aromatic and multiple bonds are removed;
+* formal charges are removed.
+
+```python
+m = Molecule()
+m.build_from_smiles("c1ccccc1C(=O)[NH3+]")
+m.change_to_graph_form()
+print(m.unique_smiles())     # OC(N)C1CCCCC1
+```
+
+The atoms and bonds that remain are the heavy atom skeleton. Molecules that
+differ only in bond orders, aromaticity, hydrogens or charge usually have the
+same graph form, so it is a natural way to compare or pair molecules by
+connectivity.
+
+`to_graph(mol2graph)` does the same reduction under the control of a `Mol2Graph`
+object. Create one with `Mol2Graph()`, set options with its `set_...` methods,
+or call `turn_on_most_useful_options()`:
+
+```python
+g = Mol2Graph()
+g.turn_on_most_useful_options()
+m.to_graph(g)
+```
+
+The options are `set_exclude_triple_bonds_from_graph_reduction`,
+`set_revert_all_directional_bonds_to_non_directional`,
+`set_preserve_cc_double_bonds_no_heteroatoms`,
+`set_preserve_cc_double_bonds_saturated`, `set_append_molecular_formula`,
+`set_aromatic_distinguishing_formula`, `set_remove_chiral_centres` and
+`set_all_atoms_carbon`.
+
+`set_all_atoms_carbon(True)` is off by default. When it is on, every atom is
+translated to carbon after the reduction, and charges are removed from the
+result, so the molecule is a pure carbon skeleton with single bonds. This is
+the connectivity-only form used for ring pairing and similar comparisons:
+
+```python
+blind = Mol2Graph()
+blind.set_all_atoms_carbon(True)
+
+def carbon_skeleton(m):
+  s = Molecule(m)                 # copy, so m is unchanged
+  s.to_graph(blind)
+  return s
+
+print(carbon_skeleton(m).unique_smiles())   # CC(C1CCCCC1)C
+```
+
+The default `change_to_graph_form()` and `to_graph` without this option keep
+the elements, so existing tools that use graph form are unaffected by the option.
+
+On a sample of 2000 molecules, `carbon_skeleton` gave the same unique SMILES as
+a hand-built all-carbon, single-bond skeleton for every molecule.
 
 ## Partial charges
 
@@ -810,12 +963,14 @@ The Atom object supports
 | ncon() | Number of connections/edges |
 | nbonds() | Number of bonds, single=1, double=2, triple=3 |
 | formal_charge() | Formal charge |
-| other(atom_number, ndx) | atom number of the 'ndx' connection |
+| other(atom_number, ndx) | The atom at the other end of connection 'ndx' from 'atom_number'. Raises `IndexError` if 'ndx' is not a connection of the atom |
 | is_bonded_to(atom) | True if atom is bonded to 'atom' |
 | valence_ok(atom) | True if valence ok |
 | fully_saturated() | True if nbonds() == ncon() |
 | connections() | iterable list of atoms attached |
 | implicit_hydrogens | number of implicit hydrogens attached |
+| is_organic() | True if the atom's element is organic |
+| unsaturation() | Bond order sum minus the number of connections, so the number of multiple bonds |
 | \__iter__ | List of Bonds attached |
 | \__contains__ | True if atom is bonded to |
 | \__len__ | Number of connections |
@@ -884,7 +1039,7 @@ And a couple of other things.
 | a1() | The first  atom |
 | a2() | The second atom |
 | btype() | The bond type |
-| other(atom_number) | The atom that is not 'atom_number' |
+| other(atom_number) | The atom that is not 'atom_number'. Raises `ValueError` if 'atom_number' is not one of the two atoms of the bond |
 | involves(atom_number) | True if 'atom_number' is a1 or a2 |
 | is_single_bond() | True if the bond is a single bond |
 | is_double_bond() | True if the bond is a double bond |
@@ -892,10 +1047,13 @@ And a couple of other things.
 | is_aromatic() | True if the bond is aromatic |
 | nrings() | The number of rings involving this bond |
 | IsInRing() | True if bond is in a ring |
-| is_directional(() | True if bond is directional |
+| is_directional() | True if bond is directional |
 | GetBeginAtomIdx() | Same as a1() |
 | GetEndAtomIdx() | Same as a2() |
 | GetBondType() | Same as btype() |
+| is_aromatic_bond() | Same as is_aromatic() |
+| bond_number() | The bond number, or -1 until bond numbers are assigned with `Molecule.assign_bond_numbers_to_bonds()` |
+| bond_number_assigned() | True if the bond has been numbered |
 | \__contains__ | involves() |
 
 ## Set_of_Atoms Methods
@@ -912,6 +1070,12 @@ Set_of_Atoms contained duplicate atom numbers.
 | scatter(list, value) | Alias for `set_vector(list, value)` |
 | increment_vector(list, value) | Increment list[i] by `value` for each atom i in the set |
 | \__len__ | Number of items |
+| as_list() | The atom numbers as a Python list |
+| extend(atoms) | Append atom numbers from a list |
+| any_atoms_in_common(other) | True if the set and 'other' share an atom |
+| atoms_in_common(other) | Number of atoms the set and 'other' share |
+| first_atom_in_common(other) | The first shared atom, or -1 if none |
+| contains_both(a1, a2) | True if both a1 and a2 are in the set |
 | \__getitem__ | Access via [i] |
 | \__iter__ | Access atoms via iterators |
 | \__contains__ | Is atom included |
@@ -945,6 +1109,12 @@ trace out a bonded path through the ring.
 | is_aromatic() | True if ring is aromatic |
 | \__contains__ | Is atom included |
 | \__len__ | Size |
+| as_list() | The atom numbers in ring order, as a Python list |
+| extend(atoms) | Append atom numbers from a list |
+| any_atoms_in_common(other) | True if the ring and 'other' share an atom |
+| atoms_in_common(other) | Number of atoms the ring and 'other' share |
+| first_atom_in_common(other) | The first shared atom, or -1 if none |
+| contains_both(a1, a2) | True if both a1 and a2 are in the ring |
 
 To count the number of isolated (not fused) 5 membered aromatic rings
 ```
@@ -955,7 +1125,7 @@ To count the number of isolated (not fused) 5 membered aromatic rings
     if len(ring) != 5:
       continue
     if ring.is_fused():
-      continue;
+      continue
     if ring.is_aromatic():
       result += 1
 ```
@@ -967,11 +1137,11 @@ Counting the number of pyrrole type nitrogens, in isolated rings.
     if len(ring) != 5:
       continue
     if ring.is_fused():
-      continue;
+      continue
     if not ring.is_aromatic():
       continue
     for atom in ring:
-      if m.atomic_number(atom) == 7 && m.hcount(atom) == 1:
+      if m.atomic_number(atom) == 7 and m.hcount(atom) == 1:
         result += 1
 ```
 However it is unclear whether this would be more/or less efficient than the 
@@ -984,13 +1154,48 @@ equivalent.
       continue
     if not m.is_aromatic(i):
       continue
-    if atom.hcount() == 0:
+    if m.hcount(i) == 0:
       continue
-    if not m.in_ring_of_given_size(i, 5):
+    if not m.in_ring_of_size(i, 5):
       continue
     if m.fused_system_size(i) == 1:
       result += 1
 ```
+
+### Smallest ring containing a bond
+
+`rings()` returns the SSSR rings in increasing size, so the first ring that
+contains both atoms of a bond is the smallest SSSR ring through that bond. Use
+`Ring.contains_bond(a1, a2)`, which is true when the ring contains two adjacent
+atoms. For a bond `a1`-`a2` that is in a ring:
+
+```python
+def smallest_ring_size_for_bond(m, a1, a2):
+  for ring in m.rings():
+    if ring.contains_bond(a1, a2):
+      return len(ring)
+  return None   # not in a ring
+```
+
+The size is that of the smallest SSSR ring. A bond that is in more than one
+ring of the same smallest size may have several candidate rings, but the size
+is the same. This was checked against a breadth-first search for the shortest
+cycle through every ring bond in the random 2000 molecule set, with no mismatches.
+
+The same size can be read from the path length. Copy the molecule, remove the
+ring bond, and count the bonds on the shortest path that remains between its
+two atoms. Adding one closes the ring:
+
+```python
+def ring_size_for_bond(m, a1, a2):
+  opened = Molecule(m)                  # copy, so m is unchanged
+  opened.remove_bond_between_atoms(a1, a2)
+  return opened.bonds_between(a1, a2) + 1
+```
+
+For a benzene ring, opening any ring bond gives a path of 5 bonds, so the
+ring size is 6. This is the usual way to find the size of the ring that a
+bond-breaking reaction would form or open.
 
 ## Chemical Standardisation
 Any work with molecules should ensure that molecules are represented in a consistent

@@ -110,7 +110,9 @@ def generate_products(m, maxbonds):
             mcopy = Molecule(m)
 
             for a1, a2 in subset:
-                mcopy.add_bond(a1, a2, SINGLE_BOND)
+                # add_bond raises ValueError if the atoms are already bonded.
+                if not mcopy.are_bonded(a1, a2):
+                    mcopy.add_bond(a1, a2, SINGLE_BOND)
                 mcopy.unset_all_implicit_hydrogen_information(a1)
                 mcopy.unset_all_implicit_hydrogen_information(a2)
 

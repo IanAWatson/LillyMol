@@ -60,18 +60,19 @@ Usage(int rc) {
  -s <smarts>   only replace rings containing atoms matched by <smarts>
  -q <query>    only replace rings containing atoms matched by <query>
  -z i          ignore molecules not matching any of the queries.
- -z w          ignored molecules are alwo written to the output - and possibly the -B file..
+ -z w          ignored molecules are also written to the output, and to the -B file if given.
  -u            unique molecules only.
  -p            write parent molecule.
  -n <ex>       only process replacement rings with <ex> or more examples.
  -w            sort output by precedent count.
- -d            do NOT preserve substitution patterns. Replacement rings may
-               not have had the same substitution pattern as they started with.
+ -d            do NOT require replacement rings to have been observed with the same
+               substitution pattern as the starting ring. Without -d, a ring is
+               replaced only by rings seen with the same substitution pattern.
  -Y <query>    product molecules MUST     match a query in <query>, eg:   -Y 'SMARTS:n:c-[NH2]'
  -N <query>    product molecules must NOT match any queries in <query>.
                Selections and de-selections on the replacement ring candidates.
- -F <query>    only consider replacements rings that match <query>.  eg. -F 'SMARTS:2n' 
- -D <query>    discard any replacement ring that matches <query>.   eg. '-D 'SMARTS:c=O'
+ -F <query>    only consider replacement rings that match <query>.  eg. -F 'SMARTS:2n' 
+ -D <query>    discard any replacement ring that matches <query>.   eg. -D 'SMARTS:c=O'
 
  -f <n>        only replace a ring if the molecular formula differs by at most <n>. Min value 2, must be even.
  -3            if the input molecules contain 3D coordinates, copy the old atom's coordinates to the new atom.

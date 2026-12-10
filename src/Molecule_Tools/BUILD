@@ -3032,10 +3032,11 @@ cc_binary(
 cc_binary(
     name = "jwestate",
     srcs = [
+        "e_state_computation_procedure.cc",
+        "e_state_computation_procedure.h",
         "jwestate.cc",
     ],
     deps = [
-        ":estate",
         "//Foundational/cmdline:iwcmdline",
         "//Foundational/histogram:iwhistogram",
         "//Foundational/iwmisc:sparse_fp_creator",

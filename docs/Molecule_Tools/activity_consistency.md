@@ -83,8 +83,9 @@ and use -e 2 since the activity is the second token in the name 'methane 3.5'.
 ## Options
 
 ### -a
-Reduce to graph form. All bonds single, all atoms carbon. More likely
-useful for exploration only.
+Reduce to graph form. Explicit hydrogens are removed, bonds are made single,
+and aromaticity and formal charges are removed. The elements are kept, so a
+nitrogen is still a nitrogen. More likely useful for exploration only.
 
 ### -c
 Ignore chirality. Since chirality information is often missing or

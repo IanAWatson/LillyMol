@@ -370,8 +370,11 @@ The most common methods for a Molecule currently implemented are
 | GetNumAtoms() | Number of atoms (explicit atoms only) |
 | resize(n) | keep only the first n atoms |
 | add_atom(z) | add an atom with atomic number z. Returns the atom number |
-| nedges() | Number of bonds |
+| nedges() | Number of bonds, that is the number of edges in the molecular graph |
+| nbonds(atom) | Sum of bond orders at 'atom', aromatic bonds count 1.5. Not the number of neighbours; use the Atom's ncon() for that |
 | bonds() | Iterable collection of Bonds |
+| rings() | The SSSR rings as Ring objects, smallest ring first |
+| copy() | Independent copy. Also `Molecule(other)`, `copy.copy(m)` and `copy.deepcopy(m)`; see [Copying a molecule](#copying-a-molecule) |
 | nrings() | Number of SSSR rings |
 | nrings(atom) | Ring membership of 'atom' |
 | is_ring_atom(atom) | True if 'atom' is in a ring |
@@ -408,7 +411,7 @@ The most common methods for a Molecule currently implemented are
 | atomic_number(atom) | Atomic number of 'atom' |
 | atomic_symbol(atom) | Atomic symbol of 'atom' |
 | set_atomic_number(atom, atomic_number) | Change an element |
-| add_bond(atom1, atom2, btype) | Add a bond |
+| add_bond(atom1, atom2, bond_type) | Add a bond. `bond_type` is a `BondType`, see [Bond types](#bond-types). Returns None. Raises `IndexError` for an atom number outside the molecule, `ValueError` if the two atoms are the same or already bonded |
 | set_bond_type_between_atoms(atom1, atom2, btype) | Change an existing bond |
 | is_halogen(atom) | True if 'atom' is a Halogen |
 | remove_atom(atom) | Remove an atom |
@@ -532,7 +535,46 @@ The most common methods for a Molecule currently implemented are
 | debug_string() | String representation of internal state: print(m.debug_string())|
 | ----- | ----- |
 
+### Bond types
 
+`add_bond` and `set_bond_type_between_atoms` take a `BondType`:
+
+| Member | Meaning |
+| ------ | ------- |
+| `BondType.SINGLE_BOND` | single bond |
+| `BondType.DOUBLE_BOND` | double bond |
+| `BondType.TRIPLE_BOND` | triple bond |
+| `BondType.AROMATIC_BOND` | aromatic bond |
+
+```python
+from lillymol import *
+
+m = Molecule()
+a = m.add_atom(6)
+b = m.add_atom(6)
+m.add_bond(a, b, BondType.DOUBLE_BOND)   # returns None; ValueError if already bonded
+print(m.nedges())                        # 1
+```
+
+### Copying a molecule
+
+Any of these gives an independent copy. Changing the copy does not change the
+original:
+
+```python
+import copy
+from lillymol import *
+
+m = Molecule()
+m.build_from_smiles("c1ccccc1CCN")
+
+c1 = Molecule(m)          # constructor
+c2 = m.copy()             # method
+c3 = copy.copy(m)         # shallow copy protocol
+c4 = copy.deepcopy(m)     # deep copy protocol; same result, Molecule has no nested state
+```
+
+Note that the copy keeps the atom numbering of the original.
 
 ## Partial charges
 
@@ -991,6 +1033,26 @@ equivalent.
     if m.fused_system_size(i) == 1:
       result += 1
 ```
+
+### Smallest ring containing a bond
+
+`rings()` returns the SSSR rings in increasing size, so the first ring that
+contains both atoms of a bond is the smallest SSSR ring through that bond. Use
+`Ring.contains_bond(a1, a2)`, which is true when the ring contains two adjacent
+atoms. For a bond `a1`-`a2` that is in a ring:
+
+```python
+def smallest_ring_size_for_bond(m, a1, a2):
+  for ring in m.rings():
+    if ring.contains_bond(a1, a2):
+      return len(ring)
+  return None   # not in a ring
+```
+
+The size is that of the smallest SSSR ring. A bond that is in more than one
+ring of the same smallest size may have several candidate rings, but the size
+is the same. This was checked against a breadth-first search for the shortest
+cycle through every ring bond in the random 2000 molecule set, with no mismatches.
 
 ## Chemical Standardisation
 Any work with molecules should ensure that molecules are represented in a consistent

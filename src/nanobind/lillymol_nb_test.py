@@ -721,8 +721,8 @@ $$$$
         o = mol.add_atom(8)
         self.assertEqual((c1, c2, o), (0, 1, 2))
         self.assertEqual(mol.natoms(), 3)
-        self.assertEqual(mol.add_bond(0, 1, lillymol.BondType.SINGLE_BOND), 1)
-        self.assertEqual(mol.add_bond(1, 2, lillymol.BondType.DOUBLE_BOND), 1)
+        self.assertIsNone(mol.add_bond(0, 1, lillymol.BondType.SINGLE_BOND))
+        self.assertIsNone(mol.add_bond(1, 2, lillymol.BondType.DOUBLE_BOND))
         self.assertEqual(mol.nedges(), 2)
         self.assertIsNotNone(mol.bond_between_atoms(0, 1))
         self.assertIsNone(mol.bond_between_atoms(0, 2))
@@ -1384,6 +1384,58 @@ $$$$
         self.assertEqual(atom.atomic_number(), 7)
         self.assertEqual(atom.atomic_symbol(), "N")
         self.assertEqual(mol.atomic_number(1), 7)
+
+    def test_add_bond_argument_checking(self):
+        mol = lillymol.Molecule()
+        mol.build_from_smiles("CCO")
+        self.assertIsNone(mol.add_bond(0, 2, lillymol.BondType.SINGLE_BOND))
+        self.assertEqual(mol.nedges(), 3)
+        # Out of range atoms raise IndexError.
+        with self.assertRaises(IndexError):
+            mol.add_bond(0, 99, lillymol.BondType.SINGLE_BOND)
+        with self.assertRaises(IndexError):
+            mol.add_bond(-1, 1, lillymol.BondType.SINGLE_BOND)
+        # Self bonds and already bonded atoms raise ValueError.
+        with self.assertRaises(ValueError):
+            mol.add_bond(1, 1, lillymol.BondType.SINGLE_BOND)
+        with self.assertRaises(ValueError):
+            mol.add_bond(0, 2, lillymol.BondType.SINGLE_BOND)
+        self.assertEqual(mol.nedges(), 3)
+
+    def test_atom_index_argument_checking(self):
+        mol = lillymol.Molecule()
+        mol.build_from_smiles("CCO")
+        with self.assertRaises(IndexError):
+            mol.atomic_number(42)
+        with self.assertRaises(IndexError):
+            mol.nbonds(42)
+        with self.assertRaises(IndexError):
+            mol.are_bonded(0, 42)
+        with self.assertRaises(IndexError):
+            mol.other_atom(0, 7)
+        with self.assertRaises(IndexError):
+            mol.x(42)
+        with self.assertRaises(IndexError):
+            mol.setx(42, 1.0)
+        with self.assertRaises(IndexError):
+            mol.set_formal_charge(42, 1)
+        with self.assertRaises(IndexError):
+            mol.in_ring_of_size(42, 6)
+        with self.assertRaises(IndexError):
+            mol.bond(99)
+        with self.assertRaises(IndexError):
+            mol.remove_edge(99)
+        with self.assertRaises(IndexError):
+            mol.atoms_in_fragment(5)
+        with self.assertRaises(IndexError):
+            mol.delete_fragment(-1)
+        with self.assertRaises(IndexError):
+            mol.non_sssr_ring(0)
+        with self.assertRaises(IndexError):
+            mol.dihedral_angle(0, 1, 2, 42)
+        with self.assertRaises(IndexError):
+            lillymol.tetrahedral_chirality(mol, 42)
+        self.assertEqual(mol.atomic_number(0), 6)
 
     def test_bond_access(self):
         mol = lillymol.MolFromSmiles("CCO ethanol")

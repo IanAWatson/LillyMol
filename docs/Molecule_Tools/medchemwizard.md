@@ -29,11 +29,11 @@ medchemwizard \
   -R "${LILLYMOL_HOME}/data/MedchemWizard/REACTIONS" \
   -W space input.smi > products.smi
 ```
-Specifying the default reaction file is built into the convenience wrapper medchemwizard.sh
+Specifying the default reaction file is built into the convenience wrapper medchem_wizard.sh
 found in ${LILLYMOL_HOME}/contrib/bin
 
 ```shell
-medchemwizard.sh -W space input.smi > products.smi
+medchem_wizard.sh -W space input.smi > products.smi
 ```
 
 Input is any LillyMol-supported molecule format. SMILES input is commonly used:
@@ -43,10 +43,13 @@ CCO ethanol
 ```
 
 Output is SMILES followed by the product name. With `-W space`, the reaction
-name is appended to the parent name as another space-separated token:
+name is appended to the parent name as another space-separated token. Running
+the command above on `CCO ethanol` writes 64 products; the first three lines are:
 
 ```text
-CCCO ethanol add_propyl
+C(CO)C1=NC=CC=C1 ethanol Aryl_group_addition.add_2-pyridyl
+CC(O)C1=NC=CC=C1 ethanol Aryl_group_addition.add_2-pyridyl
+CCOC1=NC=CC=C1 ethanol Aryl_group_addition.add_2-pyridyl
 ```
 
 The exact product set depends on the reaction files in the selected
@@ -62,7 +65,7 @@ ${LILLYMOL_HOME}/data/MedchemWizard/REACTIONS
 ```
 
 Each non-comment record in that file names a reaction file in the same
-directory. Records beginning with `PROTO:` name textproto/json reaction files;
+directory. Records beginning with `PROTO:` name textproto reaction files (their names end in `.rxn` or `.textproto`);
 other records name the older LillyMol reaction format.
 
 A custom configuration can be built by making a different reaction-list file
@@ -313,7 +316,8 @@ ring before closure. The reverse removes only an unsubstituted methylene bridge;
 9-substituted fluorenes, fluorenones and carbazoles do not match. Equivalent
 bridge placements can produce duplicate products even with symmetry filtering.
 Use `medchemwizard -U each` to suppress duplicate products per parent. Use
-`trxn -u` for duplicate suppression when applying an individual reaction.
+`trxn -d` to suppress duplicate products when applying an individual reaction
+(`-u` instead restricts matching to one embedding per start atom).
 
 Apply any pair with the same command structure as the earlier examples:
 
@@ -466,7 +470,7 @@ with `src/copy_shared_libraries.sh` before using `run_python.sh`.
 Use `-W <sep>` to append the reaction name to each product name:
 
 ```shell
-medchemwizard.sh -W space input.smi > products.smi
+medchem_wizard.sh -W space input.smi > products.smi
 ```
 
 The separator is passed through LillyMol's standard character-name conversion,
@@ -485,7 +489,7 @@ By default, each transformation is applied only to the input molecule. Use
 `-D <depth>` to recursively apply transformations to generated products:
 
 ```shell
-medchemwizard.sh \
+medchem_wizard.sh \
   -D 1 -W space input.smi > recursive_products.smi
 ```
 
@@ -498,14 +502,14 @@ uniqueness filters, and maximum-hit limits are usually advisable when using
 Use atom-count limits to discard products outside the useful size range:
 
 ```shell
-medchemwizard.sh -m 8 -M 45 -W space input.smi > products.smi
+medchem_wizard.sh -m 8 -M 45 -W space input.smi > products.smi
 ```
 
 Use `-x <n>` to limit how many embeddings of any one reaction are processed per
 molecule:
 
 ```shell
-medchemwizard.sh -x 5 -W space input.smi > products.smi
+medchem_wizard.sh -x 5 -W space input.smi > products.smi
 ```
 
 By default, the tool reports when reaction matches are truncated. Add `-x quiet`
@@ -515,7 +519,7 @@ Use `-U each` to suppress duplicate products generated from the same parent
 molecule, or `-U all` to suppress duplicate products across the entire run:
 
 ```shell
-medchemwizard.sh -U each -W space input.smi > products.smi
+medchem_wizard.sh -U each -W space input.smi > products.smi
 ```
 
 Uniqueness is based on LillyMol unique SMILES after any requested product
@@ -526,7 +530,7 @@ postprocessing.
 Input molecules can be preprocessed with common LillyMol options:
 
 ```shell
-medchemwizard.sh -l -c -g all -W space input.smi > products.smi
+medchem_wizard.sh -l -c -g all -W space input.smi > products.smi
 ```
 
 Important options are:
@@ -552,7 +556,7 @@ a known pharmacophore, binding motif, or other important substructure should be
 kept fixed while transformations are explored elsewhere.
 
 ```shell
-medchemwizard.sh \
+medchem_wizard.sh \
   -s '[CX3](=O)[OH]' -z i -W space input.smi > products.smi
 ```
 

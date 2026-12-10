@@ -85,12 +85,18 @@ The following options are recognised
 ```
  -d <dbname>   Berkeley database for substituent data
  -R <bonds>    radius for circular fingerprint from attachment point
- -m <natoms>   min number of atoms in a substituent
- -M <natoms>   max number of atoms in a substituent
+ -m <natoms>   min number of atoms in a substituent. -m -<n> instead allows the replacement
+               to have up to <n> fewer atoms than the fragment removed.
+ -M <natoms>   max number of atoms in a substituent. -M +<n> instead allows the replacement
+               to have up to <n> more atoms than the fragment removed.
  -B            flag to enable building
  -w <natoms>   during building, min number of atoms left after removing substituent
- -e            during building, concatenate names of all example molecules (not recommended - too large)
+ -e <n|.>      during building, concatenate names of example molecules: '-e .' for all
+               examples (not recommended - too large), or '-e <n>' for at most <n>
  -h            during building, discern Hydrogen as a substituent
+ -P <spec>     atom typing used for the attachment point fingerprints, default UST:AFUY
+ -f            generate fingerprints that allow imprecise matching (default is precise)
+ -X <fname>    read experimental values from <fname>. Only counted and reported with -v.
 
  -q <query>    during addition, query  describing anchor atoms needing new substituents
  -s <smarts>   during addition, smarts describing anchor atoms needing new substituents
@@ -104,6 +110,7 @@ The following options are recognised
  -b S,D,T      during addition, only add via the kinds of bond(s) specified
  -C <natoms>   during addition, discard any products with more than <natoms> atoms
  -H ...        during addition, queries that substituents must contain
+ -K ...        during addition, queries that substituents must NOT contain (SMARTS:ccc for smarts)
  -p            during addition, write starting molecule
  -u <number>   during addition, min number of example molecules needed for a fragment to be added
  -V <fname>    during addition, avoid forming any of the molecules in <fname>
@@ -117,11 +124,29 @@ The following options are recognised
  -A ...        standard aromaticity specifications
  -v            verbose output
 ```
+### -Y options
+`-Y help` lists the `-Y` qualifiers. Those not described elsewhere in this document are:
+
+| Qualifier | Meaning |
+|-----------|---------|
+| `-Y exph` | Make implicit Hydrogens explicit. In a small test, databases built and queried with it produced no products, so use it only with a specific reason. |
+| `-Y x0` | During building, strip leading zeros from identifiers. May reduce database size. |
+| `-Y amap` | During replacement, label connection points with atom map numbers (for example `[CH2:1]`) rather than isotopes (`[1CH2]`). |
+| `-Y textproto` | Write the `substituent_identification::Result` as textproto instead of text. |
+| `-Y textproto=<fname>` | During building, also write the database contents as textproto to `<fname>`. |
+| `-Y qat=<n>` | Number of matched atoms to process for each query. The default is 1, the first match. |
+| `-Y matchedpairs` | During lookup, also write local matched pairs: for each product, the lost fragment and the new side chain, with its example molecule. |
+| `-Y allHmatch` | All `-H` queries must match. By default a product is kept if any one of the `-H` queries matches. |
+
+`-Y dbproto`, `-Y rpt=<n>`, `-Y maxgen=<n>`, `-Y write_frag` and `-Y bit2smt=<dbname>`
+are described in the sections below.
+
 Both building and using the database require the database name to be specified
 via the -d option.
 
 If building the database, the -B option must be used. A typical database build might look
-like
+like (`chembl.smi` stands for the ChEMBL collection used in the original run; ChEMBL is
+not distributed with LillyMol, so substitute your own collection)
 
 ```
 substituent_identification -d chembl.sbs.db -B -R 3 -w 10 -M 10 -v
@@ -137,12 +162,16 @@ is that we only store contexts associated with complete molecules.
 
 The -M 10 option specifies the maximum size of a substituent. Adjust to taste.
 
-Currently the only way to build a database is as a serialized proto, so the
-first -Y option will soon become the default. The other -Y option is just
-to help keep track of calculations, reporting progress every 10k molecules
-processed. Processing Chembl took about 10 minutes.
+Databases are always stored as serialized protos. `-Y dbproto` is accepted but
+has no effect: the store-protos flag is initialised to 1 in the constructor
+(`Molecule_Tools_Bdb/substituent_identification_lib.cc`), the `-Y dbproto`
+branch sets it to 1 again, and nothing sets it to 0. A database built without `-Y dbproto`
+works the same way, and lookups against the two databases gave identical
+output in a small test. The other -Y option, `-Y rpt=10000`, reports progress
+every 10k molecules processed.
 
-In this case the resulting database is 235MB.
+The ChEMBL build time (about 10 minutes) and database size (235MB) quoted here
+are from the original run. They are not reproducible from the repository data.
 
 Note that the size of the database generated is a strong function of the maximum radius.
 For example if the radius is increased to 5 `-R 5` the size of the database is now
@@ -151,6 +180,12 @@ fragments.
 
 ## New Molecules.
 During lookups a great many options are available. Let's start with an example.
+
+The example in this section uses the ChEMBL database and molecules from the
+original run. ChEMBL is not distributed with LillyMol, so the molecules, the
+output shown, and the database are not reproducible from the repository. The
+command line itself is the documented usage. The `-Y bit2smt` example further
+down uses only the files you supply and can be run as written.
 
 Given
 ![CHEMBL587076](Images/CHEMBL587076.png)
@@ -183,7 +218,8 @@ of the variants. This can be useful when reviewing results visually.
 
 The `-Y smitextproto` says that the output will be a leading smiles, followed
 by a textproto containing all information about the match. In the case shown
-here that is
+here (from the original run against ChEMBL, which is not distributed with
+LillyMol, so this output is not reproducible from the repository data) that is
 ```
 [1C]1(=C2C(=CC(=C1)N)SC(N)=N2)[1CH2]N1N=C(C(O)=O)C=C1C 
         smi: "[1C]1(=C2C(=CC(=C1)N)SC(N)=N2)[1CH2]N1N=C(C(O)=O)C=C1C"
@@ -231,6 +267,9 @@ generate reasonably large numbers of molecules, especially as support and
 radius constraints are relaxed.
 
 The tool is complex, but hopefully straighforward enough for specific tasks.
+
+The timings and counts in this section are from the original ChEMBL run. They
+are not reproducible from the repository data.
 
 For example, if the radius is restricted to 3 (above), 385 Chembl molecules
 containing methoxy groups generate 885k new molecules  in about

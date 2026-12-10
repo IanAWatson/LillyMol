@@ -7,7 +7,7 @@ $expert = false
 
 def usage(rc)
   $stderr << "Multi-threaded version of molecule_filter\n"
-  $stderr << "fileconv_parallel -thr 16 ... file1\n"
+  $stderr << "molecule_filter_parallel -thr 16 ... file1\n"
   $stderr << "Note that only one input file can be processed\n";
   $stderr << " -thr <nthreads>  number of threads to use\n"
   $stderr << " -molecule_filter <exe>  molecule_filter executable to use (default molecule_filter.sh)\n"

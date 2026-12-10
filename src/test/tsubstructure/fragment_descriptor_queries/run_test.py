@@ -67,14 +67,14 @@ with tempfile.TemporaryDirectory(prefix='lillymol fragment descriptors ') as tmp
             env.pop('LILLYMOL_HOME', None)
         else:
             env['LILLYMOL_HOME'] = str(install_home)
-        wrapped = subprocess.run([str(wrapper), str(input_file)], env=env,
+        wrapped = subprocess.run(['sh', str(wrapper), str(input_file)], env=env,
                                  capture_output=True, text=True, timeout=60)
         assert wrapped.returncode == 0, wrapped.stderr
         assert wrapped.stdout == result.stdout
 
     env = os.environ.copy()
     env['LILLYMOL_HOME'] = str(install_home)
-    stdin_result = subprocess.run([str(wrapper), '-'], input=input_file.read_text(),
+    stdin_result = subprocess.run(['sh', str(wrapper), '-'], input=input_file.read_text(),
                                   env=env, capture_output=True, text=True, timeout=60)
     assert stdin_result.returncode == 0, stdin_result.stderr
     assert stdin_result.stdout == result.stdout
@@ -82,20 +82,20 @@ with tempfile.TemporaryDirectory(prefix='lillymol fragment descriptors ') as tmp
     salt_file = install_home / 'two fragments.smi'
     salt_file.write_text('c1ccccc1.c1ccccc1 two_fragments\n')
     for options, expected in (([], 2), (['-l'], 1)):
-        wrapped = subprocess.run([str(wrapper)] + options + [str(salt_file)],
+        wrapped = subprocess.run(['sh', str(wrapper)] + options + [str(salt_file)],
                                  env=env, capture_output=True, text=True, timeout=60)
         assert wrapped.returncode == 0, wrapped.stderr
         columns, values = [line.split() for line in wrapped.stdout.splitlines()]
         assert int(values[columns.index('fr_benzene')]) == expected
 
     missing = str(install_home / 'missing.smi')
-    failed = subprocess.run([str(wrapper), missing], env=env,
+    failed = subprocess.run(['sh', str(wrapper), missing], env=env,
                             capture_output=True, text=True, timeout=60)
     direct = subprocess.run([str(exe), '-g', 'all', '-u', '-M', 'nokekule', '-a',
                              '-q', 'S:' + str(queries), missing],
                             capture_output=True, text=True, timeout=60)
     assert failed.returncode == direct.returncode != 0
-    help_result = subprocess.run([str(wrapper), '--help'], env=env,
+    help_result = subprocess.run(['sh', str(wrapper), '--help'], env=env,
                                  capture_output=True, text=True, timeout=60)
     assert help_result.returncode == 0 and '-g all' in help_result.stdout
 

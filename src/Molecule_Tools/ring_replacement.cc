@@ -85,7 +85,7 @@ DisplayDashXOptions(int rc) {
 
 int
 Main(int argc, char** argv) {
-  Command_Line cl(argc, argv, "vE:A:i:g:lcY:N:R:P:s:q:uapn:D:I:wX:dB:3z:F:f:");
+  Command_Line cl(argc, argv, "vE:A:i:g:lcY:N:R:P:s:q:upn:D:I:wX:dB:3z:F:f:");
   if (cl.unrecognised_options_encountered()) {
     cerr << "unrecognised_options_encountered\n";
     Usage(1);

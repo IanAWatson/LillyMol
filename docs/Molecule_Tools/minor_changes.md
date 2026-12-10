@@ -10,13 +10,27 @@ a substitution pattern, etc... Since it applies all available
 transformations exhaustively, potentially large numbers of molecules
 can be formed.
 
-Taking the default, which turns on all known transformations that
-do not depend on external fragments, and which operates on all
-possible sites in the starting molecule
+Taking the default (no configuration file and no transformation options),
+which turns on the built-in transformations described below, and which operates
+on all possible sites in the starting molecule
 ```
 minor_changes file.smi > file.variants.smi
 ```
 generates 31k molecules from a starting set of 1000 in 1.2 seconds.
+
+The built-in default enables `single_to_double_bond`, `double_to_single_bond`,
+`unspiro`, `make_three_membered_rings`, `change_carbon_to_nitrogen`,
+`change_carbon_to_oxygen`, `change_nitrogen_to_carbon`, `insert_ch2`,
+`remove_ch2`, `destroy_aromatic_rings`, `destroy_aromatic_ring_systems`,
+`swap_adjacent_atoms`, and the fragment transformations `add_fragments`,
+`replace_terminal_fragments`, `replace_inner_fragments` and `insert_fragments`.
+The fragment transformations produce nothing unless fragments are supplied with
+`-F` or `-C`. The default does not enable `destroy_amide`, `fuse_biphenyls`,
+`swap_adjacent_aromatic_atoms` or `remove_fused_aromatics`; these are turned on
+only through a `-C` configuration, as in the example below. The shipped
+configuration `data/minor_changes/minor_changes.textproto`, used by
+`minor_changes.sh`, sets `destroy_aromatic_rings: false`, which differs from the
+built-in default of true.
 
 The rules applied can be controlled via a configuration file, which will
 also enable specification of fragments to be added, and reactions to be
@@ -38,6 +52,60 @@ could also be used here.
 The tool struggles with chirality and needs fixes to make that robust.
 For now, the safest thing to do is remove chirality from your input
 molecules via the -c option.
+
+## Command line options
+
+```
+minor_changes [options] file.smi ... > file.variants.smi
+```
+
+The input type comes from the file suffix unless `-i` is given. Each product is
+written as its SMILES, the parent name, and a product number counting from 0
+for each parent:
+```
+C=CC propane.0
+C1CC1 propane.1
+```
+
+Options accepted by the tool:
+
+* `-C <fname>` textproto `MinorChangesData` configuration, see Specifics. It is
+  read before the other options, so command line options override it.
+* `-F <fname>` monovalent fragment file from `get_substituents -S`. May be repeated.
+  Used by the fragment transformations.
+* `-B <fname>` bivalent fragment file from `dicer -B fragstat=`. May be repeated.
+* `-P <atype>` atom typing, for example `UST:AY`. Must match how the fragment
+  files were built.
+* `-u <n>` minimum support. Fragments with fewer exemplar molecules (the `n:`
+  value in the fragment file) are skipped, with a message.
+* `-M <n>` soft limit on products per starting molecule. Overrides `max_variants`
+  in `-C`. Zero is unlimited.
+* `-s <smarts>` atoms that may change. May be repeated. See Atom selection.
+* `-q <fname>` atoms that may change, given as a query file (textproto), for
+  example `data/queries/CD4CD3H.qry`. See Atom selection.
+* `-n <smarts>` atoms that must not change. Applied after `-s` and `-q`.
+* `-x` remove isotopes from the products, including isotopic labels from fragments.
+* `-p` also write the parent. Before each parent's products a line
+  `parent_smiles parent_name count` is written, so the output format changes.
+* `-c` remove chirality from the input molecules, and from fragments read with `-F` or `-B`.
+* `-l` strip to largest fragment. This is already the default, see below.
+* `-g <spec>` chemical standardisation of the input molecules before generation,
+  for example `-g all`.
+* `-T E1=E2` element transformation of the input molecules before generation.
+  `-T help` describes the syntax.
+* `-A <type>` aromaticity model, for example `-A D` (Daylight), `-A P` (Pearlman),
+  or `-A PUBCHEM`.
+* `-E <spec>` element table options, processed by the shared `process_elements`
+  code, for example `-E autocreate`.
+* `-i <type>` input file type, for example `-i smi`.
+* `-v` verbose. A summary of transformations is written to stderr at the end.
+
+### Largest fragment
+
+Without `-l` each input molecule is reduced to its largest fragment, and
+`Default is to reduce to largest fragment` is written to stderr once at startup.
+`-l` gives identical output, so it has no effect. There is no option to keep
+all fragments of the input.
 
 ## Details
 
@@ -105,12 +173,14 @@ change_carbon_to_oxygen: true
 change_nitrogen_to_carbon: true
 insert_ch2: true
 remove_ch2: true
+destroy_amide: true
 destroy_aromatic_rings: true
 destroy_aromatic_ring_systems: true
 swap_adjacent_atoms: true
 swap_adjacent_aromatic_atoms: true
 insert_fragments: true
 replace_inner_fragments: true
+fuse_biphenyls: true
 remove_fused_aromatics: true
 
 # These substantially cut the run time.
@@ -121,10 +191,15 @@ The proto definition is [GitHub](../../src/Molecule_Tools/minor_changes.proto)
 
 ## Atom selection
 
-`-s <smarts>` and `-q <query>` identify atoms eligible for changes. Configuration
-files can use `only_process_query`, for example `"SMARTS:[C]"`. With no positive
-selection queries, all atoms allowed by the normal chemical eligibility rules
-are considered. Positive matches are intersected with those eligibility rules.
+`-s <smarts>` identifies atoms eligible for changes. `-q <fname>` does the same
+from a query file: it takes the name of a textproto query file such as
+`data/queries/CD4CD3H.qry`, not a SMARTS string. Do not prefix the file name with
+`F:`, which instead names a file that lists query files. The shared query parser
+also accepts a `SMARTS:` prefix, but `-s` is the simpler way to give SMARTS.
+Configuration files can use `only_process_query`, for example `"SMARTS:[C]"`.
+With no positive selection queries, all atoms allowed by the normal chemical
+eligibility rules are considered. Positive matches are intersected with those
+eligibility rules.
 
 `-n <smarts>` and the configuration's `do_not_process_query` protect matched
 atoms. They may be used alone; unmatched atoms remain eligible. Exclusions take
@@ -214,9 +289,15 @@ get_linkers in order to generate bivalent linkers.
 Use `get_substituents` to extract fragments from known collections. In this
 invocation, we are looking for fragments with a max of 3 atoms.
 ```
-get_substituents.sh -s '*' -M 3 -n -P UST:AY -S S3.txt -v chembl.smi proprietary.smi ...
+get_substituents -s '*' -M 3 -n -P UST:AY -S S3.txt -v chembl.smi proprietary.smi ...
 ```
 The smarts `*` means any atom, so we look for all contexts for substituents.
+The fragments are written to the file named by `-S`; nothing is written to
+stdout. Pass that file to `minor_changes` with `-F`, and use the same atom
+typing with `-P`:
+```
+minor_changes -F S3.txt -P UST:AY file.smi > file.variants.smi
+```
 
 The resulting file S3.txt might look like
 ```
@@ -227,7 +308,7 @@ Br[21001CH]=C iso: ATYPE smi: "Br[21001CH]=C" par: "CHEMBL17255" nat: 3 n: 2
 [24001CH]#CC iso: ATYPE smi: "[24001CH]#CC" par: "CHEMBL3350642" nat: 3 n: 2 
 F[9001CH2]N iso: ATYPE smi: "F[9001CH2]N" par: "CHEMBL3897128" nat: 3 n: 1 
 ```
-Again, note the extra token in column 1. The isotopes are the atom types
+Each line is a SMILES, followed by the fragment's record. The isotopes in the SMILES are the atom types
 of the atoms to which these fragments used to be attached. These numbers of
 course make no sense on their own. If curious, use `fileconv` to get molecules
 labelled by atom type
@@ -247,15 +328,20 @@ the corporate collection in about 4 minutes, whereas `dicer` takes close to
 an hour to do the same molecules.
 
 Do any further filtering on this file to eliminate fragments you do not want.
-
-See the script `get_substituents_to_fragments.sh` in the data directory for an example
-of such filtering.
+Ordinary text tools such as `grep -v` are sufficient for this.
 
 ### Bivalent Fragments
 `dicer` can be used to generate bivalent (and monovalent) fragments. A typical
 usage might be
 ```
-dicer.sh -c -P UST:AY -B nooutput -B nbamide -B brcb -X 500 -M 4 -I atype -z i -B smiles_proto -B fragstat=fragstat_atype.txt chembl.smi ...
+dicer -c -P UST:AY -B nooutput -B nbamide -B brcb -X 500 -M 4 -I atype -z i -B smiles_proto -B fragstat=fragstat_atype.txt chembl.smi ...
+```
+The fragments are written to the file named by `-B fragstat=` (here
+`fragstat_atype.txt`). `-B smiles_proto` writes them in this SMILES-first form,
+and `-B nooutput` suppresses the diced fragment output. Pass the file to
+`minor_changes` with `-B`, and the same atom typing with `-P`:
+```
+minor_changes -B fragstat_atype.txt -P UST:AY file.smi > file.variants.smi
 ```
 The output from this might look like
 ```
@@ -268,15 +354,13 @@ F[3001CH2][9001CH3] smi: "F[3001CH2][9001CH3]" par: "CHEMBL1822932" nat: 3 n: 6
 
 ```
 Again, this almost certainly needs to be filtered to remove fragments
-not wanted in enumerated variants.
-
-See the script `dicer_frags_to_bivalent.sh` in the data directory for an example
-of such filtering.
+not wanted in enumerated variants. Ordinary text tools such as `grep -v` are
+sufficient for this.
 
 There will also be fragments that do not have a free hydrogen atom on the
 labelled atom. This is usually because of Sulphur atoms, which have a variety
-of valence states, for example `O=[9001S]=O`. The filtering scripts above
-will get rid of these.
+of valence states, for example `O=[9001S]=O`. Filtering of the kind described
+above will get rid of these.
 
 Note too that the protos also include the number of exemplar molecules. At run
 time the `-u` option can be used to impose a support requirement on the

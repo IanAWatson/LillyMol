@@ -1,4 +1,4 @@
-# sidechain_switheroo
+# sidechain_switcheroo
 This is a simple *de-novo* tool that can quickly generate large numbers
 of molecules.
 
@@ -183,6 +183,6 @@ could be attempted. And maybe separately handling 'terminal' and 'internal' ring
 
 # Swapping Fragments.
 Use [safe_generate](/docs/Molecule_Tools/SAFE.md) although that tool is
-stochastic. For systematic interiour fragment replacement, use dicer to 
+stochastic. For systematic interior fragment replacement, use dicer to 
 identify plausible fragments, and write a reaction to remove the old
 fragment and insert the new.

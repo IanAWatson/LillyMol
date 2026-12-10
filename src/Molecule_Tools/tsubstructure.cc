@@ -139,7 +139,10 @@ usage(int rc) {
   cerr << "  -q M:file      specify file of molecules\n";
   cerr << "  -q PROTO:file  specify file containing textproto query\n";
   cerr << "  -q PROTOFILE:file  file containing file names of textproto queries\n";
+  cerr << "  -Q <fname>     read queries from <fname> - a file of queries, may be repeated\n";
+  cerr << "  -h             with -Q, file names listed in a -Q file are relative to that file's directory\n";
   cerr << "  -s <smarts>    specify smarts for search\n";
+  cerr << "  -S <smarts>    same as -s, cannot be combined with -s\n";
   cerr << '\n';
   cerr << "  -j <...>       options for labelling matched atoms. Enter '-j help' for details\n";
   cerr << "  -J <tag>       output Daylight fingerprints with tag <TAG>\n";
@@ -153,7 +156,6 @@ usage(int rc) {
   cerr << "  -r             find one embedding per root atom match\n";
   cerr << "  -c             remove chirality before doing any matching\n";
   cerr << "  -l             reduce to largest fragment before doing search\n";
-//cerr << "  -p             respect aromaticity of smarts queries\n";
 //cerr << "  -K             aromatic bonds lose their Kekule forms - no longer match single or double\n";
   cerr << "  -M <...>       miscellaneous query conditions, enter '-M help' for details\n";
   cerr << "  -R <fname>     create report file, how many times each query matches. Enter '-R help' for info\n";
@@ -162,6 +164,13 @@ usage(int rc) {
   cerr << "  -G <fname>     file for lists of matched atoms\n";
   cerr << "  -i <type>      specify input type, enter '-i help' for info\n";
   cerr << "  -o <type>      output type for all molecules written\n";
+  cerr << "  -K <...>       SMILES output options, enter '-K help' for info\n";
+  cerr << "  -N <...>       charge assignment options, enter '-N help' for info\n";
+  cerr << "  -H <...>       donor and acceptor assignment options, enter '-H help' for info\n";
+  cerr << "  -w <n>         molecules with fewer than <n> total matches are treated as non matches\n";
+  cerr << "  -W <n>         molecules with more than <n> total matches are treated as non matches\n";
+  cerr << "  -t <n>         write a message to stderr for each molecule with more than <n> matches to a query\n";
+  cerr << "  -x <n>         find at most <n> matches per query\n";
   display_standard_aromaticity_options(cerr);
   display_standard_chemical_standardisation_options(cerr, 'g');
   cerr << "  -X <element>   remove elements of type <element> before doing matches\n";
@@ -249,6 +258,7 @@ display_dash_j_options(int rc) {
   cerr << "  -j qmatch      isotopic label will be number of times any query hits an atom. No other -j possible\n";
   cerr << "  -j amap        use atom map numbers rather than isotopes\n";
   cerr << "  -j noclear     preserve existing isotopic labels on unmatched atoms in the existing molecule\n";
+  cerr << "  -j sequential  label matched atoms with consecutive isotopes 1, 2, 3, ... restarting for each molecule\n";
   // clang-format on
 
   std::exit(rc);
@@ -2399,7 +2409,7 @@ FinishOutputs(const resizable_array_p<Substructure_Hit_Statistics>& queries) {
 static int
 tsubstructure(int argc, char** argv) {
   Command_Line cl(argc, argv,
-                  "w:W:y:R:X:hj:J:E:rcls:S:t:A:K:bBfm:n:uvo:i:q:ag:pkG:Y:N:H:M:x:T:P:");
+                  "w:W:y:R:X:hj:J:E:rcls:S:t:A:K:bBfm:n:uvo:i:q:ag:kG:Y:N:H:M:x:T:P:");
 
   if (cl.unrecognised_options_encountered()) {
     usage(1);

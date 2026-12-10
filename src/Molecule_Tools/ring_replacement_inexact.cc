@@ -90,7 +90,6 @@ ring_replacement_inexact -z i -p -c -v -R rings_6a6a.smi -s '[/IWfss2r5r5]' file
                 Use '-R F:file.txt' for a file listing replacement ring files, one per line.
                 Names in the list are relative to the list's directory unless absolute.
  -n <n>         only use replacement rings with at least <n> examples.
- -j <n>         discard replacements with more than <n> points of attachment.
  -s <smarts>    specify one or more ring atoms that define the ring(s) to be removed
                 and replaced.
  -q <query>     query file specification of the atoms to be removed - same as the -s option.
@@ -107,6 +106,11 @@ ring_replacement_inexact -z i -p -c -v -R rings_6a6a.smi -s '[/IWfss2r5r5]' file
  -N <query>     queries for features that must NOT be in product molecules.
  -X ...         miscellaneous options, enter '-X help' for info.
  -c             remove chirality from input molecules.
+ -l             reduce input molecules to their largest fragment.
+ -g <spec>      chemical standardisation, enter '-g help' for info.
+ -A <spec>      aromaticity options, enter '-A help' for info.
+ -E <spec>      element options, enter '-E help' for info.
+ -i <type>      input file type, eg -i smi.
  -v             verbose output
 )";
 // clang-format on

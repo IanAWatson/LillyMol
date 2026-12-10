@@ -43,6 +43,7 @@ computationally efficient way possible.
  -F <fname>     textproto describing constraints on filter - required.
  -c             remove chirality
  -l             reduce to largest fragment
+ -g ...         chemical standardisation options, enter '-g help' for info
  -B <fname>     write rejected molecules to <fname>
  -u             with utilities, write smiles id overall_utility instead of descriptor table
  -v             verbose output

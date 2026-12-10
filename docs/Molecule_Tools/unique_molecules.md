@@ -92,7 +92,10 @@ written to the -D file for duplicates.
 
 By default, the changed molecule will be written, but the original form
 can be written if the -T option is used. That should probably be the
-default. This only applies if the -l, -t or -R options are used.
+default. The written molecule is changed only if the -l, -t, -R or -I options
+are used. -I removes isotopic labels from the written molecule, so `CC[13C](=O)O`
+is written as `CCC(=O)O`. -c does not change the written molecule. -T is
+accepted with -l, -t or -R, but it is rejected with -I (see below).
 
 It is important to note that unique_molecules operates by discarding
 duplicates. If the -c (ignore chirality) option is present, and there
@@ -124,7 +127,8 @@ Only consider structures the same if their names also match.
 By default, any transformations applied for duplicate comparison are retained in the output molecule.
 
 Use `-T` to restore the original molecule before writing output.
-This is often desirable when using `-c`, `-I`, `-R`, or `-t`.
+This is often desirable when using `-l`, `-R`, or `-t`. `-T` is rejected
+(exit 41) when combined with `-c` or `-I`.
 
 ### -D \<name\>
 Write duplicate structures to \<name\>. By default, duplicate structures

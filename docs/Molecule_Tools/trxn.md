@@ -7,7 +7,7 @@ change, or to perform a reaction involving any number of
 different sidechains.
 
 While `trxn` does support `smirks` as a reaction specification,
-the `-K` option, it works best when dircted by a reaction file.
+the `-K` option, it works best when directed by a reaction file.
 A reaction file precisely describes the changes to be performed
 on each atom matched by a query. For example in an acid + amine
 reaction, the smarts for the acid might be `[OH]-C=O`. The
@@ -113,7 +113,7 @@ trxn -P buchwald_fixed.rxn aryl_bromine.smi
 Note that with both of these reactions there is a single atom lost, which
 is discarded via the `remove_atom` directive. If that was not specified,
 those atoms would remain with their original bonding - likely leading
-to a valence error. If you instread wish to preserve the lost atoms as
+to a valence error. If you instead wish to preserve the lost atoms as
 a separate fragment, you can break the bond between the lost atom and
 the rest of the molecule.
 
@@ -260,7 +260,7 @@ atom 0 is defined. In this case, matched atom 0 will be a Lead atom.
 The `change_element` directive specifies that matched atom 0, the Lead atom,
 should be changed to Gold.
 
-The Bootlegger's reaction for making alcohol might (naievely) be implemented
+The Bootlegger's reaction for making alcohol might (naively) be implemented
 by adding an Oxygen atom to a Ethane molecule
 ```
 name: "bootlegger"
@@ -385,10 +385,8 @@ scaffold {
 In this case, we look for an aromatic atom, 'a' bonded to another atom
 that has isotope 9. The change is on matched atom 1. Since matched atom 1 is
 an atom with isotope 9, the result will be a molecule with isotope 10 on that
-matched atom. Delta can also be negative, but note that if
-a change would result in a negative isotope, that is silently set to zero.
-It is unclear if this is a bug or a feature, perhaps it should be an error,
-or at least a warning.
+matched atom. Delta can also be negative. If a change would result in a negative isotope,
+the isotope is set to zero. For example, isotope 3 with `delta: -5` gives isotope 0.
 
 Several different operators, apart from addition, can be applied to an existing
 isotope value - including no isotope, isotope 0. Currently supported operations are
@@ -440,7 +438,7 @@ from the uni test, this example
       }
     }
 ```
-only changes matched atoms where the starting isotope is in the range [3-5]. See [reacation_test](/src/Molecule_Lib/reaction_test.cc)
+only changes matched atoms where the starting isotope is in the range [3-5]. See [reaction_test](/src/Molecule_Lib/reaction_test.cc)
 for an example where a list of specific allowed values is used instead.
 
 
@@ -451,7 +449,7 @@ specify that reagent in the sidechain. In proto notation, that sidechain
 might look like
 ```
 sidechain {
-  id: 2
+  id: 1
   reagent: "[U]"
   smarts: "[U]"
   join {
@@ -485,49 +483,49 @@ smiles. This will always be faster than `trxn` although it does
 require some potentially error prone preprocessing.
 
 # HOWTO
-The following options are recognised
-```
-  -r <file>      specify single reaction file
-  -D <file>      specify ISIS reaction file
-  -D rmfrag      remove small fragments from the results of ISIS reaction file reactions
-  -D rmunmp      remove unmapped elements shown on LHS but absent on RHS
-  -P <file>      reaction as proto file
-  -K <smirks>    reaction specified by smirks string. F:<fname> means smirks is in file
-  -z i           ignore molecules not reacting
-  -z w           write molecules not reacting
-  -Z             ignore sidechains not reacting
-  -C <string>    append <string> to the name of all changed molecules
-  -C ifmult      only append the -C string in the case of multiple scaffold matches
-  -m <number>    the maximum number of scaffold reaction sites to process
-  -m do=number   process site number <number> in the scaffold
-  -m each        enumerate each scaffold hit separately
-  -m RMX         ignore scaffolds that generate multiple substructure hits
-  -X <symbol>    extract/remove all atoms of type <symbol>. No bonds changed
-  -I             change isotopes to natural form in product molecules
-  -M all         generate all regio-isomers from multiple sidechain matches
-  -M do=number   process site number <number> in the sidechains
-  -M mskip=text  append <text> to names where just one possible sidechain attachment chosen
-  -M write=file  write non-reacting sidechains to <file>
-  -M RMX         ignore any sidechains with multiple substructure matches
-  -V <fname>     molecules with invalid valences ignored and written to <fname>
-  -l             strip reagents to largest fragment
-  -L             strip products to largest fragment
-  -f             function as a TDT filter
-  -n <xxx>       number assigner options, enter '-n help' for details
-  -W <string>    token put between names of products (default " + ")
-  -u             one embedding per start atom
-  -d             suppress duplicate molecules - only checks current molecule
-  -k             don't perceive symmetry equivalents in the scaffold
-  -J ...         various special purpose options, enter '-J help' for details
-  -E <symbol>    create an element with symbol <symbol>
-  -E autocreate  automatically create new elements when encountered
-  -o <type>      specify output file type(s)
-  -S <string>    create output files with name stem <string>
-  -A <qualifier> Aromaticity, enter "-A help" for options
-  -g <qualifier> chemical standardisations, enter "-g help" for usage
-  -i <type>      specify input file type
-  -v             verbose output
-```
+This is an index. Options with their own section are described there, and
+the entry below points to it. Options without a section have a one line description.
+
+Reactions, see [Reactions](#reactions)
+- `-r <file>`, `-P <file>`, `-D <file>`, `-K <smirks>`, `-R <file>`: the reaction.
+- `-D rmfrag`, `-D rmunmp`: ISIS options, remove small fragments, or unmapped LHS elements.
+- `-y <file>`: [secondary reaction](#-y-secondary-reaction).
+
+Unreactive molecules, see [Unreactive Molecules](#unreactive-molecules)
+- `-z i`, `-z w`, `-z write=<fname>`, `-Z`.
+
+Scaffold (multiple sites), see [Scaffold](#scaffold)
+- `-m <number>`, `-m do=number`, `-m each`, `-m comb`, `-m comb=nn`, `-m RMX`.
+
+Sidechains (multiple matches), see [Sidechains](#sidechains)
+- `-M all`, `-M do=number`, `-M mskip=text`, `-M write=file`, `-M RMX`.
+
+Products and output, see [Output Filters and Processing](#output-filters-and-processing) and [Output](#output)
+- `-C <string>`, `-C ifmult`: append text to names of changed molecules (see [Names](#names)).
+- `-X <symbol>`: remove all atoms of an element.
+- `-t E1=E2`: [element transform](#-t-element-transform).
+- `-V <fname>`: write molecules with invalid valences to `<fname>`.
+- `-I`: remove isotopic labels in products.
+- `-l`, `-L`: strip reagents, or products, to largest fragment.
+- `-f`: function as a TDT filter.
+- `-n <xxx>`: number assigner options, `-n help` for details.
+- `-W <string>`: token between names of products (default " + ").
+- `-o <type>`, `-S <string>`, `-i <type>`: output and input file types and stem.
+- `-v`: verbose output.
+
+Duplicates and matching
+- `-u`: one embedding per start atom. See [-u](#-u).
+- `-k`: do not perceive symmetry equivalents. See [-k](#-k).
+- `-d`: suppress duplicate molecules. See [-d](#-d).
+
+Special purpose
+- `-J ...`: see [Miscellaneous Options](#miscellaneous-options), `-J help` for details.
+- `-E autocreate`: automatically create new elements when encountered.
+- `-E PTABLE=file`: use `file` for element data.
+- `-E O:Xx`: element `Xx` is considered Organic.
+- `-E anylength`: elements can be of arbitrary length.
+- `-E nsqb=xx`: element `xx` needs square brackets. Long names in `O:` or `nsqb=` require `-E anylength` first.
+- `-A <qualifier>`, `-g <qualifier>`: aromaticity and chemical standardisation, `-A help` and `-g help` for details.
 
 # Reactions
 The reaction specification can be any of
@@ -536,6 +534,7 @@ The reaction specification can be any of
 2. Text format Proto reaction file format `-P`
 3. ISIS reaction file format `-D`
 4. smirks `-K`.
+5. Reaction smiles `-R`, see [-R reaction smiles](#-r-reaction-smiles).
 
 The legacy reaction file format is well tested, but no new features are
 added to it. The proto file format is newer, and therefore less tested,
@@ -567,6 +566,31 @@ Note that `trxn` only supports one reaction at a time. Another tool,
 `molecular_transformations` is designed to process multiple reactions.
 `make_these_molecules` enumerates specific subsets from larger
 enumerations, again with multiple reactions.
+
+## -R reaction smiles
+`-R <file>` reads the reaction from a reaction smiles, which must be the first
+record in `<file>`. Map numbers, as in `[Br:1]`, pair atoms between the reactant
+and product sides. For example, put this line in `halogen_exchange.rxnsmi`
+```
+[Br:1]c1ccccc1>>[I:1]c1ccccc1
+```
+and run
+```
+trxn -R halogen_exchange.rxnsmi bromobenzene.smi
+```
+which writes `IC1=CC=CC=C1 bromobenzene`.
+
+## -y secondary reaction
+`-y <file>` names a second reaction file, which is applied to each product of the
+main reaction. Products that do not match it are passed through unchanged. Only
+one `-y` should be given. The code asserts on more than one, but that check is
+compiled out of optimised builds, and in testing both secondary reactions were applied.
+```
+trxn -P buchwald.rxn -y chloro_to_fluoro.rxn bromochloro.smi
+```
+where `chloro_to_fluoro.rxn` has a scaffold `smarts: "Cl-c"` with a
+`change_element` directive that sets the element to `F`. For `Brc1ccc(Cl)cc1`
+the output is `C1(=CC=C(F)C=C1)N(CC)CC bromochloro + diethylamine`.
 
 # Multiple Matches
 One of the hardest things with any enumeration is the problem of
@@ -627,6 +651,8 @@ The following options govern multiple functional groups in the scaffold.
   -m <number>    the maximum number of scaffold reaction sites to process
   -m do=number   process site number <number> in the scaffold
   -m each        enumerate each scaffold hit separately
+  -m comb        enumerate combinations of scaffold hits
+  -m comb=nn     as -m comb, but at most nn+1 scaffold sites reacted in one product
   -m RMX         ignore scaffolds that generate multiple substructure hits
 ```
 
@@ -651,7 +677,35 @@ Enumerate each scaffold hit separately. This is also a commonly
 used approach. For each scaffold site, make a copy of the scaffold
 and place the sidechain at just that one site.
 
-### -m RMX'
+### -m comb
+Enumerate combinations of the scaffold reaction sites. A product is written for
+every non-empty subset of the sites that match. For example, with the reaction
+`[c:1][Br]>>[c:1]C` and the input `Brc1cc(Br)ccc1Br`, `-m each` gives 3 products
+and `-m comb` gives 7.
+
+Reacting one site can remove atoms that another site needs, and changes the
+atom numbering, so the scaffold query is searched again in the molecule formed
+so far at each step. A site that no longer matches is not reacted. Products that
+can be formed in more than one order are written once, so symmetric sites give
+one product, not two.
+
+Caution: if a reaction does not alter the reacting site sufficiently, the query
+still matches after reacting, and that site can react a second time. This can
+give undesirable products. When the reaction changes the site so that the query
+no longer matches, as with removal of a halogen or conversion of an acid to an
+amide, there is no problem. Check products carefully before using them when the
+reaction might leave the site matching.
+
+Without a number, at most one less than the number of matching sites is reacted
+in one product. This keeps the enumeration finite when a reaction leaves the
+query matching.
+
+### -m comb=nn
+As `-m comb`, but each product has at most nn+1 scaffold sites reacted,
+counting the first. With the input above, `-m comb=1` gives 6 products,
+and `-m comb=2` gives 7, the same as `-m comb`.
+
+### -m RMX
 Ignore scaffolds that generate multiple substructure hits. Again a
 commonly used approach. The best practices section previously
 recommended using `tsubstructure` to eliminate these problems
@@ -713,9 +767,18 @@ be conveniently handled with `trxn`.
 ## -z i
 Ignore scaffold that do not match the scaffold query.
 ## -z w
-Write the non matching scaffolds to the ouput. This is a convenient
+Write the non matching scaffolds to the output. This is a convenient
 way of selectively applying a transformation to some of the molecules
 in a set.
+## -z write
+`-z write=<fname>` writes the scaffolds that do not match the scaffold query to
+`<fname>`, rather than to the normal output. The output type follows `-o`, and
+defaults to smiles. The file cannot be one of the input files.
+```
+trxn -P buchwald.rxn -z write=nomatch.smi aryl_halide.smi
+```
+Scaffolds that react go to the normal output, and the others go to `nomatch.smi`.
+
 ## -Z
 Ignore sidechains that do not match their query.
 
@@ -836,6 +899,16 @@ across all molecules formed across all scaffolds. Or you can pipe
 the output of trxn to `unique_molecules` which might have some
 performance advantages.
 
+## -t element transform
+`-t E1=E2` changes every atom of element E1 in the generated molecules to E2, so
+`-t Br=I` turns bromine into iodine. In the example below the bromine that is not
+reacted remains in each product, and it is written as iodine.
+```
+trxn -P buchwald.rxn -m each -t Br=I dibromo.smi
+```
+where `dibromo.smi` contains `Brc1cc(Br)ccc1 dibromo`. The first product is
+`C1(=CC(I)=CC=C1)N(CC)CC dibromo.0 + diethylamine`.
+
 ## -I
 Remove any isotopic labels in the products. Isotopes are frequently
 used to mark reacting atoms. The reaction can specify that isotopes
@@ -876,7 +949,9 @@ Reactions can generate fragments that are too small (or too large). Sometimes
 it is possible to construct the reaction queries so that undesirable
 fragment sizes are not generated, but sometimes this is challenging. Instead,
 these directives allow filtering of product molecules if they contain
-fragments that violate these directives.
+fragments that violate these directives. This is most commonly used when using
+`trxn` to identify substituents and fragments. The same effect could be
+accomplished via post-processing with `fileconv`, but this is more straightforward.
 
 . minpfs=\<n\>  If the product contains a fragment with fewer than \<n\> atoms,
 then discard the entire product molecule.
@@ -929,38 +1004,20 @@ There is no 'right' way to name the products of an enumeration, but
 trxn allows several possible approaches. The concatenation of names
 default is usually adequate.
 
-# Miscelaneous Options.
-The `-J` option hides several special optional forms.
-```
- -J wrscaf      write scaffolds  to the output stream
- -J wrsdch      write sidechains to the output stream
- -J blki        bonds lose Kekule identity
- -J appinfo     append text info from reagents to products
- -J onlyreact=RX only react molecules where the name matches RX
- -J maxat=nn    discard any product molecule having more than <nn> atoms
- -J rmncm       ignore multiple substructure matches involving non changing atoms
- -J rmovm       ignore multiple substructure matches involving     changing atoms
- -J exph        make implicit Hydrogen atoms explicit (changes reaction)
- -J exphR       make implicit Hydrogen atoms explicit on reagents (reaction not changed)
- -J rmph        remove hydrogen atoms from product molecules
- -J rcksm       when multiple scaffold hits present, re-check matches for activity
- -J numok       keep non-unique embeddings - default is unique embeddings only
- -J isonum      isotopically label atoms with their initial atom number
- -J msm=<s>     text designating multiple scaffold matches, use NONE to skip
- -J marvin      the input reaction file (-D) has come from Marvin
- -J keepatmn    retain any atom map numbers in output molecules
- -J larf        in smirks, if an atom is lost, remove the fragment
- -J rmsmkele    in smirks, remove all elements that are in the LHS but not in RHS.
- -J rmhsqb      remove unnecessary [] in product molecules
- -J rmxhbv      remove explicit hydrogens causing bad valences
- -J minpfs=<n>  discard products with a fragment with < minpfs atoms
- -J maxpfs=<n>  discard products with a fragment with > maxpfs atoms
- -J mfpseparate write multi fragment products as separate molecules
-```
+# Miscellaneous Options
+The `-J` option hides several special optional forms. Each keyword below has
+its own section, and `-J help` lists them with a one line description.
+
+- Output: `wrscaf`, `wrsdch`, `coords`, `mfpseparate`, `appinfo`, `keepatmn`, `isonum`.
+- Reagents and reaction: `blki`, `exph`, `exphR`, `marvin`, `larf`, `rmsmkele`.
+- Product filtering: `onlyreact=RX`, `maxat=nn`, `minpfs=<n>`, `maxpfs=<n>`, `rmncm`, `rmovm`, `rcksm`, `numok`, `noparent`, `BUMPCHK=<dist>`, `BCMINSEP=<n>`.
+- Product cleanup: `rmph`, `rmhsqb`, `rmxhbv`.
+- Messages and progress: `msm=<s>`, `nomshmsg` (also accepted as `nomscfmsg`), `noschmsg`, `rpt=<n>`.
+
 
 ## -J wrscaf
 Write scaffolds to the output stream. This can be helpful when
-a single stream of molecules is being procesed and you want to
+a single stream of molecules is being processed and you want to
 have the starting form retained for comparison.
 
 ## -J wrsdch
@@ -983,9 +1040,6 @@ This can sometimes be convenient if the set of desired
 reagents can be specified with a regular expression. For smiles however
 using grep on the input file also works.
 
-## -J maxat=nn
-Discard any product molecule having more than \<nn\> atoms.
-
 ## -J rmncm
 Ignore multiple substructure matches involving non changing atoms.
 Multiple matches are the bane of enumeration. But if multiple
@@ -1002,9 +1056,6 @@ Make implicit Hydrogen atoms explicit (changes reaction).
 Make implicit Hydrogen atoms explicit on reagents (reaction not changed).
 For this to work, you will need to make sure the reaction specification
 anticipated explicit Hydrogen atoms.
-
-## -J rmph
-Remove explicit hydrogen atoms from product molecules.
 
 ## -J rcksm
 When multiple scaffold hits present, re-check matches for activity. There
@@ -1039,18 +1090,6 @@ In a smirks like [U]-[C:1].[U]-[C:2]>>[C:1]-[C:2] remove the U atoms
 since those atomic numbers appear on the LHS but do not appear on the
 RHS.
 
-## -J rmhsqb
-Remove unnecessary [] in product molecules.
-
-## -J rmxhbv
-Remove explicit hydrogens causing bad valences.
-
-## -J minpfs, maxpfs
-These are used to discard products where any fragment violates these atom
-count constraints. This is most commonly used when using `trxn` to identify
-substituents and fragments. The same effect could be accomplished
-via post-processing with `fileconv` but this will be more straightforward.
-
 ## -J mfpseparate
 If the product molecule contains multiple fragments, write them as
 separate molecules. Note that each fragment must pass any constraints
@@ -1077,6 +1116,22 @@ this is you are confident about the reaction being done.
 Report progress every <n> products written. By default trxn works silently
 and can quickly generate large numbers of molecules. This can help keep
 track of progress - helpful too if you know how many products to expect.
+
+## -J noparent
+Add the starting molecule to the duplicate hash, so that a product identical to
+its starting molecule is not written. This only has an effect together with `-d`.
+For example, a reaction that replaces `F` with `F` on an aromatic carbon, run on
+`Fc1ccccc1`, writes the product `FC1=CC=CC=C1` by default. With `-d -J noparent` nothing is written.
+
+## -J BUMPCHK=\<dist\>
+Do not write products that fail a 3D bump check: products with any two atoms closer
+than \<dist\> Angstroms. This is meaningful only for 3D input. When run on 2D input
+every product failed the check. Use `-v` to see how many products fail.
+
+## -J BCMINSEP=\<n\>
+Only bump check atoms that are more than \<n\> bonds apart, so that atoms that are
+close in the connection table are not compared. \<n\> must be a whole number of at least 2.
+Used with `-J BUMPCHK`. This is a `-J` qualifier, not an option of its own.
 
 ## 3D
 While the primary purpose of `trxn` is manipulating connection
@@ -1416,7 +1471,7 @@ input.
 Reactions are just changes to a connection table. They can both form, change or
 break bonds, add or remove atoms.
 
-This reaction breaks off a CF3, converts an alcohol to an an aledhyde,
+This reaction breaks off a CF3, converts an alcohol to an aldehyde,
 changes a phenol to aniline, and an ethyl substituent to ethylene. Yes this
 is a silly reaction.
 ```
@@ -1578,7 +1633,7 @@ query {
   }
 }
 ```
-THis could be placed in a file, "aniline.qry" and incorporated as
+This could be placed in a file, "aniline.qry" and incorporated as
 ```
   query_file: "aniline.qry"
 ```
@@ -1658,12 +1713,12 @@ Currently chirality is not properly supported in smirks, so
 ```
 trxn -K '[Cl:1][C:2][C:3].[I:4]>>[Cl:1][C@H:2]([C:3])[I:4]' ...
 ```
-does not work. TODO:ianwatson implement this.
+is accepted, but the chirality is silently dropped: the product has no `@`
+(from `ClCC` and `I` the output is `ClC(C)I`).
 
 In 2023 rudimentary support for Cahn Ingold Prelog stereochemistry
 specifications was added. As of writing, only the first shell of
-atoms is examined. TODO:ianwatson implement the standard shell
-expansion.
+atoms is examined.
 
 So, today, the easiest way to specify stereochemistry in a reaction
 is via CIP style stereo designators. That might look something like
@@ -1690,7 +1745,11 @@ cip_stereo {
   rs: CIP_S
 }
 ```
-which generates `I[C@H](Cl)F` as a product. Note that the `cip_stereo`
+which generates `Cl[C@H](F)I` as a product (the same stereoisomer as `I[C@H](Cl)F`).
+The sidechain is a fixed reagent, so do not give a file for it on the command line:
+the command is `trxn -P cip.rxn cs.smi`, with only the scaffold file. If a file is
+given anyway, `trxn` prints `Impossible` and carries on rather than exiting with an error.
+Note that the `cip_stereo`
 specification is an attribute of the reaction itself. This will usually
 be the case, where a newly created centre must be given a specific
 chirality.

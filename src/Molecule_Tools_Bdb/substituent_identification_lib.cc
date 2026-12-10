@@ -1147,6 +1147,9 @@ substituents that have been found in the same context.
  -w <natoms>   during building, min number of atoms left after removing substituent
  -e <max>      during building, concatenate as many as <max> names of exemplar molecules (generate large db)
  -h            during building, discern Hydrogen as a substituent
+ -P <spec>     atom typing for attachment point fingerprints, default UST:AFUY
+ -f            generate fingerprints that allow imprecise matching (default precise)
+ -X <fname>    read experimental values from <fname>; only counted and reported with -v
 
 Options used during replacement
  -m <natoms>   min number of atoms in a substituent. -m -<n> instead allows the replacement to have up to <n> fewer atoms than the fragment removed.
@@ -1154,7 +1157,6 @@ Options used during replacement
  -q <query>    during replacement, query  describing anchor atoms needing new substituents.
  -s <smarts>   during replacement, smarts describing anchor atoms needing new substituents.
  -k            during replacement, break bond btw first two matched atoms, discard the fragment.
- -D ...        during replacement write a database with bitnum->smarts mappings. Enter '-D help' for info.
                containing the second atom, and then look for replacements.
                For example to replace an aniline try    -k -s 'c-[NH2]'
  -y            during replacement, process all atoms with H's and all non ring single bonds (no -q or -s).
@@ -1169,7 +1171,7 @@ Options used during replacement
  -u <number>   during replacement, min number of example molecules needed for a fragment to be added
  -V <fname>    during replacement, avoid forming any of the molecules in <fname>
  -I            during replacement, remove isotopes before writing
- -Y ...        more options, enter '-Y help' for info
+ -Y ...        more options, enter '-Y help' for info. Bit->SMARTS database: -Y bit2smt=<dbname>
  -l            reduce to largest fragment (automatically turned on)
  -c            remove all chirality (automatically turned on during building)
  -i <type>     input specification

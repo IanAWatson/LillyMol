@@ -3,6 +3,18 @@
   "difftool": "same_structures",
   "test": [
     {
+      "name": "comb_rematch",
+      "comment": [
+        "Combinatorial enumeration searches the scaffold again after each reaction.",
+        "Seven products from the tribromobenzene, two from the dibromobenzene, none with open rings."
+      ],
+      "args": [
+        "-K '[c:1][Br]>>[c:1]C' -m comb -S comb -o usmi ",
+        "#{indir}/input.smi"
+      ]
+    },
+
+    {
       "name": "case_1",
       "args": [
         "-D rmfrag -o usmi -v -z i -D echo=echo.rxn -D SR2 -D rmxh ",

@@ -260,10 +260,14 @@ add_executable(maccskeys_fn5 ${maccskeys_fn5_srcs})
 target_link_libraries(maccskeys_fn5 LINK_PUBLIC ${maccskeys_fn5_libs})
 
 # make_these_molecules
+add_library(make_these_molecules_lib make_these_molecules_lib.cc)
+target_link_libraries(make_these_molecules_lib PUBLIC iwreaction ${common_libs} ${third_party_libs})
 set(make_these_molecules_srcs
   make_these_molecules.cc
+  make_these_molecules.pb.cc
 )
 set(make_these_molecules_libs
+  make_these_molecules_lib
   iwreaction
   ${common_libs}
   ${third_party_libs}

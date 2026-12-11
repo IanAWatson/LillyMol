@@ -1418,15 +1418,37 @@ cc_binary(
     ],
 )
 
+cc_library(
+    name = "make_these_molecules_lib",
+    srcs = ["make_these_molecules_lib.cc"],
+    hdrs = ["make_these_molecules_lib.h"],
+    visibility = ["//visibility:public"],
+    deps = [
+        "//Foundational/iwstring",
+        "//Molecule_Lib:iwmolecule",
+        "//Molecule_Lib:iwreaction",
+        "//Molecule_Lib:moleculeio",
+    ],
+)
+
+cc_test(
+    name = "make_these_molecules_lib_test",
+    size = "small",
+    srcs = ["make_these_molecules_lib_test.cc"],
+    deps = [
+        ":make_these_molecules_lib",
+        "//Molecule_Lib:iwmolecule",
+        "@googletest//:gtest_main",
+    ],
+)
+
 cc_binary(
     name = "make_these_molecules",
-    srcs = [
-        "make_these_molecules.cc",
-    ],
+    srcs = ["make_these_molecules.cc"],
     deps = [
         ":make_these_molecules_cc_proto",
-        "//Foundational/iw_tdt",
-        "//Foundational/iwaray",
+        ":make_these_molecules_lib",
+        "//Foundational/cmdline:iwcmdline",
         "//Foundational/iwmisc",
         "//Molecule_Lib:iwmolecule",
         "//Molecule_Lib:iwreaction",

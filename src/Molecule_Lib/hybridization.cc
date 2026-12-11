@@ -50,7 +50,9 @@ IsAttachedToPiSystem(Molecule& m, atom_number_t zatom) {
     }
 
     const atomic_number_t other_z = m.atomic_number(other);
-    if (other_z != 6 && ! (m.atomic_number(zatom) == 8 && other_z == 7)) {
+    // Both C and N can carry the neighbouring pi bond. This includes amides,
+    // enamines, hydrazones and nitrosamines, for either a nitrogen or oxygen donor.
+    if (other_z != 6 && other_z != 7) {
       continue;
     }
 
@@ -83,67 +85,6 @@ IsAttachedToCarbonyl(Molecule& m, atom_number_t zatom) {
 
     const atom_number_t other = bond->other(zatom);
     if (IsCarbonylLike(m, other, zatom)) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
-bool
-IsSulfonamideNitrogen(Molecule& m, atom_number_t nitrogen) {
-  if (m.atomic_number(nitrogen) != 7) {
-    return false;
-  }
-
-  const Atom* atom = m.atomi(nitrogen);
-  for (const Bond* bond : *atom) {
-    if (! bond->is_single_bond()) {
-      continue;
-    }
-
-    const atom_number_t sulphur = bond->other(nitrogen);
-    if (m.atomic_number(sulphur) != 16) {
-      continue;
-    }
-
-    int doubly_bonded_oxygen = 0;
-    const Atom* sulphur_atom = m.atomi(sulphur);
-    for (const Bond* sulfur_bond : *sulphur_atom) {
-      if (! sulfur_bond->is_double_bond()) {
-        continue;
-      }
-      const atom_number_t other = sulfur_bond->other(sulphur);
-      if (m.atomic_number(other) == 8) {
-        ++doubly_bonded_oxygen;
-      }
-    }
-
-    if (doubly_bonded_oxygen >= 2) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
-bool
-IsTwoConnectedSulfonamideNitrogenAttachedToAromaticCarbon(Molecule& m, atom_number_t nitrogen) {
-  if (! IsSulfonamideNitrogen(m, nitrogen)) {
-    return false;
-  }
-
-  const Atom* atom = m.atomi(nitrogen);
-  if (atom->ncon() != 2) {
-    return false;
-  }
-
-  for (const Bond* bond : *atom) {
-    if (! bond->is_single_bond()) {
-      continue;
-    }
-    const atom_number_t other = bond->other(nitrogen);
-    if (m.atomic_number(other) == 6 && m.is_aromatic(other)) {
       return true;
     }
   }
@@ -224,18 +165,6 @@ HybridizationState(Molecule& m, atom_number_t zatom) {
 
   if (double_bonds > 0) {
     return Hybridization::kSp2;
-  }
-
-  // Apply sulfonamide conventions only after explicit multiple bonds. A
-  // sulfonyl imine N must not be forced to SP3 by its S(=O)2 neighbour.
-  if (IsTwoConnectedSulfonamideNitrogenAttachedToAromaticCarbon(m, zatom)) {
-    return Hybridization::kSp2;
-  }
-
-  // Preserve the existing convention for singly bonded sulfonamide nitrogen,
-  // including nitrogen attached to both SO2 and C=O groups.
-  if (IsSulfonamideNitrogen(m, zatom)) {
-    return Hybridization::kSp3;
   }
 
   if (IsAttachedToCarbonyl(m, zatom)) {

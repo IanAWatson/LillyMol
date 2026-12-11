@@ -967,9 +967,9 @@ int RdkitGasteiger(Molecule& m, double charges[]) {
     if (m.atomic_number(i) == 5 && m.ncon(i) + m.implicit_hydrogens(i) == 3) {
       hybrid[i] = Hybridization::kSp2;
     }
-    // The general hybridization helper deliberately treats sulfonamide N
-    // conservatively. RDKit still assigns SP2 when it also participates in
-    // another pi system, including hydrazones and N-aryl sulfonamides.
+    // Retain the charge model's local compatibility check for conjugated N.
+    // Common cases, including hydrazones and N-aryl sulfonamides, are also
+    // handled by the general hybridization helper.
     if (m.atomic_number(i) == 7 && m.formal_charge(i) <= 0 &&
         m.ncon(i) + m.implicit_hydrogens(i) <= 3 &&
         hybrid[i] == Hybridization::kSp3) {

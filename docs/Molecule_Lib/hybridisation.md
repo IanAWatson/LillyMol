@@ -68,9 +68,14 @@ The RDKit-alignment cases currently include:
 * ester oxygen is `SP2`;
 * phenolic oxygen is `SP2`;
 * oxygen in `O-N=*` environments is `SP2`;
-* sulfonamide nitrogen is usually `SP3`, but an explicit multiple bond on that
-  nitrogen takes precedence (a sulfonyl imine nitrogen is `SP2`);
-* a two-connected sulfonamide nitrogen attached to an aromatic carbon is `SP2`;
+* nitrogen conjugated through a neighbouring nitrogen pi bond is `SP2`,
+  including hydrazones and nitrosamines; ordinary hydrazines remain `SP3`;
+* sulfonamide nitrogen is `SP3` without another source of conjugation, but
+  aromatic attachments, carbonyls and neighbouring C/N pi bonds give `SP2`;
+  this includes tertiary N-aryl sulfonamides and N-acyl sulfonamides;
+* an explicit multiple bond on sulfonamide nitrogen also takes precedence
+  (a sulfonyl imine nitrogen is `SP2`);
+* four-coordinate protonated nitrogen remains `SP3`, even next to a pi system;
 * four-connected phosphorus and sulfur are `SP3`, even when represented with
   `P=O` or `S=O` bonds;
 * three-connected sulfur with at least one unsaturated bond is `SP3`.
@@ -85,10 +90,9 @@ Hybridisation perception around nitrogen can be subtle. Ring nitrogens, charged
 nitrogens, sulfonamides, amides, anilines, and mixed environments can interact in
 ways where RDKit makes specialised assignments. LillyMol handles the common cases
 above, but deliberately avoids trying to reproduce every RDKit nitrogen edge
-case. In particular, conjugation through another nitrogen is not generally
-recognised by the pi-attachment helper, and the singly bonded sulfonamide
-conventions can differ from RDKit in mixed environments. Those are separate
-from the explicit-multiple-bond and hydrogen-coordination fixes.
+case. The conjugation rules use the molecular graph and do not assess actual
+geometry or orbital overlap; unusual constrained environments may need more
+specialised treatment.
 
 Aromaticity definitions introduce another level of difference between implementations.
 
@@ -108,8 +112,8 @@ The helper computes the value when called. It does not add state to `Molecule`.
 
 The dedicated `//Molecule_Lib:hybridization_test` target covers ordinary and
 cumulated multiple bonds, aromatic atoms, implicit/explicit hydrogen agreement,
-boron, charged nitrogen, sulfonyl imines, and retained sulfur/phosphorus and
-neutral nitro conventions. It also checks recomputation after a bond-order edit.
+boron, charged nitrogen, hydrazones, nitrosamines, N-aryl/N-acyl sulfonamides,
+sulfonyl imines, and retained sulfur/phosphorus and neutral nitro conventions. It also checks recomputation after a bond-order edit.
 
 The Gasteiger implementation uses this helper and also has additional local
 compatibility rules. Changes here should be checked against

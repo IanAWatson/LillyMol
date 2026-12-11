@@ -5,6 +5,11 @@
   "difftool": "same_structures",
   "test": [
     {
+      "name": "extended_chiral",
+      "difftool": "diff",
+      "shell_script": {"script_name": "run_test.py"}
+    },
+    {
       "name": "charge_assigner",
       "args": [
         "-o usmi -N DIR=DEF -S - #{indir}/in.smi"

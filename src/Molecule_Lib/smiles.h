@@ -31,6 +31,10 @@ extern int  include_cis_trans_in_smiles();
 extern void set_include_chiral_info_in_smiles(int);
 extern int  include_chiral_info_in_smiles();
 
+// Opt-in acceptance of @AL, @SP, @TB and @OH, discarding their stereo.
+void set_ignore_extended_chiral(int s);
+int ignore_extended_chiral();
+
 /*
   Sets include_chiral_info_in_smiles to the constructor's value and
   restores initial value on destruction

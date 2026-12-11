@@ -100,6 +100,18 @@ include_chiral_info_in_smiles() {
   return _include_chiral_info_in_smiles;
 }
 
+static int _ignore_extended_chiral = 0;
+
+void
+set_ignore_extended_chiral(int s) {
+  _ignore_extended_chiral = s;
+}
+
+int
+ignore_extended_chiral() {
+  return _ignore_extended_chiral;
+}
+
 static int _ignore_chiral_info_on_input = 0;
 
 void
@@ -1014,6 +1026,7 @@ reset_smiles_support_file_scope_variables() {
   _include_cis_trans_in_smiles = 1;
   _include_chiral_info_in_smiles = 1;
   _ignore_chiral_info_on_input = 0;
+  _ignore_extended_chiral = 0;
   lillymol::_include_coordinates_with_smiles = 0;
   _write_smiles_with_smarts_atoms = 0;
   include_implicit_hydrogens_on_aromatic_n_and_p = 1;

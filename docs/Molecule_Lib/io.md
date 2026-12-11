@@ -51,6 +51,7 @@ message
  -i mfc=\<charge\>         set min and max plausible formal charges
  -i d@3d                 Discern chirality from 3d coordinates
  -i ignore_bad_chiral    ignore obviously incorrect chirality specifications
+ -i ignore_extended_chiral accept extended SMILES stereo, discarding it
  -i discard_chiral       discard all chiral information input
  -i mdlRincch            read incorrect chirality flags - explicit Hydrogen problem
  -i addmih               add implicit hydrogens to H deficient chiral centres
@@ -267,6 +268,27 @@ Existing chiral centres specified are retained.
 
 ### -i ignore_bad_chiral
 Ignore chirality errors that would otherwise be fatal.
+
+### -i ignore_extended_chiral
+
+Accept extended SMILES stereochemistry that LillyMol cannot represent:
+`@AL1`–`@AL2` (allenal), `@SP1`–`@SP3` (square planar), `@TB1`–`@TB20`
+(trigonal bipyramidal), and `@OH1`–`@OH30` (octahedral). The entire stereo
+specification is discarded; no tetrahedral chiral centre is created for that
+atom. Ordinary `@`/`@@` stereochemistry elsewhere is retained, as are isotopes,
+hydrogen counts, charges and atom maps following the skipped token.
+
+```shell
+fileconv -i ignore_extended_chiral -o smi -S converted input.smi
+```
+
+This is an opt-in shared input option for tools that process the usual `-i`
+options. Without it, recognised unsupported stereo produces an error suggesting
+this option. Malformed or out-of-range tokens (for example `@SP23`) still fail;
+the option does not enable arbitrary atom text or implement extended geometry.
+The discarded stereochemistry cannot be recovered from output SMILES.
+C++ callers can use `set_ignore_extended_chiral(1)` from `smiles.h`; the setting
+is process-wide and defaults to zero.
 
 ### -i discard_chiral
 Discard all chirality information as the molecule is read. Once the

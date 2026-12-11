@@ -711,8 +711,67 @@ process_charge_specifier(const char* smiles, int sign, formal_charge_t& fc, int&
   return 1;
 }
 
+// Called with at least three characters available. A successful return with
+// nchars == 0 means this is not a recognised extended geometry.
 static int
-process_chirality_specifier(const char* smiles, int& chiral_count, int& nchars) {
+process_extended_chirality_specifier(const char* smiles, int available,
+                                    int& chiral_count, int& nchars) {
+  const char a = smiles[1];
+  const char b = smiles[2];
+  int maximum = 0;
+  if (a == 'A' && b == 'L') {
+    maximum = 2;
+  } else if (a == 'S' && b == 'P') {
+    maximum = 3;
+  } else if (a == 'T' && b == 'B') {
+    maximum = 20;
+  } else if (a == 'O' && b == 'H') {
+    maximum = 30;
+  }
+  if (maximum == 0) {
+    return 1;
+  }
+
+  int end = 3;
+  int value = 0;
+  while (end < available && smiles[end] >= '0' && smiles[end] <= '9') {
+    // Saturate invalid values so arbitrarily long input cannot overflow.
+    if (value <= maximum) {
+      value = 10 * value + smiles[end] - '0';
+    }
+    ++end;
+  }
+  if (end == 3 || value < 1 || value > maximum || smiles[3] == '0') {
+    cerr << "Invalid extended chirality specifier '";
+    cerr.write(smiles, end);
+    cerr << "'\n";
+    return 0;
+  }
+  if (!ignore_extended_chiral()) {
+    cerr << "Unsupported extended chirality specifier '";
+    cerr.write(smiles, end);
+    cerr << "'; try adding -i ignore_extended_chiral to suppress this error"
+            " (discards extended stereochemistry)\n";
+    return 0;
+  }
+  nchars = end;
+  chiral_count = 0;
+  return 1;
+}
+
+static int
+process_chirality_specifier(const char* smiles, int available, int& chiral_count, int& nchars) {
+  // Extended geometry must not be interpreted as ordinary tetrahedral @.
+  nchars = 0;
+  if (available >= 3) {
+    if (!process_extended_chirality_specifier(smiles, available, chiral_count, nchars)) {
+      return 0;
+    }
+    if (nchars > 0) {
+      return 1;
+    }
+  }
+
   nchars = 1;
   chiral_count = 1;
 
@@ -1196,7 +1255,7 @@ parse_smiles_token(const char* smiles, int characters_to_process, const Element*
       }
 
       int tmp = 0;
-      if (!process_chirality_specifier(smiles, chiral_count, tmp)) {
+      if (!process_chirality_specifier(smiles, characters_to_process - rc, chiral_count, tmp)) {
         cerr << "Cannot process chirality specifier '" << original_smiles_ptr << "'\n";
         return 0;
       }

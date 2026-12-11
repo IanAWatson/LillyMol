@@ -355,3 +355,61 @@ TEST_F(TestPermissiveAtomParsing, MalformedAttributesAreNotElementNames) {
 }
 
 }  // namespace
+
+namespace {
+class ExtendedChiralInput : public testing::Test {
+ protected:
+  void SetUp() override { set_ignore_extended_chiral(0); }
+  void TearDown() override { set_ignore_extended_chiral(0); }
+};
+
+TEST_F(ExtendedChiralInput, DisabledByDefaultWithActionableError) {
+  Molecule mol;
+  testing::internal::CaptureStderr();
+  EXPECT_FALSE(mol.build_from_smiles("F[Pt@SP2](Cl)(Br)I"));
+  const std::string error = testing::internal::GetCapturedStderr();
+  EXPECT_NE(error.find("-i ignore_extended_chiral"), std::string::npos);
+}
+
+TEST_F(ExtendedChiralInput, IgnoreKnownGeometries) {
+  set_ignore_extended_chiral(1);
+  for (const char* smiles : {"F[Pt@SP1](Cl)(Br)I", "F[Pt@SP3](Cl)(Br)I",
+                             "F[P@TB3](Cl)(Br)(I)N", "F[P@TB20](Cl)(Br)(I)N",
+                             "F[Co@OH1](Cl)(Br)(I)(N)O",
+                             "F[Co@OH30](Cl)(Br)(I)(N)O",
+                             "CC=[C@AL2]=CC"}) {
+    Molecule mol;
+    ASSERT_TRUE(mol.build_from_smiles(smiles)) << smiles;
+    EXPECT_EQ(mol.chiral_centres(), 0) << smiles;
+  }
+}
+
+TEST_F(ExtendedChiralInput, PreserveOtherPropertiesAndTetrahedralStereo) {
+  set_ignore_extended_chiral(1);
+  Molecule mol;
+  ASSERT_TRUE(mol.build_from_smiles("[13P@TB5H+:17](F)(Cl)(Br)N[C@H](C)O"));
+  EXPECT_EQ(mol.isotope(0), 13u);
+  EXPECT_EQ(mol.formal_charge(0), 1);
+  EXPECT_EQ(mol.atom_map_number(0), 17);
+  EXPECT_EQ(mol.implicit_hydrogens(0), 1);
+  EXPECT_EQ(mol.chiral_centres(), 1);
+  EXPECT_EQ(mol.chiral_centre_at_atom(0), nullptr);
+  EXPECT_NE(mol.chiral_centre_at_atom(5), nullptr);
+}
+
+TEST_F(ExtendedChiralInput, RejectMalformedAndUnknownTokens) {
+  set_ignore_extended_chiral(1);
+  for (const char* smiles : {"[Pt@SP]", "[Pt@SP0]", "[Pt@SP23]", "[P@TB21]",
+                             "[Co@OH31]", "[C@AL3]", "[P@TB999999999999999999999]",
+                             "[P@TB3@]", "[P@TB3foo]", "[Pt@XX2]", "[P@TB"}) {
+    Molecule mol;
+    EXPECT_FALSE(mol.build_from_smiles(smiles)) << smiles;
+  }
+}
+
+TEST_F(ExtendedChiralInput, ResetClearsOption) {
+  set_ignore_extended_chiral(1);
+  reset_smiles_support_file_scope_variables();
+  EXPECT_EQ(ignore_extended_chiral(), 0);
+}
+}  // namespace

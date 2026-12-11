@@ -823,6 +823,7 @@ display_input_help(std::ostream& os) {
  -i mfc=<charge>         set min and max plausible formal charges
  -i d@3d                 Discern chirality from 3d coordinates
  -i ignore_bad_chiral    ignore obviously incorrect chirality specifications
+ -i ignore_extended_chiral accept @AL/@SP/@TB/@OH, discarding their stereochemistry
  -i discard_chiral       discard all chiral information input
  -i mdlRincch            read incorrect chirality flags - explicit Hydrogen problem
  -i addmih               add implicit hydrogens to H deficient chiral centres
@@ -1031,6 +1032,8 @@ process_input_type(const Command_Line& cl, FileType& input_type) {
       mdlfos->set_mdl_read_h_correct_chiral_centres(0);
     } else if ("ignore_bad_chiral" == optval) {
       moleculeio::set_ignore_incorrect_chiral_input(1);
+    } else if ("ignore_extended_chiral" == optval) {
+      set_ignore_extended_chiral(1);
     } else if ("discard_chiral" == optval) {
       moleculeio::set_ignore_all_chiral_information_on_input(1);
     } else if ("addmih" == optval) {

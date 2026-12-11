@@ -2721,6 +2721,11 @@ int count_atoms_in_smiles(const const_IWSubstring& smiles, int& nrings,
 
 extern void set_copy_name_in_molecule_copy_constructor(int);
 
+// Copy the molecule-level user pointer during copy construction. Default off.
+// The pointer is shared, not owned; the source is unchanged. Does not affect
+// atom user pointers, assignment, or add_molecule.
+extern void set_copy_user_specified_void_ptr_in_molecule_copy_constructor(int);
+
 extern int is_fixed_kekule_form(const Molecule& m, const Ring& r);
 
 extern int InChIToInChIKey(const char* inchi, IWString& key);

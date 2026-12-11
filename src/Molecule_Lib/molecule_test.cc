@@ -826,4 +826,49 @@ TEST(DeleteAllFragmentsExcept, RejectsInvalidInputWithoutChangingMolecule) {
   }
 }
 
+class MoleculeCopyUserPointer : public testing::Test {
+ protected:
+  int _data = 42;
+  Molecule _source;
+
+  void SetUp() override {
+    ASSERT_TRUE(_source.build_from_smiles("CCO"));
+    _source.set_user_specified_void_ptr(&_data);
+  }
+
+  void TearDown() override {
+    set_copy_user_specified_void_ptr_in_molecule_copy_constructor(0);
+  }
+};
+
+TEST_F(MoleculeCopyUserPointer, DefaultDoesNotCopy) {
+  Molecule copy(_source);
+  EXPECT_EQ(copy.user_specified_void_ptr(), nullptr);
+  EXPECT_EQ(_source.user_specified_void_ptr(), &_data);
+}
+
+TEST_F(MoleculeCopyUserPointer, CopiesWhenEnabled) {
+  set_copy_user_specified_void_ptr_in_molecule_copy_constructor(1);
+  Molecule copy(_source);
+  EXPECT_EQ(copy.user_specified_void_ptr(), &_data);
+  EXPECT_EQ(_source.user_specified_void_ptr(), &_data);
+  EXPECT_EQ(copy.unique_smiles(), _source.unique_smiles());
+}
+
+TEST_F(MoleculeCopyUserPointer, CanDisableAgain) {
+  set_copy_user_specified_void_ptr_in_molecule_copy_constructor(1);
+  Molecule first(_source);
+  set_copy_user_specified_void_ptr_in_molecule_copy_constructor(0);
+  Molecule second(_source);
+  EXPECT_EQ(first.user_specified_void_ptr(), &_data);
+  EXPECT_EQ(second.user_specified_void_ptr(), nullptr);
+}
+
+TEST_F(MoleculeCopyUserPointer, NullPointerRemainsNull) {
+  set_copy_user_specified_void_ptr_in_molecule_copy_constructor(1);
+  _source.set_user_specified_void_ptr(nullptr);
+  Molecule copy(_source);
+  EXPECT_EQ(copy.user_specified_void_ptr(), nullptr);
+}
+
 }  // namespace

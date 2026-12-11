@@ -168,10 +168,16 @@ Molecule::_default_values(int atoms_in_new_molecule) {
 }
 
 static int copy_name_in_molecule_copy_constructor = 1;
+static int copy_user_specified_void_ptr_in_molecule_copy_constructor = 0;
 
 void
 set_copy_name_in_molecule_copy_constructor(int s) {
   copy_name_in_molecule_copy_constructor = s;
+}
+
+void
+set_copy_user_specified_void_ptr_in_molecule_copy_constructor(int s) {
+  copy_user_specified_void_ptr_in_molecule_copy_constructor = s;
 }
 
 Molecule::Molecule(int atoms_in_new_molecule) {
@@ -189,6 +195,10 @@ Molecule::Molecule(const Molecule& rhs) {
 
   if (copy_name_in_molecule_copy_constructor) {
     _molecule_name = rhs._molecule_name;
+  }
+
+  if (copy_user_specified_void_ptr_in_molecule_copy_constructor) {
+    _user_specified_void_ptr = rhs._user_specified_void_ptr;
   }
 
   return;

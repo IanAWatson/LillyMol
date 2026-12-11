@@ -141,8 +141,11 @@ for Python metadata. Those indices belong to one molecule and atom ordering.
 Deleting/reordering atoms, extracting fragments, canonicalising by writing and
 reparsing SMILES, and removing explicit hydrogens can invalidate alignment.
 Copy or remap the metadata explicitly. Same-sized arrays do not prove alignment.
-The current bindings do not expose the proposed `set_void_ptr/get_void_ptr`
-registry hooks or arbitrary attributes on Molecule/Atom/Bond wrappers.
+Molecule and Atom also support general-purpose unsigned integer user data via
+`user_data_key` accessors, backed by existing C++ slots. These do not retain
+Python objects or create a registry. The bindings do not expose the proposed
+`set_void_ptr/get_void_ptr` API or arbitrary attributes on Molecule/Atom/Bond
+wrappers; see the annotation guide for the supported integer methods.
 
 ## Minimise Python/C++ crossings
 

@@ -417,6 +417,11 @@ The most common methods for a Molecule currently implemented are
 | aromatic_atom_count() | Number of aromatic atoms |
 | aromatic_ring_count() | Number of aromatic rings |
 | atomic_number(atom) | Atomic number of 'atom' |
+| user_data_key() | Molecule-level general-purpose unsigned pointer-width integer; initially zero |
+| set_user_data_key(value) | Store a molecule-level integer; zero clears it; no Python ownership |
+| atom_user_data_key(atom) | Read an atom's integer user data without creating an Atom wrapper |
+| set_atom_user_data_key(atom, value) | Store an atom's integer user data; invalid atom raises IndexError |
+| clear_atom_user_data_keys() | Clear all atom slots, leaving the molecule-level slot unchanged |
 | atomic_symbol(atom) | Atomic symbol of 'atom' |
 | set_atomic_number(atom, atomic_number) | Change an element |
 | add_bond(atom1, atom2, bond_type) | Add a bond. `bond_type` is a `BondType`, see [Bond types](#bond-types). Returns None. Raises `IndexError` for an atom number outside the molecule, `ValueError` if the two atoms are the same or already bonded |
@@ -627,6 +632,17 @@ c4 = copy.deepcopy(m)     # deep copy protocol; same result, Molecule has no nes
 ```
 
 Note that the copy keeps the atom numbering of the original.
+
+### Integer user-data copy policy
+
+User-data integers are application values, not chemical properties or necessarily
+registry indices. Atom copies retain their integer values. Molecule-level user
+data defaults to zero in a new copy. The module function
+`set_copy_user_specified_void_ptr_in_molecule_copy_constructor(1)` enables
+copying that molecule-level value; pass zero to restore the default. This is a
+process-wide policy and does not transfer ownership. See
+[integer user data](AttachingPythonVariables.md#general-purpose-integer-user-data)
+for range, lifetime, slot-exclusivity and propagation details.
 
 ### Graph form: the reduced molecular graph
 
@@ -961,6 +977,8 @@ The Atom object supports
 | Method | Description |
 | ------ | ----------- |
 | atomic_number() | Atomic number |
+| user_data_key() | General-purpose unsigned pointer-width integer stored with the atom; initially zero |
+| set_user_data_key(value) | Store an integer, not a Python object or owned pointer; zero clears it |
 | atomic_weight() | Atomic weight |
 | exact_mass() | exact_mass |
 | ncon() | Number of connections/edges |

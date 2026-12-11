@@ -113,3 +113,66 @@ The wheel should install the nanobind-backed `lillymol` module, the
 `lillymol_bdb` BerkeleyDB helper module when BDB support is built, and small
 compatibility modules such as `lillymol_io` and `lillymol_tools` that re-export
 from `lillymol`.
+
+## Optional Python dynamic attributes
+
+The standard Molecule, Atom and Bond bindings do not enable arbitrary Python
+attributes. Nanobind can provide this with
+[`nb::dynamic_attr`](https://nanobind.readthedocs.io/en/latest/classes.html#dynamic-attributes),
+for example allowing `mol.metadata = {'source': 'library_a'}`.
+
+This is not free when unused. Every Python instance of an enabled class has
+additional dictionary-pointer storage (plus possible alignment padding), and
+participates in cyclic garbage-collector tracking with additional allocation,
+traversal and destruction work. Using attributes also requires dictionary
+storage. Exact memory and timing costs depend on the Python/nanobind build;
+measure the workload rather than assuming a negligible cost. The underlying
+C++ Molecule/Atom/Bond layout is unchanged, and other binding classes are
+unaffected unless they also opt in.
+
+For a local build where this tradeoff is acceptable, the Molecule registration
+in `src/nanobind/lillymol_nb_molecule.cc` can be changed from:
+
+```cpp
+nb::class_<Molecule>(m, "Molecule")
+```
+
+to:
+
+```cpp
+nb::class_<Molecule>(m, "Molecule", nb::dynamic_attr())
+```
+
+A local compile-time opt-in can instead guard that registration:
+
+```cpp
+#ifdef LILLYMOL_PYTHON_DYNAMIC_ATTRIBUTES
+  nb::class_<Molecule>(m, "Molecule", nb::dynamic_attr())
+#else
+  nb::class_<Molecule>(m, "Molecule")
+#endif
+      .def(nb::init<>())
+      // Continue with the existing binding declarations.
+```
+
+This is a source-customisation example, **not an existing build option**.
+After applying it, a Bazel build can define the symbol with
+`--copt=-DLILLYMOL_PYTHON_DYNAMIC_ATTRIBUTES`. Rebuild and restage the extension
+or rebuild/reinstall its wheel. Applying the change only to Molecule avoids
+adding this overhead to the many temporary Atom and Bond wrappers. No dynamic
+attributes are enabled by this documentation change.
+
+Attributes belong to a Python wrapper. They are not automatically transferred
+by C++ molecule copies, reactions or fragment extraction. Atom/Bond annotations
+on a wrapper can disappear if the wrapper is discarded and later recreated.
+Enabling attributes does not make keeping views across destructive molecular
+edits safe. Test reference cycles, copy behaviour and wrapper lifetime in the
+intended application.
+
+[Python-owned annotation sidecars](AttachingPythonVariables.md) remain the
+recommended default when avoiding overhead on ordinary objects matters. The
+[integer user-data accessors](AttachingPythonVariables.md#general-purpose-integer-user-data)
+provide an alternative for application integers using existing C++ slots,
+without dynamic-attribute overhead. They do not implement a Python-object
+registry; such a registry must manage Python references and key lifetimes
+separately.

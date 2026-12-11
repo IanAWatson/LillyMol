@@ -37,8 +37,9 @@ documents so the same guidance works outside Claude.
   neighbour-order chiral centres are different representations. Report missing
   features instead of inserting chemically misleading substitutes.
 - Keep Python annotations in sidecars unless a verified binding offers another
-  supported mechanism. Current Atom/Bond/Molecule wrappers do not expose the
-  hypothetical void-pointer registry API. See
+  supported mechanism. Molecule/Atom integer user-data accessors are available but neither own
+  Python objects nor implement a registry. Arbitrary wrapper attributes and
+  the hypothetical raw void-pointer registry API are not enabled. See
   [AttachingPythonVariables.md](../../../docs/python/AttachingPythonVariables.md).
 
 ## Performance and verification

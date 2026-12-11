@@ -4,6 +4,7 @@
 #include "Molecule_Lib/bond_conjugation.h"
 #include "Molecule_Lib/atom_chiral_tags.h"
 
+#include <cstdint>
 #include <queue>
 
 #include <nanobind/ndarray.h>
@@ -417,6 +418,25 @@ BindMolecule(nb::module_& m) {
       .def(nb::init<const Molecule&>(), nb::arg("other"))
       .def("copy", [](const Molecule& mol) { return Molecule(mol); },
            "Return an independent copy of the molecule")
+      .def("user_data_key", [](const Molecule& mol) -> std::uintptr_t {
+        void* value = mol.user_specified_void_ptr();
+        return value == nullptr ? 0 : reinterpret_cast<std::uintptr_t>(value);
+      }, "Return the molecule-level unsigned integer user data; initially zero")
+      .def("set_user_data_key", [](Molecule& mol, std::uintptr_t value) {
+        mol.set_user_specified_void_ptr(value == 0 ? nullptr : reinterpret_cast<void*>(value));
+      }, nb::arg("value"),
+         "Store a molecule-level unsigned pointer-width integer, not a Python object")
+      .def("atom_user_data_key", [](const Molecule& mol, atom_number_t atom) -> std::uintptr_t {
+        CheckAtomNumber(mol, atom);
+        void* value = mol.user_specified_atom_void_ptr(atom);
+        return value == nullptr ? 0 : reinterpret_cast<std::uintptr_t>(value);
+      }, nb::arg("atom"), "Return an atom's unsigned integer user data without an Atom wrapper")
+      .def("set_atom_user_data_key", [](Molecule& mol, atom_number_t atom, std::uintptr_t value) {
+        CheckAtomNumber(mol, atom);
+        mol.set_user_specified_atom_void_ptr(atom, value == 0 ? nullptr : reinterpret_cast<void*>(value));
+      }, nb::arg("atom"), nb::arg("value"), "Store an atom's unsigned pointer-width integer user data")
+      .def("clear_atom_user_data_keys", &Molecule::clear_all_user_specified_atom_pointers,
+           "Set all atom user-data slots to zero; leave the molecule-level slot unchanged")
       .def("build_from_smiles",
            [](Molecule& mol, const std::string& smiles) {
              return static_cast<bool>(mol.build_from_smiles(smiles));
@@ -1503,7 +1523,10 @@ BindMolecule(nb::module_& m) {
            nb::arg("rhs"))
       .def("__len__", [](const Molecule& mol) { return mol.natoms(); })
       .def("__getitem__",
-           [](const Molecule& mol, int index) { return mol[index]; },
+           [](const Molecule& mol, int index) {
+             CheckAtomNumber(mol, index);
+             return mol.atomi(index);
+           },
            nb::rv_policy::reference_internal)
       .def("__iter__",
            [](const Molecule& mol) {
@@ -1522,6 +1545,9 @@ BindMolecule(nb::module_& m) {
   m.def("set_copy_name_in_molecule_copy_constructor",
         &set_copy_name_in_molecule_copy_constructor, nb::arg("value"),
         "Control whether Molecule copy construction copies the molecule name");
+  m.def("set_copy_user_specified_void_ptr_in_molecule_copy_constructor",
+        &set_copy_user_specified_void_ptr_in_molecule_copy_constructor, nb::arg("value"),
+        "Process-wide control for copying molecule-level user data; default off, no ownership transfer");
   m.def("Position3D",
         [](Molecule& mol, atom_number_t atom1, float distance, atom_number_t atom2) {
           return lillymol::Position3D(mol, atom1, distance, atom2);

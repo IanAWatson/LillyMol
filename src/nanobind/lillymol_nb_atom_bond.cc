@@ -1,11 +1,21 @@
 #include "nanobind/lillymol_nb_internal.h"
 
+#include <cstdint>
+
 namespace lillymol_nb {
 
 void
 BindAtomBond(nb::module_& m) {
   nb::class_<Atom>(m, "Atom")
       .def(nb::init<int>(), nb::arg("atomic_number"))
+      .def("user_data_key", [](const Atom& atom) -> std::uintptr_t {
+        const void* value = atom.user_specified_void_ptr();
+        return value == nullptr ? 0 : reinterpret_cast<std::uintptr_t>(value);
+      }, "Return the unsigned integer stored in the user-data slot; initially zero")
+      .def("set_user_data_key", [](Atom& atom, std::uintptr_t value) {
+        atom.set_user_specified_void_ptr(value == 0 ? nullptr : reinterpret_cast<void*>(value));
+      }, nb::arg("value"),
+         "Store an unsigned pointer-width integer; no dereferencing or Python ownership")
       .def("atomic_number", nb::overload_cast<>(&Atom::atomic_number, nb::const_))
       .def("atomic_symbol", [](const Atom& atom) { return atom.atomic_symbol().AsString(); })
       .def("isotope", &Atom::isotope)

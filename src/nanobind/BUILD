@@ -306,6 +306,14 @@ py_test(
 )
 
 py_test(
+    name = "user_data_key_test",
+    size = "small",
+    srcs = ["user_data_key_test.py"],
+    imports = ["."],
+    data = [":lillymol"],
+)
+
+py_test(
     name = "bond_conjugation_test",
     size = "small",
     srcs = ["bond_conjugation_test.py"],

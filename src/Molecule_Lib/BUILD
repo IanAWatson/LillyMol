@@ -280,6 +280,7 @@ cc_library(
         "aromatic.cc",
         "atom.cc",
         "atom_alias.cc",
+        "atom_chiral_tags.cc",
         "atom_typing.cc",
         "bond.cc",
         "bond_conjugation.cc",
@@ -366,6 +367,7 @@ cc_library(
         "aromatic.h",
         "atom.h",
         "atom_alias.h",
+        "atom_chiral_tags.h",
         "atom_typing.h",
         "bond.h",
         "bond_conjugation.h",
@@ -1463,5 +1465,11 @@ cc_test(
 cc_test(
     name = "bond_conjugation_test",
     srcs = ["bond_conjugation_test.cc"],
+    deps = [":iwmolecule", ":moleculeio", "@googletest//:gtest_main"],
+)
+
+cc_test(
+    name = "atom_chiral_tags_test",
+    srcs = ["atom_chiral_tags_test.cc"],
     deps = [":iwmolecule", ":moleculeio", "@googletest//:gtest_main"],
 )

@@ -312,3 +312,11 @@ py_test(
     imports = ["."],
     data = [":lillymol"],
 )
+
+py_test(
+    name = "atom_chiral_tags_test",
+    size = "small",
+    srcs = ["atom_chiral_tags_test.py"],
+    imports = ["."],
+    data = [":lillymol"],
+)

@@ -2198,3 +2198,11 @@ for configuration validation, cache semantics, ownership and errors.
 Use `zip(mol.bonds(), mol.bond_conjugation())` to associate flags with bonds.
 See [Chemprop porting notes](ChempropPorting.md#bond-conjugation) for semantics
 and compatibility limits.
+
+### Stored atom chirality
+
+`Molecule.atom_chiral_tags()` returns one integer per atom: 0 unspecified,
+1 clockwise, 2 counterclockwise. The orientation is relative to native atom
+connection order, with implicit H or lone pair last; it is not CIP R/S.
+Recompute after edits. See [Chemprop chirality notes](ChempropPorting.md#stored-atom-chirality)
+for ordering conventions and known RDKit differences.

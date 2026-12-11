@@ -2,6 +2,7 @@
 
 #include "Molecule_Lib/mol2graph.h"
 #include "Molecule_Lib/bond_conjugation.h"
+#include "Molecule_Lib/atom_chiral_tags.h"
 
 #include <queue>
 
@@ -905,6 +906,8 @@ BindMolecule(nb::module_& m) {
            "Ensure aromaticity has been perceived")
       .def("aromatic_atom_count", nb::overload_cast<>(&Molecule::aromatic_atom_count))
       .def("aromatic_ring_count", nb::overload_cast<>(&Molecule::aromatic_ring_count))
+      .def("atom_chiral_tags", &AtomChiralTags, nb::call_guard<nb::gil_scoped_release>(),
+           "Return 0 unspecified, 1 clockwise, 2 counterclockwise in atom adjacency order; not CIP")
       .def("number_chiral_centres", nb::overload_cast<>(&Molecule::chiral_centres, nb::const_))
       .def("remove_all_chiral_centres", &Molecule::remove_all_chiral_centres)
       .def("revert_all_directional_bonds_to_non_directional",

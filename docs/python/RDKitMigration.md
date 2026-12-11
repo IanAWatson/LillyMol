@@ -191,3 +191,9 @@ the flag when constructing two directed edges. Recompute after molecular edits.
 Neutral and charge-separated nitro forms are supported without changing the
 molecule. See [Chemprop conjugation notes](ChempropPorting.md#bond-conjugation)
 for the definition, comparison results and remaining compatibility differences.
+
+## Atom chirality tags
+
+`mol.atom_chiral_tags()` provides stored tetrahedral orientation in connection
+order, rather than CIP R/S. See [the conventions](ChempropPorting.md#stored-atom-chirality),
+especially the virtual final connection for implicit hydrogen or lone pair.

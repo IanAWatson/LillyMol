@@ -111,9 +111,9 @@ script is `src/nanobind/benchmarks/compare_bond_conjugation.py`.
 
 Hybridization is available from the Molecule; the teaching graph does not yet
 include it. Use the agreed atomic mass definition and ignore isotopes if that
-is the application policy. The main unresolved chemistry features are atom
-chirality and bond stereo: define explicit mappings to the pinned Chemprop
-feature categories rather than substituting CIP labels or wedge flags.
+is the application policy. Stored atom chirality is available through `atom_chiral_tags()` as described
+below. Bond stereo is deliberately omitted in the first adapter. Define
+explicit mappings to the pinned Chemprop feature categories.
 
 The next implementation step is a complete adapter for that Chemprop version,
 including categorical encoding and unknown values, mass scaling, directed-edge
@@ -121,3 +121,87 @@ indices, reverse edges, empty graphs and batching. Compare its feature arrays
 on a small diverse corpus before testing a trained model. Profile the complete
 pipeline before introducing a bulk C++ graph exporter; per-atom Python calls
 may otherwise dominate. Training and inference must use the same adapter.
+
+## Stored atom chirality
+
+`mol.atom_chiral_tags()` returns an integer list indexed by atom number:
+0 means unspecified, 1 clockwise, and 2 counterclockwise. These are relative
+to each atom's native connection-list order, with an implicit hydrogen or
+lone pair treated as the final connection. They are not CIP R/S assignments.
+The helper reads stored `Chiral_Centre` objects; it does not perceive new
+centres or test whether a centre is actually stereogenic. Unknown/incomplete
+centres return zero. Recompute after molecular edits.
+
+The two orientations reverse under an odd permutation of the neighbours.
+Consequently they must be interpreted together with the connection ordering;
+the numerical tag alone is not invariant under reordering or SMILES round trips.
+Bond stereochemistry remains deliberately unspecified for the first adapter.
+
+```python
+tags = mol.atom_chiral_tags()
+for atom_number, tag in enumerate(tags):
+    # 0 unspecified; 1 CW; 2 CCW, relative to native connection order.
+    pass
+```
+
+The numeric categories match RDKit's tetrahedral CW/CCW categories for the
+tested ordinary cases. Direct comparison requires matching neighbour order:
+ring-closure bonds can occupy different positions in the two toolkits. An odd
+permutation swaps 1 and 2. This is separate from assigning R/S.
+
+On `rand10k.smi`, RDKit 2026.09.2 and LillyMol were compared across 295,694
+atoms after neighbour-order alignment. LillyMol retained 8,804 assigned centres
+and RDKit 8,797. Ten atom tags differed: seven were retained only by LillyMol,
+and three had opposite orientation at constrained three-connected nitrogens.
+Those nitrogen cases remain a known compatibility limitation. The comparison
+script is `src/nanobind/benchmarks/compare_atom_chiral_tags.py`; it preserves
+explicit H and applies no standardisation. These results do not establish
+compatibility with a pre-trained RDKit model.
+
+## Handoff instructions for implementing the adapter
+
+The first milestone is to construct a Chemprop `MolGraph` from a LillyMol
+molecule, test every feature column and edge mapping, and train a small model.
+Start with this guide, [RDKit migration](RDKitMigration.md), and the executable
+examples linked above. Inspect the actual bindings in the checkout; do not
+assume that documentation or a previously installed wheel reflects new APIs.
+
+- **Build an adapter and preserve Chemprop's learning code.** Initially keep
+  message passing, losses, training and prediction unchanged. Audit RDKit
+  dependencies beyond featurization, including data loading, splitting,
+  auxiliary descriptors and caches.
+- **Pin the Chemprop version.** Identify its exact featurizer configuration,
+  feature order, categorical encodings, unknown categories, mass scaling and
+  `MolGraph` contract before implementing.
+- **Name and version the feature scheme**, for example `lillymol_v1`. Save the
+  scheme and preprocessing configuration with checkpoints and reject
+  incompatible schemes at inference. Equivalent functionality for newly
+  trained models does not imply compatibility with RDKit-trained checkpoints.
+- **Use stored atom chirality tags and deliberately omit bond stereo.** Follow
+  the connection-order convention and known nitrogen limitations above.
+  Chirality tags are not CIP R/S. Use the same stereo policy during training
+  and inference.
+- **Check degree carefully.** Chemprop's default atom featurizer uses total
+  degree, including hydrogen neighbours. LillyMol `ncon()` alone is not
+  equivalent. Distinguish implicit H from explicit H neighbours to avoid
+  double counting.
+- **Make preprocessing explicit.** Do not silently standardise, remove
+  fragments or change hydrogen handling. Such operations can change feature
+  values, atom numbering and alignment with atom or bond targets. Use the
+  agreed atomic mass definition; ignore isotopes if that is the application
+  policy.
+- **Preserve graph invariants.** Duplicate each undirected bond's features for
+  both directed edges. Test reverse-edge indices, disconnected molecules,
+  zero-bond and empty graphs, tensor shapes, dtypes, padding and batching
+  offsets. Keep atom and bond targets aligned through all transformations.
+- **Minimise Python/C++ crossings.** Prefer `slurp()` for input and bulk
+  property methods. Profile the complete pipeline before proposing a native
+  graph exporter; readable per-atom Python examples are not throughput claims.
+- **Classify disagreements rather than hiding them.** Separate implementation
+  errors, intentional chemistry differences and unsupported cases. Preserve a
+  shared validation corpus and report exclusions. Do not force agreement by
+  silently dropping differing feature columns or molecules.
+- **Test the complete workflow.** Matching graph dimensions is insufficient.
+  Compare feature arrays, then demonstrate training, checkpoint reload and
+  prediction using the same adapter. Measure end-to-end performance, including
+  input and graph construction.

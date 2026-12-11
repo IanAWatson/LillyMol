@@ -1,7 +1,7 @@
-# Bridge a secondary benzylamine nitrogen to an available ortho carbon with CH2.
+# Bridge a primary or secondary benzylamine nitrogen to an available ortho carbon with CH2.
 name: "benzylamine_to_isoindoline"
 scaffold {
-  smarts: "[cD2H1]:[cD3]-[CH2D2R0]-[ND2H1R0+0]"
+  smarts: "[cD2H1]:[cD3]-[CH2D2R0]-[NR0+0;D1H2,D2H1]"
   match_conditions {
     find_unique_embeddings: true
     ignore_symmetry_related_matches: true

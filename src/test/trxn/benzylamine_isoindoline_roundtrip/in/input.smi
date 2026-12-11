@@ -2,3 +2,4 @@ CNCc1ccccc1 amine
 CC(=O)NCc1ccccc1 amide
 CS(=O)(=O)NCc1ccccc1 sulfonamide
 C[C@H](F)NCc1ccccc1 remote_chiral
+NCc1ccccc1 primary_amine

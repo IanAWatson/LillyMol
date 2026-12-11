@@ -73,6 +73,48 @@ that contains only the reaction files desired for a particular workflow. This is
 often preferable to applying the full standard set when only a narrow class of
 changes is wanted.
 
+## Ring insertion from two-atom substituents
+
+Six forward transformations retain an aryl substituent's two atoms and add a
+carbon bridge to an adjacent aromatic C-H, forming a five-membered ring:
+
+| Starting group | Saturated product | Unsaturated product |
+| --- | --- | --- |
+| Ar-CH2-CH3 | `ethyl_to_indane` | `ethyl_to_indene` |
+| Ar-S-CH3 | `methylthio_to_dihydrobenzothiophene` | `methylthio_to_benzothiophene` |
+| Ar-NH-CH3 | `methylamino_to_indoline` | `methylamino_to_indole` |
+
+All six are included in `REACTIONS`. Their parent attachment must be an
+aromatic carbon in an isolated ring system, with an adjacent aromatic carbon
+bearing a hydrogen. The group must be the neutral, acyclic, unbranched form
+shown above; longer chains, sulfoxides, tertiary nitrogens, and charged groups
+are excluded. Heteroaromatic parent rings can match when both fusion atoms are
+carbon. The methylamino rules retain an N-H group in the product.
+
+Substitution on the following meta atom is allowed. This permits substituents
+next to the new fusion, which are common in observed fused ring systems.
+Both inequivalent ortho closures are generated, while symmetry-equivalent
+matches are suppressed. Saturated and unsaturated closures have distinct names
+so their activity changes can be analysed separately. Existing stereochemistry
+away from the closure is retained; no new stereochemistry is specified.
+
+For example:
+
+```shell
+trxn -r "${LILLYMOL_HOME}/data/MedchemWizard/ethyl_to_indane.rxn" \
+  -m each -z i -S products input.smi
+```
+
+`CCc1ccccc1` gives indane; the corresponding indene rule gives indene. The
+standalone `methoxy_to_benzofuran.rxn` uses the same unrestricted meta-position
+policy and requires an aromatic carbon attachment, excluding N-O-Me motifs.
+The standard list already contains the equivalent `anisole_to_benzofuran.rxn`,
+so the methoxy-named variant is not added as a duplicate entry.
+
+The existing `benzylamine_to_isoindoline` / `isoindoline_to_benzylamine` pair
+also handles primary benzylamines and N-H isoindolines, retaining its coverage
+of secondary benzylamines, including amides and sulfonamides.
+
 ## Amide / 1,2,4-oxadiazole pair
 
 The standard reaction set includes `amide_to_1_2_4_oxadiazole` and
@@ -287,8 +329,8 @@ That substituent is retained when the C-to-aryl bond is opened. Benzofurans and
 six-membered oxygen rings do not match this reverse.
 
 The benzylamine and benzyl-alcohol closures add a CH2 bridge between the
-nitrogen or oxygen and an ortho aromatic carbon. A secondary neutral nitrogen
-is required, including amide and sulfonamide nitrogens. Alcohols must be free OH
+nitrogen or oxygen and an ortho aromatic carbon. A primary or secondary neutral
+nitrogen is required, including amide and sulfonamide nitrogens. Alcohols must be free OH
 groups; ethers are excluded. The reverse removes an unsubstituted methylene
 bridge and requires both saturated ring carbons to be methylenes. **For an
 asymmetric isoindoline or phthalan, either methylene can be removed and both

@@ -1,0 +1,10 @@
+COc1ccccc1 anisole
+COc1cc(C)cc(C)c1 meta_crowded
+COc1cc(C)ccc1 two_regioisomers
+COc1c(C)cccc1 one_ortho_available
+COc1ccc(C)cc1 para_symmetric
+COc1cccnc1 heteroaryl
+COc1c(C)cccc1C blocked_ortho
+CO[n+]1ccccc1 N_methoxy
+COC1CCCCC1 saturated_ring
+COc1ccc2ccccc2c1 fused_ring

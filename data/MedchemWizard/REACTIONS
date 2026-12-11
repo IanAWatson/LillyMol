@@ -324,3 +324,9 @@ PROTO:phenol_to_benzoxazolone.rxn
 PROTO:ketone_to_oxetane.rxn
 PROTO:michael_acceptor_to_cyclopropane.rxn
 PROTO:remove_peg.rxn
+PROTO:ethyl_to_indane.rxn
+PROTO:ethyl_to_indene.rxn
+PROTO:methylthio_to_dihydrobenzothiophene.rxn
+PROTO:methylthio_to_benzothiophene.rxn
+PROTO:methylamino_to_indoline.rxn
+PROTO:methylamino_to_indole.rxn

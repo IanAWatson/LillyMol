@@ -4,3 +4,5 @@ CS(=O)(=O)N1Cc2ccccc2C1 sulfonamide +
 C[C@H](F)N1Cc2ccccc2C1 remote_chiral +
 Cc1ccc2c(c1)CN(C)C2 asymmetric.0 +
 Cc1cccc2c1CN(C)C2 asymmetric.1 +
+N1Cc2ccccc2C1 primary_amine +
+Cc1cc(cc2c1CNC2)C primary_crowded +

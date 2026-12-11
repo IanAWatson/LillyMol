@@ -1,0 +1,8 @@
+S1CCc2c1cccc2 simple +
+Cc1cc(cc2SCCc12)C crowded_meta +
+Cc1cccc2SCCc12 two_regioisomers.0 +
+Cc1ccc2CCSc2c1 two_regioisomers.1 +
+Cc1cccc2CCSc12 one_ortho +
+F[C@H](C)c1ccc2SCCc2c1 remote_chiral +
+[n]1ccc2CCSc2c1 heteroaryl.0 +
+c1cc2SCCc2[n]c1 heteroaryl.1 +

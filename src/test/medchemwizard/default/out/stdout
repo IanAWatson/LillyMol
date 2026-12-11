@@ -5332,6 +5332,7 @@ O1C(=CC=C1)CN[N:1](C)C CHEMBL3561633 Simple_H_Replacement.amine_to_N-Me2
 O1C(=CC=C1)CN[NH:1]C CHEMBL3561633 Simple_H_Replacement.amine_to_N-Me
 O1C(=CC=C1)CNC(=O)N(C)C CHEMBL3561633 Simple_H_Replacement.amine_to_urea
 O1C(=CC=C1)CNO CHEMBL3561633 Simple_H_Replacement.nitrogen_to_oxygen
+O1C2=C(C=C1)CNC2 CHEMBL3561633 benzylamine_to_isoindoline
 S(CC1=CC=CO1)C1=NC=CC=C1 CHEMBL3560314 Aryl_group_addition.add_2-pyridyl
 SC(C1=CC=CO1)C1=NC=CC=C1 CHEMBL3560314 Aryl_group_addition.add_2-pyridyl
 SCC1=C(C=CO1)C1=NC=CC=C1 CHEMBL3560314 Aryl_group_addition.add_2-pyridyl
@@ -6020,6 +6021,8 @@ O1C(=CC=C1)CCS(=O)C CHEMBL2269084 Simple_H_Replacement.add_sulfone
 O1C(=CC=C1)C(C)C(C)(C)C CHEMBL2269084 Simple_H_Replacement.add_t-butyl
 O1C(=CC=C1)CCC(C)(C)C CHEMBL2269084 Simple_H_Replacement.add_t-butyl
 O1C(=CC=C1)C CHEMBL2269084 remove_ch2
+O1C2=C(C=C1)CCC2 CHEMBL2269084 ethyl_to_indane
+O1C2=C(C=C1)C=CC2 CHEMBL2269084 ethyl_to_indene
 N1(C(=NN=N1)CN)C1=NC=CC=C1 CHEMBL1963385 Aryl_group_addition.add_2-pyridyl
 N1C(=NN=N1)C(N)C1=NC=CC=C1 CHEMBL1963385 Aryl_group_addition.add_2-pyridyl
 N1C(=NN=N1)CNC1=NC=CC=C1 CHEMBL1963385 Aryl_group_addition.add_2-pyridyl
@@ -26032,6 +26035,8 @@ C1=CC(=CS1)CN[N:1](C)C CHEMBL252602 Simple_H_Replacement.amine_to_N-Me2
 C1=CC(=CS1)CN[NH:1]C CHEMBL252602 Simple_H_Replacement.amine_to_N-Me
 C1=CC(=CS1)CNC(=O)N(C)C CHEMBL252602 Simple_H_Replacement.amine_to_urea
 C1=CC(=CS1)CNO CHEMBL252602 Simple_H_Replacement.nitrogen_to_oxygen
+C1=C2C(=CS1)CNC2 CHEMBL252602 benzylamine_to_isoindoline
+C1=CC2=C(S1)CNC2 CHEMBL252602 benzylamine_to_isoindoline
 C1(=CSC(=C1)CN)C1=NC=CC=C1 CHEMBL237711 Aryl_group_addition.add_2-pyridyl
 C1=C(SC(=C1)CN)C1=NC=CC=C1 CHEMBL237711 Aryl_group_addition.add_2-pyridyl
 C1=CSC(=C1C1=NC=CC=C1)CN CHEMBL237711 Aryl_group_addition.add_2-pyridyl
@@ -26158,6 +26163,7 @@ C1=CSC(=C1)CN[N:1](C)C CHEMBL237711 Simple_H_Replacement.amine_to_N-Me2
 C1=CSC(=C1)CN[NH:1]C CHEMBL237711 Simple_H_Replacement.amine_to_N-Me
 C1=CSC(=C1)CNC(=O)N(C)C CHEMBL237711 Simple_H_Replacement.amine_to_urea
 C1=CSC(=C1)CNO CHEMBL237711 Simple_H_Replacement.nitrogen_to_oxygen
+C1=CSC2=C1CNC2 CHEMBL237711 benzylamine_to_isoindoline
 C1(=C(SC=C1)C1=NC=CC=C1)CO CHEMBL76469 Aryl_group_addition.add_2-pyridyl
 C1(=CSC(=C1)C1=NC=CC=C1)CO CHEMBL76469 Aryl_group_addition.add_2-pyridyl
 C1(=CSC=C1C1=NC=CC=C1)CO CHEMBL76469 Aryl_group_addition.add_2-pyridyl

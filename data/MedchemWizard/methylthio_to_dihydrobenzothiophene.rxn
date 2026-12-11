@@ -1,0 +1,18 @@
+# Retain the aryl-methylthio atoms and bridge the terminal carbon to an ortho C-H.
+# The aryl attachment must be carbon in an isolated aromatic ring system.
+# Allow substitution at the next meta atom; retain distinct ortho regioisomers.
+name: "methylthio_to_dihydrobenzothiophene"
+scaffold {
+  smarts: "[SD2R0+0](-[CD1H3R0+0])-[/IWfss1cD3]:[cD2H1]"
+  match_conditions {
+    find_unique_embeddings: true
+    ignore_symmetry_related_matches: true
+  }
+}
+sidechain {
+  id: 1
+  reagent: "C"
+  smarts: "C"
+  join { a1: 1 a2: 0 btype: SS_SINGLE_BOND }
+  join { a1: 3 a2: 0 btype: SS_SINGLE_BOND }
+}

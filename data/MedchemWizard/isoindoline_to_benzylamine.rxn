@@ -1,7 +1,7 @@
 # Remove either unsubstituted methylene bridge; keep distinct asymmetric openings.
 name: "isoindoline_to_benzylamine"
 scaffold {
-  smarts: "[cD3]1:[cD3]-[CH2D2R1]-[ND3H0R1+0]-[CH2D2R1]-1"
+  smarts: "[cD3]1:[cD3]-[CH2D2R1]-[NR1+0;D2H1,D3H0]-[CH2D2R1]-1"
   match_conditions {
     find_unique_embeddings: false
     ignore_symmetry_related_matches: true

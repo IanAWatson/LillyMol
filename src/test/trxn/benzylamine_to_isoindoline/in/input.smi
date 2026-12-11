@@ -8,3 +8,5 @@ CN(C)Cc1ccccc1 tertiary_amine
 C[NH+]Cc1ccccc1 charged_N
 CNCc1c(C)cccc1C blocked_ortho
 CNCCc1ccccc1 too_long
+NCc1cc(C)cc(C)c1 primary_crowded
+[NH3+]Cc1ccccc1 charged_primary

@@ -1,0 +1,8 @@
+o1ccc2c1cccc2 anisole +
+Cc1cc(cc2occc12)C meta_crowded +
+Cc1cccc2occc12 two_regioisomers.0 +
+Cc1ccc2ccoc2c1 two_regioisomers.1 +
+Cc1cccc2ccoc12 one_ortho_available +
+Cc1ccc2occc2c1 para_symmetric +
+[n]1ccc2ccoc2c1 heteroaryl.0 +
+c1cc2occc2[n]c1 heteroaryl.1 +

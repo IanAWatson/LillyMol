@@ -151,28 +151,6 @@ IsTwoConnectedSulfonamideNitrogenAttachedToAromaticCarbon(Molecule& m, atom_numb
   return false;
 }
 
-bool
-HasTripleBond(const Atom& atom) {
-  for (const Bond* bond : atom) {
-    if (bond->is_triple_bond()) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
-bool
-HasDoubleBond(const Atom& atom) {
-  for (const Bond* bond : atom) {
-    if (bond->is_double_bond()) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
 }  // namespace
 
 Hybridization
@@ -192,7 +170,22 @@ HybridizationState(Molecule& m, atom_number_t zatom) {
 
   const Atom* atom = m.atomi(zatom);
   const int ncon = atom->ncon();
+  if (z == 5) {
+    const int coordination = ncon + m.implicit_hydrogens(zatom);
+    if (coordination == 3 && atom->formal_charge() == 0) {
+      return Hybridization::kSp2;
+    }
+    if (coordination == 4) {
+      return Hybridization::kSp3;
+    }
+  }
+
   if (ncon == 0) {
+    // Zero explicit neighbours does not imply an isolated atom: C, N and O
+    // can describe methane, ammonia or water through implicit hydrogens.
+    if ((z == 6 || z == 7 || z == 8) && m.implicit_hydrogens(zatom) > 0) {
+      return Hybridization::kSp3;
+    }
     return Hybridization::kUnspecified;
   }
 
@@ -200,36 +193,49 @@ HybridizationState(Molecule& m, atom_number_t zatom) {
     return Hybridization::kSp2;
   }
 
-  if (z == 7 && ncon == 4 && atom->formal_charge() > 0) {
+  if (z == 7 && atom->formal_charge() > 0 &&
+      ncon + m.implicit_hydrogens(zatom) == 4) {
     return Hybridization::kSp3;
   }
 
-  // A two-connected sulfonamide nitrogen attached to an aromatic carbon is
-  // reported as SP2 by RDKit. Check this before the general sulfonamide rule.
-  if (IsTwoConnectedSulfonamideNitrogenAttachedToAromaticCarbon(m, zatom)) {
-    return Hybridization::kSp2;
-  }
-
-  // Sulfonamide nitrogen should win over other amide-like environments. Some
-  // nitrogens are attached to both SO2 and C=O groups.
-  if (IsSulfonamideNitrogen(m, zatom)) {
-    return Hybridization::kSp3;
+  int double_bonds = 0;
+  bool triple_bond = false;
+  for (const Bond* bond : *atom) {
+    if (bond->is_double_bond()) {
+      ++double_bonds;
+    } else if (bond->is_triple_bond()) {
+      triple_bond = true;
+    }
   }
 
   // RDKit reports common phosphates, sulfones, sulfonamides, and other
   // hypervalent sulfur forms as SP3 even though the connection table can
   // contain P=O or S=O double bonds.
   if (((z == 15 || z == 16) && ncon == 4) ||
-      (z == 16 && ncon == 3 && (HasDoubleBond(*atom) || HasTripleBond(*atom)))) {
+      (z == 16 && ncon == 3 && (double_bonds > 0 || triple_bond))) {
     return Hybridization::kSp3;
   }
 
-  if (HasTripleBond(*atom)) {
+  // Cumulated double bonds on two-connected C/N give a linear centre. Do not
+  // apply this to three-connected neutral nitro N or to hypervalent S/P.
+  if (triple_bond || ((z == 6 || z == 7) && ncon == 2 && double_bonds == 2)) {
     return Hybridization::kSp;
   }
 
-  if (HasDoubleBond(*atom)) {
+  if (double_bonds > 0) {
     return Hybridization::kSp2;
+  }
+
+  // Apply sulfonamide conventions only after explicit multiple bonds. A
+  // sulfonyl imine N must not be forced to SP3 by its S(=O)2 neighbour.
+  if (IsTwoConnectedSulfonamideNitrogenAttachedToAromaticCarbon(m, zatom)) {
+    return Hybridization::kSp2;
+  }
+
+  // Preserve the existing convention for singly bonded sulfonamide nitrogen,
+  // including nitrogen attached to both SO2 and C=O groups.
+  if (IsSulfonamideNitrogen(m, zatom)) {
+    return Hybridization::kSp3;
   }
 
   if (IsAttachedToCarbonyl(m, zatom)) {
@@ -240,19 +246,7 @@ HybridizationState(Molecule& m, atom_number_t zatom) {
     return Hybridization::kSp2;
   }
 
-  if (ncon <= 1) {
-    return Hybridization::kSp3;
-  }
-
-  if (ncon == 2) {
-    return Hybridization::kSp3;
-  }
-
-  if (ncon == 3) {
-    return Hybridization::kSp3;
-  }
-
-  if (ncon == 4) {
+  if (ncon <= 4) {
     return Hybridization::kSp3;
   }
 

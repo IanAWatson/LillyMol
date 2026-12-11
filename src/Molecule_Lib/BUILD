@@ -1451,3 +1451,9 @@ cc_test(
     srcs = ["partial_charges_test.cc"],
     deps = [":iwmolecule", ":moleculeio", "@googletest//:gtest_main"],
 )
+
+cc_test(
+    name = "hybridization_test",
+    srcs = ["hybridization_test.cc"],
+    deps = [":iwmolecule", ":moleculeio", "@googletest//:gtest_main"],
+)

@@ -37,7 +37,8 @@ The enum values are:
 | `Hybridization.SP3D2` | `sp3d2` |
 | `Hybridization.OTHER` | recognised but not otherwise classified |
 
-Invalid atom numbers raise `ValueError` in Python.
+Invalid atom numbers raise an exception in Python (`IndexError` for the
+Molecule method); the C++ helper returns `UNSPECIFIED`.
 
 ## Current Rules
 
@@ -46,9 +47,16 @@ small number of RDKit-like exceptions. In broad terms:
 
 * invalid atoms and atomic number zero are `UNSPECIFIED`;
 * hydrogen is `S`;
+* neutral three-coordinate boron, including implicit hydrogens, is `SP2`;
+  four-coordinate boron is `SP3`;
+* zero-explicit-neighbour carbon, nitrogen and oxygen with implicit hydrogens
+  (methane, ammonia, water and ammonium) are `SP3`; otherwise isolated atoms
+  remain `UNSPECIFIED`;
 * aromatic atoms are `SP2`;
-* positively charged four-connected nitrogen is `SP3`;
+* positively charged four-coordinate nitrogen is `SP3`, counting implicit H;
 * ordinary triple-bonded atoms are `SP`;
+* two-connected carbon or nitrogen with two double bonds is `SP` (for example
+  allene, carbon dioxide, isocyanate and the central nitrogen in azide);
 * ordinary double-bonded atoms are `SP2`;
 * otherwise one- through four-connected atoms are `SP3`;
 * five-connected atoms are `SP3D`;
@@ -60,7 +68,8 @@ The RDKit-alignment cases currently include:
 * ester oxygen is `SP2`;
 * phenolic oxygen is `SP2`;
 * oxygen in `O-N=*` environments is `SP2`;
-* sulfonamide nitrogen is usually `SP3`;
+* sulfonamide nitrogen is usually `SP3`, but an explicit multiple bond on that
+  nitrogen takes precedence (a sulfonyl imine nitrogen is `SP2`);
 * a two-connected sulfonamide nitrogen attached to an aromatic carbon is `SP2`;
 * four-connected phosphorus and sulfur are `SP3`, even when represented with
   `P=O` or `S=O` bonds;
@@ -76,7 +85,10 @@ Hybridisation perception around nitrogen can be subtle. Ring nitrogens, charged
 nitrogens, sulfonamides, amides, anilines, and mixed environments can interact in
 ways where RDKit makes specialised assignments. LillyMol handles the common cases
 above, but deliberately avoids trying to reproduce every RDKit nitrogen edge
-case.
+case. In particular, conjugation through another nitrogen is not generally
+recognised by the pi-attachment helper, and the singly bonded sulfonamide
+conventions can differ from RDKit in mixed environments. Those are separate
+from the explicit-multiple-bond and hydrogen-coordination fixes.
 
 Aromaticity definitions introduce another level of difference between implementations.
 
@@ -90,3 +102,17 @@ const char* ToString(Hybridization hybridization);
 ```
 
 The helper computes the value when called. It does not add state to `Molecule`.
+
+
+## Tests and changes to charge calculations
+
+The dedicated `//Molecule_Lib:hybridization_test` target covers ordinary and
+cumulated multiple bonds, aromatic atoms, implicit/explicit hydrogen agreement,
+boron, charged nitrogen, sulfonyl imines, and retained sulfur/phosphorus and
+neutral nitro conventions. It also checks recomputation after a bond-order edit.
+
+The Gasteiger implementation uses this helper and also has additional local
+compatibility rules. Changes here should be checked against
+`//Molecule_Lib:partial_charges_test`, rather than assuming hybridization changes
+cannot affect charges. The current corrections pass those existing references
+without changing their expected values.

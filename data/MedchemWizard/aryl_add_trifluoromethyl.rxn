@@ -1,5 +1,5 @@
 (0 Reaction
-  (A C Comment "Aryl_substituent_Scan.add_trifluromethyl")
+  (A C Comment "aryl_add_trifluoromethyl")
   (0 Scaffold
     (A C smarts "[cH1]")
   )

@@ -1,0 +1,14 @@
+old_file	new_file
+aromatic_ethyl_amide_to_pyrrolidinone.rxn	arylacetamide_to_oxindole.rxn
+aromatic_amine_ch2n_to_quinazolinone.rxn	n_alkylbenzamide_to_isoquinolinone.rxn
+aniline_to_indole_a.rxn	aniline_to_1h_indole.rxn
+aniline_to_indole_b.rxn	aniline_to_3h_indole.rxn
+ring_orientation_swap.rxn	swap_para_substituents_on_heteroaromatic_ring.rxn
+nitro_to_so2n.rxn	nitro_to_primary_sulfonamide.rxn
+nitro_to_so2c.rxn	nitro_to_methylsulfone.rxn
+Aryl_substituent_Scan.add_trifluromethyl.rxn	aryl_add_trifluoromethyl.rxn
+Aryl_substituent_Scan.add_carboxylate.rxn	aryl_add_carboxylic_acid.rxn
+Ester-amide_isosteres.amino_1-2-4-oxazole.rxn	ester_or_amide_to_2_amino_1_3_4_oxadiazole.rxn
+Ester-amide_isosteres.amino_1-2-4-oxazole.textproto	ester_or_amide_to_2_amino_1_3_4_oxadiazole.textproto
+Ester-amide_isosteres.amino-1-3-4-_oxazole.rxn	ester_or_amide_to_5_amino_1_2_4_oxadiazole.rxn
+Ester-amide_isosteres.amino-1-3-4-_oxazole.textproto	ester_or_amide_to_5_amino_1_2_4_oxadiazole.textproto

@@ -19,6 +19,37 @@ work from Abbott Laboratories, but the original literature reference is not
 currently known. The implementation should therefore be treated as a practical
 LillyMol transformation library rather than a formally cited reproduction.
 
+## Reaction names and renamed files
+
+Reaction filenames and embedded names describe the transformation. Prefer
+`starting_motif_to_product`, with positional details where they distinguish
+products. Reaction names are written to product identifiers and can therefore
+appear in downstream activity summaries.
+
+The [reaction rename table](../../data/MedchemWizard/reaction_renames.tsv) records
+old and new filenames, including legacy reaction-format counterparts. Update
+custom reaction lists and scripts that refer to old filenames. Existing saved
+results retain their old transformation labels; use the table to reconcile
+those labels with new results. These renames do not change reaction chemistry.
+
+The reviewed changes include:
+
+- `arylacetamide_to_oxindole` names the fused lactam actually formed.
+- `n_alkylbenzamide_to_isoquinolinone` replaces a misleading quinazolinone
+  name: the product contains one ring nitrogen, rather than two.
+- `aniline_to_1h_indole` and `aniline_to_3h_indole` distinguish the aromatic
+  indole and nonaromatic imine products previously labelled `_a` and `_b`.
+  These names describe the direct reaction products, before any subsequent
+  standardisation.
+- `ester_or_amide_to_2_amino_1_3_4_oxadiazole` and
+  `ester_or_amide_to_5_amino_1_2_4_oxadiazole` correct both the oxadiazole
+  ring names and their heteroatom locants. Both have an oxygen and two ring
+  nitrogens, unlike oxazole.
+- The aryl additions name trifluoromethyl and neutral carboxylic acid explicitly;
+  the nitro replacements name primary sulfonamide and methylsulfone explicitly.
+- `swap_para_substituents_on_heteroaromatic_ring` describes the substitution
+  swap and its ring restriction.
+
 ## Quick Start
 
 Apply the standard reaction set and append the transformation name to each

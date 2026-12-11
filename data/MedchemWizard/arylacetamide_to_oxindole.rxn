@@ -1,4 +1,4 @@
-name: "aromatic_ethyl_amide_to_pyrrolidinone"
+name: "arylacetamide_to_oxindole"
 scaffold {
   smarts: "[/IWfss1cD2]:c-[CD2H2]-C(=O)-[ND2HT0]-[R0]"
   match_conditions {

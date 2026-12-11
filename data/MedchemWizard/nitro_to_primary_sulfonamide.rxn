@@ -1,4 +1,4 @@
-name: "nitro_to_so2n"
+name: "nitro_to_primary_sulfonamide"
 scaffold {
   smarts: "[ND3](=O)(=O)-[*:3]"
   match_conditions {

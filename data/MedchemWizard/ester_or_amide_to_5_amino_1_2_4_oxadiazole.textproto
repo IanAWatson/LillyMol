@@ -1,6 +1,5 @@
-name: "Ester-amide_isosteres.amino_1-2-4-oxazole"
-comment: "[NX3H1H0,OH0]([CX3](=[OX1])[#6:1])[CX4,c:2]>>[#6:2]Nc=1oc(=nn=1)[#6:1] amino 1,2,4-oxazole"
-
+name: "ester_or_amide_to_5_amino_1_2_4_oxadiazole"
+comment: "[NX3H1H0,OH0]([CX3](=[OX1])[#6:1])[CX4,c:2]>>[#6:2]Nc1=nc(=no1)[#6:1] amino 1,2,4-oxadiazole"
 scaffold {
   id: 0
   smarts: "[OD1]=[CD3R0]([#6])[N,O;D2][CX4,c]"
@@ -11,8 +10,8 @@ scaffold {
 }
 sidechain {
   id: 1
-  reagent: "NC1OC=NN=1"
-  smarts: "Nc1ocnn1"
+  reagent: "NC1=NC=NO1"
+  smarts: "Nc1ncno1"
   single_bond: [4, 0]
   single_bond: [2, 3]
 }

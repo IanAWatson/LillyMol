@@ -1,4 +1,4 @@
-name: "ring_orientation_swap"
+name: "swap_para_substituents_on_heteroaromatic_ring"
 scaffold {
   smarts: "[/IWhr>0cD3]1(-!@*):a:a:[cD3](-!@*):a:a1"
   match_conditions {

@@ -1,4 +1,4 @@
-name: "aromatic_amine_ch2n_to_quinazolinone"
+name: "n_alkylbenzamide_to_isoquinolinone"
 scaffold {
   smarts: "[/IWfss1cD2]:c-!@[CD3](=O)-[ND2]-[CR0D2]"
   match_conditions {

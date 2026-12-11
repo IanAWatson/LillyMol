@@ -1,0 +1,23 @@
+name: "shrink_6a6a_aromatic_ring"
+find_kekule_forms_for_bad_valence: true
+scaffold {
+  query {
+    query {
+      ring_system_specifier {
+        rings_in_system: 2
+        aromatic_ring_count: 2
+        ring_size_requirement {
+          ring_size: 6
+          count: 2
+        }
+        base {
+          min_heteroatom_count: 1
+          set_global_id: 1
+        }
+      }
+      smarts: "[/IWgid1/IWrid1/IWrh>0cD2H]:([/IWrid1a]):[/IWrid1a]"
+    }
+  }
+  remove_atom: 0
+  single_bond: [1, 2]
+}

@@ -1,0 +1,37 @@
+# Move adjacent aryl substituents onto the two carbon atoms of a new indole ring.
+name: "ortho_substituents_to_indole"
+scaffold {
+  smarts: "[/IWfss1cD3:0](-!@*):[cD3:2]-!@*"
+  break_bond {
+    a1: 0
+    a2: 1
+  }
+  break_bond {
+    a1: 2
+    a2: 3
+  }
+  match_conditions {
+    find_unique_embeddings: false
+  }
+}
+sidechain {
+  id: 1
+  reagent: "NC=C"
+  smarts: "[N:0][C:1]=[C:2]"
+  join {
+    a1: 0
+    a2: 0
+  }
+  join {
+    a1: 2
+    a2: 2
+  }
+  join {
+    a1: 1
+    a2: 1
+  }
+  join {
+    a1: 3
+    a2: 2
+  }
+}

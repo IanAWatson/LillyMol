@@ -1,0 +1,8 @@
+O=C1CCc2ccccc21 simple +
+O=C1CCc2c(cc(cc12)C)C crowded_meta +
+O=C1CCc2c(C)cccc12 two_regioisomers.0 +
+O=C1CCc2ccc(C)cc12 two_regioisomers.1 +
+O=C1CCc2cccc(C)c12 one_ortho +
+F[C@H](C)c1ccc2c(CCC2=O)c1 remote_chiral +
+O=C1CCc2cc[n]cc12 heteroaryl.0 +
+O=C1CCc2[n]cccc12 heteroaryl.1 +

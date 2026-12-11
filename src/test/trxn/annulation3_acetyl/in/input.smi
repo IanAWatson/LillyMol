@@ -1,0 +1,13 @@
+CC(=O)c1ccccc1 simple
+CC(=O)c1cc(C)cc(C)c1 crowded_meta
+CC(=O)c1cc(C)ccc1 two_regioisomers
+CC(=O)c1c(C)cccc1 one_ortho
+CC(=O)c1ccc([C@H](F)C)cc1 remote_chiral
+CC(=O)c1cccnc1 heteroaryl
+CC(=O)c1c(C)cccc1C blocked_ortho
+CC(=O)c1ccc2ccccc2c1 fused_parent
+CC(=O)C1CCCCC1 saturated_parent
+CCC(=O)c1ccccc1 longer_chain
+O=Cc1ccccc1 aldehyde
+NC(=O)c1ccccc1 amide
+CC(=O)Cc1ccccc1 wrong_orientation

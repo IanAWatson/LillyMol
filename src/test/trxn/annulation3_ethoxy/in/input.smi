@@ -1,0 +1,13 @@
+CCOc1ccccc1 simple
+CCOc1cc(C)cc(C)c1 crowded_meta
+CCOc1cc(C)ccc1 two_regioisomers
+CCOc1c(C)cccc1 one_ortho
+CCOc1ccc([C@H](F)C)cc1 remote_chiral
+CCOc1cccnc1 heteroaryl
+CCOc1c(C)cccc1C blocked_ortho
+CCOc1ccc2ccccc2c1 fused_parent
+CCOC1CCCCC1 saturated_parent
+CCCOc1ccccc1 longer_chain
+CC(C)Oc1ccccc1 branched
+COCCc1ccccc1 wrong_orientation
+CC[O+]c1ccccc1 charged

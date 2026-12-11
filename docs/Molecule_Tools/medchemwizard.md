@@ -115,6 +115,89 @@ The existing `benzylamine_to_isoindoline` / `isoindoline_to_benzylamine` pair
 also handles primary benzylamines and N-H isoindolines, retaining its coverage
 of secondary benzylamines, including amides and sulfonamides.
 
+## Moving aryl substituents onto a new five-membered ring
+
+Four reactions move substituents from an isolated aromatic ring
+onto a newly fused five-membered nitrogen ring:
+
+- `ortho_substituents_to_indole.rxn` moves adjacent substituents to indole
+  positions 2 and 3. This replaces the earlier experimental filename
+  `ortho_to_benzimidazole.rxn`; the product has one nitrogen, so is an indole.
+- `meta_substituents_to_isoindole.rxn` moves meta substituents to isoindole
+  positions 1 and 3, with N-H between them. Fusion occurs across the first
+  substituted carbon and the intervening aromatic C-H. The original second
+  attachment carbon becomes unsubstituted. Both query orientations are allowed.
+- `para_substituents_to_isoindole_central.rxn` moves para substituents onto
+  isoindole positions 1 and 3, fusing at starting-ring positions 2,3.
+- `para_substituents_to_isoindole_terminal.rxn` forms the same ring fused at
+  positions 1,2. Reversing the query also covers positions 3,4. Both paths
+  between para substituents are searched. The intervening fusion atom must
+  bear hydrogen; the central rule requires hydrogen at both fusion atoms.
+
+For example, ortho-xylene gives 2,3-dimethylindole and meta-xylene gives
+1,3-dimethylisoindole. The starting attachment bonds must be non-ring single
+bonds. The meta rule requires hydrogen at the intervening carbon and enables
+Kekule repair for the new fusion, as do the para rules. All four reactions
+are included in the default `REACTIONS` list.
+
+Unique embeddings are disabled in all four rules to retain ordered matches.
+For indole this generates both orientations of its asymmetric nitrogen-containing
+bridge. For isoindole, reversing an embedding can instead reproduce a product
+or change its fusion placement; it does not guarantee a substituent swap at a
+fixed fusion edge. No separate swap reactions are supplied. Additional ring
+substituents can distinguish fusion placements. Use `medchemwizard -U each`
+to remove duplicate products per parent, or `trxn -d` when running a reaction
+directly. Without these options duplicate products are written.
+
+```shell
+trxn -r "${LILLYMOL_HOME}/data/MedchemWizard/meta_substituents_to_isoindole.rxn" \
+  -m each -z i -S products input.smi
+```
+
+## Ring insertion from three-atom fragments
+
+Eleven forward transformations retain the starting fragment's atoms and add one
+carbon to close a ring at an adjacent aromatic C-H. Fragment connectivity,
+rather than atom count alone, determines the size of the new ring.
+
+| Starting group | Reaction / product |
+| --- | --- |
+| Ar-C(=O)-OH | `benzoic_acid_to_phthalide` |
+| Ar-C(=O)-NH2 | `benzamide_to_isoindolinone` |
+| Ar-C(=O)-CH3 | `aryl_acetyl_to_indanone` |
+| Ar-CH(CH3)2 | `isopropyl_to_methylindane`, `isopropyl_to_methylindene` |
+| Ar-N(CH3)2 | `dimethylamino_to_n_methylindoline`, `dimethylamino_to_n_methylindole` |
+| Ar-O-CH2-CH3 | `ethoxy_to_chroman` |
+| Ar-CH2-CH2-CH3 | `propyl_to_tetralin` |
+| Ar-CH2-O-CH3 | `methoxymethyl_to_isochroman` |
+| Ar-CH2-NH-CH3 | `n_methylbenzylamine_to_tetrahydroisoquinoline` |
+
+The first three closures retain the carbonyl. The acid transformation converts
+a free acid to a neutral lactone, changing its ionisation behaviour. The
+isopropyl transformations retain the other methyl group and leave newly formed
+stereocentres unspecified. The dimethylamino products retain one N-methyl group.
+The last four transformations form six-membered rings; attachment direction
+distinguishes chroman from isochroman, for example.
+
+All eleven are included in `REACTIONS`, without reverse rules. The starting
+groups must be neutral, acyclic, and have the substitution shown. Longer chains
+and additional substituents on these groups are excluded. The aryl attachment
+must be carbon in an isolated aromatic ring system, with an adjacent aromatic
+carbon bearing hydrogen. Heteroaromatic parents are allowed when both fusion
+atoms are carbon. Meta substitution is allowed. Inequivalent ortho closures are
+generated and symmetry-equivalent matches suppressed. Remote stereochemistry
+is retained; newly formed stereochemistry is unspecified.
+
+For example, benzoic acid gives phthalide:
+
+```shell
+trxn -r "${LILLYMOL_HOME}/data/MedchemWizard/benzoic_acid_to_phthalide.rxn" \
+  -m each -z i -S products input.smi
+```
+
+These are structural transformations for exploration, rather than statements
+about synthetic accessibility or biological equivalence.
+
 ## Amide / 1,2,4-oxadiazole pair
 
 The standard reaction set includes `amide_to_1_2_4_oxadiazole` and

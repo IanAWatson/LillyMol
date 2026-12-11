@@ -1,0 +1,10 @@
+Cc1[nH]c2ccccc2c1C ortho.0 +
+Cc1[nH]c2ccccc2c1C ortho.1 +
+CCc1[nH]c2c(c1OC)cccc2 ortho_different.0 +
+CCc1c2c([nH]c1OC)cccc2 ortho_different.1 +
+Cc1c2c(cccc2[nH]c1C)C crowded.0 +
+Cc1c2cccc(c2[nH]c1C)C crowded.1 +
+Cc1c2cccc(c2[nH]c1C)C crowded.2 +
+Cc1c2c(cccc2[nH]c1C)C crowded.3 +
+CCc1[nH]c2ccc(OC)cc2c1F para_asymmetric.0 +
+CCc1c2ccc(OC)cc2[nH]c1F para_asymmetric.1 +

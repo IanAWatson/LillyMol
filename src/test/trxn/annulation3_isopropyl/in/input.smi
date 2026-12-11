@@ -1,0 +1,13 @@
+CC(C)c1ccccc1 simple
+CC(C)c1cc(C)cc(C)c1 crowded_meta
+CC(C)c1cc(C)ccc1 two_regioisomers
+CC(C)c1c(C)cccc1 one_ortho
+CC(C)c1ccc([C@H](F)C)cc1 remote_chiral
+CC(C)c1cccnc1 heteroaryl
+CC(C)c1c(C)cccc1C blocked_ortho
+CC(C)c1ccc2ccccc2c1 fused_parent
+CC(C)C1CCCCC1 saturated_parent
+CC(C)(C)c1ccccc1 tertbutyl
+CCc1ccccc1 ethyl
+CCC(C)c1ccccc1 secbutyl
+C[C+](C)c1ccccc1 charged

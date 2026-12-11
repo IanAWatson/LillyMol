@@ -1,0 +1,13 @@
+NC(=O)c1ccccc1 simple
+NC(=O)c1cc(C)cc(C)c1 crowded_meta
+NC(=O)c1cc(C)ccc1 two_regioisomers
+NC(=O)c1c(C)cccc1 one_ortho
+NC(=O)c1ccc([C@H](F)C)cc1 remote_chiral
+NC(=O)c1cccnc1 heteroaryl
+NC(=O)c1c(C)cccc1C blocked_ortho
+NC(=O)c1ccc2ccccc2c1 fused_parent
+NC(=O)C1CCCCC1 saturated_parent
+CNC(=O)c1ccccc1 secondary_amide
+CN(C)C(=O)c1ccccc1 tertiary_amide
+[NH3+]C(=O)c1ccccc1 charged_N
+NC(=O)Cc1ccccc1 longer_chain

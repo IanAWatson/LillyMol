@@ -1,0 +1,13 @@
+CN(C)c1ccccc1 simple
+CN(C)c1cc(C)cc(C)c1 crowded_meta
+CN(C)c1cc(C)ccc1 two_regioisomers
+CN(C)c1c(C)cccc1 one_ortho
+CN(C)c1ccc([C@H](F)C)cc1 remote_chiral
+CN(C)c1cccnc1 heteroaryl
+CN(C)c1c(C)cccc1C blocked_ortho
+CN(C)c1ccc2ccccc2c1 fused_parent
+CN(C)C1CCCCC1 saturated_parent
+CNc1ccccc1 secondary_N
+Nc1ccccc1 primary_N
+CCN(C)c1ccccc1 ethyl_methyl
+C[NH+](C)c1ccccc1 charged

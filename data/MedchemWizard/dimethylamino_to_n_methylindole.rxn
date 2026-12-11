@@ -1,0 +1,17 @@
+# Retain the starting fragment and add one carbon between its free end and an ortho C-H.
+# The aryl attachment is carbon in an isolated ring system; meta substitution is allowed.
+name: "dimethylamino_to_n_methylindole"
+scaffold {
+  smarts: "[ND3H0R0+0](-[CD1H3R0+0])(-[CD1H3R0+0])-[/IWfss1cD3]:[cD2H1]"
+  match_conditions {
+    find_unique_embeddings: true
+    ignore_symmetry_related_matches: true
+  }
+}
+sidechain {
+  id: 1
+  reagent: "C"
+  smarts: "C"
+  join { a1: 1 a2: 0 btype: SS_DOUBLE_BOND }
+  join { a1: 4 a2: 0 btype: SS_SINGLE_BOND }
+}

@@ -1,0 +1,21 @@
+# Move meta aryl substituents onto isoindole positions 1 and 3, flanking N-H.
+# Fuse across the first substituted carbon and the intervening aromatic C-H.
+# Kekule repair accommodates either initial alternating bond assignment.
+name: "meta_substituents_to_isoindole"
+find_kekule_forms_for_bad_valence: true
+scaffold {
+ smarts: "[/IWfss1cD3](-!@*):[cD2H1]:[cD3]-!@*"
+ break_bond { a1: 0 a2: 1 }
+ break_bond { a1: 3 a2: 4 }
+ change_bond { a1: 0 a2: 2 btype: SS_SINGLE_BOND }
+ match_conditions { find_unique_embeddings: false }
+}
+sidechain {
+ id: 1
+ reagent: "CNC"
+ smarts: "CNC"
+ join { a1: 0 a2: 0 btype: SS_DOUBLE_BOND }
+ join { a1: 2 a2: 2 btype: SS_DOUBLE_BOND }
+ join { a1: 1 a2: 0 btype: SS_SINGLE_BOND }
+ join { a1: 4 a2: 2 btype: SS_SINGLE_BOND }
+}

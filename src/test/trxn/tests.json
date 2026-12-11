@@ -644,6 +644,16 @@
     },
     {"name": "annulation_ethyl", "shell_script": {"script_name": "run.sh"}},
     {"name": "annulation_methylthio", "shell_script": {"script_name": "run.sh"}},
-    {"name": "annulation_methylamino", "shell_script": {"script_name": "run.sh"}}
+    {"name": "annulation_methylamino", "shell_script": {"script_name": "run.sh"}},
+    {"name": "annulation3_carboxylic_acid", "shell_script": {"script_name": "run.sh"}},
+    {"name": "annulation3_primary_benzamide", "shell_script": {"script_name": "run.sh"}},
+    {"name": "annulation3_acetyl", "shell_script": {"script_name": "run.sh"}},
+    {"name": "annulation3_isopropyl", "shell_script": {"script_name": "run.sh"}},
+    {"name": "annulation3_dimethylamino", "shell_script": {"script_name": "run.sh"}},
+    {"name": "annulation3_ethoxy", "shell_script": {"script_name": "run.sh"}},
+    {"name": "annulation3_propyl", "shell_script": {"script_name": "run.sh"}},
+    {"name": "annulation3_methoxymethyl", "shell_script": {"script_name": "run.sh"}},
+    {"name": "annulation3_n_methylbenzylamine", "shell_script": {"script_name": "run.sh"}},
+    {"name": "substituent_annulation", "shell_script": {"script_name": "run.sh"}}
   ]
 }

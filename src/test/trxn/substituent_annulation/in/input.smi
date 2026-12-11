@@ -1,0 +1,10 @@
+Cc1ccccc1C ortho
+Cc1cccc(C)c1 meta
+CCc1cccc(OC)c1 meta_different
+CCc1ccccc1OC ortho_different
+Cc1ccc(C)cc1 para
+Cc1c(C)c(C)ccc1 crowded
+Cc1cccc2ccccc12 fused
+CC1CCCCC1C saturated
+CCc1ccc(OC)cc1 para_different
+CCc1c(F)cc(OC)cc1 para_asymmetric

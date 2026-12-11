@@ -1,0 +1,29 @@
+# Contract the six-membered ring of a bond-fused 5/6 system to spiro 5/5.
+name: "fused_5_6_to_spiro_5_5"
+scaffold {
+  query {
+    query {
+      ring_system_specifier {
+        rings_in_system: 2
+        aromatic_ring_count: 0
+        ring_size_requirement {
+          ring_size: 5
+          count: 1
+        }
+        ring_size_requirement {
+          ring_size: 6
+          count: 1
+        }
+        base {
+          set_global_id: 1
+        }
+      }
+      smarts: "[/IWgid1x3D3C]@@[/IWgid1x3D3C:1]@-[r6:2]"
+    }
+  }
+  break_bond {
+    a1: 1
+    a2: 2
+  }
+  single_bond: [0, 2]
+}

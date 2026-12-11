@@ -1,0 +1,4 @@
+C1CCC2(C1)CCCC2 fused_carbon.0
+C1CCC2(C1)CCCC2 fused_carbon.1
+Cc1ccc(C(=O)NNC(=O)CCN2C(=O)CC3(C2=O)CCCC3)cc1 fused_hetero.0
+Cc1ccc(C(=O)NNC(=O)CCN2C(=O)CC3(C2=O)CCCC3)cc1 fused_hetero.1

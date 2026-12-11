@@ -1,0 +1,18 @@
+# Expand either five-membered spiro ring by sharing an adjacent carbon.
+name: "spiro_5_5_to_fused_5_6"
+scaffold {
+ query {
+  query {
+   ring_system_specifier {
+    rings_in_system: 2
+    aromatic_ring_count: 0
+    ring_systems_extend_across_spiro_fusions: true
+    ring_size_requirement { ring_size: 5 count: 2 }
+    base { set_global_id: 1 }
+   }
+   smarts: "[/IWgid1/IWspiroCD4x4](@-[/IWrid1CD2H2])@-[/IWrid2*]"
+  }
+ }
+ break_bond { a1: 0 a2: 2 }
+ single_bond: [1, 2]
+}

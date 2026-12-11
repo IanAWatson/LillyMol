@@ -654,6 +654,7 @@
     {"name": "annulation3_propyl", "shell_script": {"script_name": "run.sh"}},
     {"name": "annulation3_methoxymethyl", "shell_script": {"script_name": "run.sh"}},
     {"name": "annulation3_n_methylbenzylamine", "shell_script": {"script_name": "run.sh"}},
-    {"name": "substituent_annulation", "shell_script": {"script_name": "run.sh"}}
+    {"name": "substituent_annulation", "shell_script": {"script_name": "run.sh"}},
+    {"name": "fused_spiro", "shell_script": {"script_name": "run.sh"}}
   ]
 }

@@ -345,3 +345,5 @@ PROTO:ortho_substituents_to_indole.rxn
 PROTO:meta_substituents_to_isoindole.rxn
 PROTO:para_substituents_to_isoindole_central.rxn
 PROTO:para_substituents_to_isoindole_terminal.rxn
+PROTO:fused_5_6_to_spiro_5_5.rxn
+PROTO:spiro_5_5_to_fused_5_6.rxn

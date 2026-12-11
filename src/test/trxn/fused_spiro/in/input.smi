@@ -1,0 +1,6 @@
+C1CCC2CCCC2C1 fused_carbon
+O=C1N(C(=O)C2C1CCCC2)CCC(=O)NNC(=O)c1ccc(C)cc1 fused_hetero
+C1CCC2(CC1)CCCC2 spiro_5_6
+C1CCC2(C1)CCCC2 spiro_5_5
+C1CCC2CCCCC2C1 fused_6_6
+c1ccc2ccccc2c1 aromatic

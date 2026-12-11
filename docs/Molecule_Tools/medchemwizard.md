@@ -115,6 +115,40 @@ The existing `benzylamine_to_isoindoline` / `isoindoline_to_benzylamine` pair
 also handles primary benzylamines and N-H isoindolines, retaining its coverage
 of secondary benzylamines, including amides and sulfonamides.
 
+## Bond-fused 5/6 and spiro 5/5 interconversion
+
+Two reactions change the junction of a nonaromatic two-ring system:
+
+- `fused_5_6_to_spiro_5_5.rxn` replaces the experimental filename
+  `5A6A_to_spiro.rxn`. It contracts the six-membered ring by moving one bond
+  from one fusion carbon to the other, producing a spiro 5/5 system.
+- `spiro_5_5_to_fused_5_6.rxn` expands either five-membered ring by moving a bond
+  from the carbon spiro centre to an adjacent CH2 carbon in the other ring.
+  Different ring ids ensure that the two neighbours belong to different rings.
+
+Both transformations preserve the atom count and molecular formula. A fused
+5/6 system and a spiro 5/5 system each contain nine ring atoms; spiro 5/6 is a
+different, ten-atom system and is excluded from the reverse rule. Both rings
+must be nonaromatic, but unsaturated nonaromatic rings are allowed. Fusion
+carbons in the forward rule have three connections; the reverse requires a
+four-connected carbon spiro centre and an adjacent CH2 carbon. The other moved
+bond endpoint may be a heteroatom.
+
+```shell
+trxn -r "${LILLYMOL_HOME}/data/MedchemWizard/fused_5_6_to_spiro_5_5.rxn" \
+  -m each -z i -d -S spiro input.smi
+trxn -r "${LILLYMOL_HOME}/data/MedchemWizard/spiro_5_5_to_fused_5_6.rxn" \
+  -m each -z i -d -S fused spiro.smi
+```
+
+Multiple products are expected. The reverse can recover the starting
+connectivity from each forward product, alongside other structures. This is
+not an exact stereochemical inverse: a fusion CH becomes CH2 in the forward
+transformation, losing its configuration. Existing reaction stereo handling
+is retained; newly formed stereocentres are not explicitly enumerated. Round-trip
+regression tests therefore compare structures allowing removal of chirality.
+Both reactions are included in the default `REACTIONS` list.
+
 ## Moving aryl substituents onto a new five-membered ring
 
 Four reactions move substituents from an isolated aromatic ring

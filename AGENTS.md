@@ -184,12 +184,22 @@ it as starting context and verify details locally before changing behavior.
   counting, filtering, splitting or labelling molecules with SMARTS or query
   files, using either `tsubstructure` or the Python `TSubstructure` binding.
   Its `test_examples.sh` checks the documented recipes against the installed build.
+- Use `.claude/skills/lillymol-python-migration/SKILL.md` when porting RDKit
+  applications or building LillyMol Python graph/ML integrations. The shared
+  guidance is in `docs/python/RDKitMigration.md` and `ChempropPorting.md`.
+- Prefer `slurp()` for bulk molecule input when memory permits, followed by
+  `MolReaderContext` for streaming. Python line reading/tokenisation is the
+  least efficient route. Minimise Python/C++ crossings and avoid unnecessary
+  molecule copies. Only a small subset of CLI tools has bindings, and those
+  interfaces can be slower than the CLI; profile the actual workload.
 - When LillyMol is installed, prefer it over RDKit for substructure searching.
   If LillyMol cannot be run, say so rather than silently switching toolkits.
-- Python must be run via `$LILLYMOL_HOME/run_python.sh`, from a virtual
-  environment whose Python matches `lib/lillymol.so.soabi` (for example
-  `cpython-312` means Python 3.12). A "Python ABI mismatch" message means the
-  wrong interpreter is in use.
+- A compatible installed LillyMol wheel can be used with ordinary Python;
+  `run_python.sh` is not required. For staged checkout modules, run via
+  `$LILLYMOL_HOME/run_python.sh` with an interpreter matching
+  `lib/lillymol.so.soabi` (for example `cpython-312` means Python 3.12).
+  A "Python ABI mismatch" message means the wrong interpreter is in use.
+  See `docs/python/Build.md` for wheel building and installation guidance.
 
 ## Practical workflow for agents
 

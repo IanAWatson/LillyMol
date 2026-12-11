@@ -16,7 +16,7 @@ echo $LILLYMOL_HOME          # the LillyMol repository root
 which tsubstructure          # command line tools live in $LILLYMOL_HOME/bin/<platform>
 ```
 
-Python scripts must be run through the wrapper, never with a bare `python3`:
+For staged checkout modules, run Python scripts through the wrapper:
 
 ```
 ${LILLYMOL_HOME}/run_python.sh my_script.py
@@ -32,6 +32,11 @@ version; if none matches, ask before creating one with the matching interpreter.
 Activate it, or set `PYTHON=/path/to/venv/bin/python`, then run the wrapper. Otherwise
 use the command line tool instead. Do not try to import `lillymol` from another
 interpreter.
+
+For an installed compatible LillyMol wheel, ordinary Python imports are supported
+and `run_python.sh` is unnecessary. The checkout ABI/wrapper instructions above
+apply to staged modules. For general Python porting, see the
+[Python migration skill](../lillymol-python-migration/SKILL.md).
 
 ## 2. Command line: `tsubstructure`
 

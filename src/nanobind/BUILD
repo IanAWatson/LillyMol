@@ -296,3 +296,11 @@ py_test(
         "examples/reactions/acids.smi",
     ],
 )
+
+py_test(
+    name = "rdkit_migration_test",
+    size = "small",
+    srcs = ["rdkit_migration_test.py"],
+    imports = ["."],
+    data = [":lillymol"] + glob(["examples/rdkit_migration/*"]),
+)

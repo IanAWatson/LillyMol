@@ -19,6 +19,9 @@ check the reference if something does not behave as you expect.
 | Document | What is in it |
 | -------- | ------------- |
 | [Build.md](Build.md) | Python packages you need, building, and wheel packaging |
+| [RDKitMigration.md](RDKitMigration.md) | Tested API starting points, I/O, chemistry differences, and performance when porting RDKit code |
+| [ChempropPorting.md](ChempropPorting.md) | Graph/feature contracts and validation for a Chemprop integration |
+| [AttachingPythonVariables.md](AttachingPythonVariables.md) | Supported Python-owned molecule, atom and bond annotations |
 | [LillyMolPython.md](LillyMolPython.md) | The API reference - Molecule, Atom, Bond, Set_of_Atoms and Ring methods, substructure searching, reactions, GFP |
 | [Tools.md](Tools.md) | LillyMol command line tools exposed to python - QED, Lipinski, MedchemWizard, unique molecules, Position3D |
 | [descriptors.md](descriptors.md) | Molecular descriptors, singly and in batches, numpy and pandas forms |
@@ -31,7 +34,14 @@ check the reference if something does not behave as you expect.
 | [substituent_identification.md](substituent_identification.md) | Python lookup/generation API for databases built by `substituent_identification` |
 | [4-pyridone.py](4-pyridone.py), [reaction_example.py](reaction_example.py) | Worked examples |
 
+For an agent starting a port, see the repository's
+[LillyMol Python migration skill](../../.claude/skills/lillymol-python-migration/SKILL.md).
+
 ## Installing and verifying
+
+A compatible installed wheel can be used with ordinary Python, without
+`run_python.sh`; see [wheel packaging](Build.md#wheel-packaging). For staged
+checkout modules, use the wrapper and a matching interpreter as shown below.
 
 See [Build.md](Build.md) for the full story. The short version, for working
 inside a LillyMol checkout:
@@ -75,8 +85,19 @@ bad = MolFromSmiles('c1ccc')          # None, with a complaint on stderr
 mols = MolFromSmiles(['C', 'CC', 'C1CC1'])   # a list form also exists
 ```
 
-Reading files is usually what you want. `MolReaderContext` infers the file type from
-the name:
+For throughput, prefer `slurp()` when the molecules fit in memory:
+
+```python
+from lillymol import slurp
+
+mols = slurp('input.smi')
+if mols is None:
+    raise RuntimeError('failed to read input.smi')
+```
+
+Next prefer `MolReaderContext` when streaming or reader-specific SDF metadata
+is needed. Reading lines and tokenising them in Python is generally the least
+efficient route. `MolReaderContext` infers the file type from the name:
 
 ```python
 import lillymol_io

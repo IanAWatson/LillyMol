@@ -3,7 +3,10 @@
 This document is the API reference for the public LillyMol Python modules. For an
 orientation to the Python interface, performance model, and common workflows, see
 [README.md](README.md). For build and packaging instructions, see
-[Build.md](Build.md).
+[Build.md](Build.md). For RDKit applications and graph-learning integrations,
+see [RDKitMigration.md](RDKitMigration.md) and [ChempropPorting.md](ChempropPorting.md).
+For Python-owned molecule, atom and bond annotations, see
+[AttachingPythonVariables.md](AttachingPythonVariables.md).
 
 The current Python bindings are built with nanobind. Earlier LillyMol Python
 bindings used CLIF internally and then pybind11; those are historical details for

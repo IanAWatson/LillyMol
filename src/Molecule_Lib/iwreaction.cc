@@ -3211,9 +3211,7 @@ Reaction_Site::do_makes_breaks(Molecule& result, const Set_of_Atoms& embedding,
   // do_transformations(result, embedding, offset, _isotopes_to_increment);
   do_transformations(result, embedding, offset, _wedge_bonds_to_place);
 
-  do_cahn_ingold_prelog_stereo(result, embedding, offset);
-
-  return 1;
+  return do_cahn_ingold_prelog_stereo(result, embedding, offset);
 }
 
 int
@@ -3247,10 +3245,8 @@ CreateChiralCentreMatchingCip(Molecule& m, atom_number_t zatom, CahnIngoldPrelog
   // is in fact unchanged according to that measure. That would be
   // more efficient, this is clearer. Change if ever a problem.
   std::optional<CahnIngoldPrelog> cip = m.CahnIngoldPrelogValue(zatom);
-  if (!cip) {
-    return 0;
-  }
-  if (cip == CahnIngoldPrelog::kNeither) {
+  if (!cip || *cip == CahnIngoldPrelog::kNeither) {
+    m.remove_chiral_centre_at_atom(zatom);
     return 0;
   }
   if (*cip == rs) {
@@ -3258,13 +3254,14 @@ CreateChiralCentreMatchingCip(Molecule& m, atom_number_t zatom, CahnIngoldPrelog
   }
   m.invert_chirality_on_atom(zatom);
   cip = m.CahnIngoldPrelogValue(zatom);
-  if (*cip == rs) {
+  if (cip && *cip == rs) {
     return 1;
   }
 
   cerr << "CreateChiralCentreMatchingCip:no match after switching chirality " << rs
        << '\n';
   cerr << "Current " << m.CahnIngoldPrelogValue(c) << '\n';
+  m.remove_chiral_centre_at_atom(zatom);
   return 0;
 }
 
@@ -3279,7 +3276,7 @@ Reaction_Site::do_cahn_ingold_prelog_stereo(Molecule& result,
     return 0;
   }
 
-  atom_number_t a = embedding[cips.atom()];
+  atom_number_t a = embedding[cips.atom()] + offset;
   if (!result.ok_atom_number(a)) {
     cerr << "Reaction_Site::do_cahn_ingold_prelog_stereo:invalid atom number in result "
          << cips.atom() << " in " << embedding << " result has " << result.natoms()
@@ -4420,6 +4417,7 @@ IWReaction::_make_cip_stereo_centre(Molecule& result,
   atom_number_t a;
   if (!determine_atom_number(scaffold_embedding, cip.matched_atom(), etmp,
                              "_make_cip_stereo_centre", a)) {
+    return 0;
   }
 
   if (!result.ok_atom_number(a)) {

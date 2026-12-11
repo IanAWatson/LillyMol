@@ -1899,14 +1899,17 @@ Molecule::create_chiral_centre(atom_number_t zatom, int zero_connections_ok) {
 
   int lp = 0;
 
+  // Three explicit neighbours are needed below. An implicit hydrogen or lone
+  // pair can fill the fourth position, but cannot replace two missing bonds.
+  // zero_connections_ok permits deferred construction while reading MDL files.
   int acon = a->ncon();
   if (0 == acon && zero_connections_ok)
     ;
   else if (4 == acon)
     ;
-  else if (4 == acon + a->implicit_hydrogens())
+  else if (3 == acon && 1 == a->implicit_hydrogens())
     ;
-  else if (a->lone_pair_count(lp) && 1 == lp)
+  else if (3 == acon && a->lone_pair_count(lp) && 1 == lp)
     ;
   else {
     cerr << "Molecule::create_chiral_centre: atom " << zatom << " (" << a->atomic_symbol()

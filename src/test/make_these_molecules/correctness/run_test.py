@@ -119,6 +119,16 @@ with tempfile.TemporaryDirectory(prefix='make these molecules ') as tmp:
     assert '[8NH2]' in result.stdout and result.stdout.strip().endswith('amine + first + second'), result.stdout
     result = run([first_modifier, second_modifier], [amines], ['-p', '-I'], 'amine\n')
     assert '[8' not in result.stdout, result.stdout
+    # A later reaction can match but fail to perform. Impossible CIP assignment
+    # on this one-connected nitrogen must fail without a crash or a product.
+    bad_cip = write('bad_cip.textproto',
+                    'scaffold { smarts: "N" } '
+                    'cip_stereo { atom { component: 0 atom: 0 } rs: CIP_R }\n')
+    result = run([first_modifier, bad_cip], [amines], ['-p'], 'amine\n', success=False)
+    assert 'Reaction 1 failed' in result.stderr and result.stdout == '', result.stderr
+    result = run([first_modifier, bad_cip], [amines], ['-p', '-z', 'i'], 'amine\n' * 2)
+    assert result.stdout == '' and result.stderr.count('Reaction 1 failed') == 2
+
     multiple_embedded = write('multiple.textproto',
                              'scaffold { smarts: "N" } sidechain { id: 1 smarts: "C" '
                              'reagent: "C first" reagent: "C second" }\n')

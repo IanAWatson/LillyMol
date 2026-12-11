@@ -1688,4 +1688,91 @@ sidechain {
 }
 
 
+// The fourth chiral connection can be implicit, but the first three must be
+// actual bonds. Previously low-degree atoms could pass the hydrogen/lone-pair
+// checks and create_chiral_centre would access missing neighbours.
+TEST_F(TestReaction, CreateChiralCentreRejectsInsufficientConnections) {
+  for (const char* smiles : {"C", "CC", "N", "NC", "N(C)C", "O", "OC", "O(C)C"}) {
+    SCOPED_TRACE(smiles);
+    Molecule m;
+    ASSERT_TRUE(m.build_from_smiles(smiles));
+    EXPECT_EQ(m.create_chiral_centre(0), nullptr);
+    EXPECT_EQ(m.chiral_centres(), 0);
+  }
+}
+
+TEST_F(TestReaction, CreateChiralCentreRetainsDeferredMdlConstruction) {
+  Molecule m;
+  ASSERT_TRUE(m.build_from_smiles("C"));
+  EXPECT_NE(m.create_chiral_centre(0, 1), nullptr);
+}
+
+// Exercise both CIP entry points: the site-level directive and the reaction-
+// level directive applied after assembly. Also reject a symmetric candidate
+// without leaving the newly created, invalid Chiral_Centre in the product.
+TEST_F(TestReaction, ImpossibleCipRequestsFailCleanly) {
+  for (bool at_reaction_level : {false, true}) {
+    SCOPED_TRACE(at_reaction_level);
+    const std::string text = at_reaction_level
+        ? R"pb(scaffold { smarts: "[C,N,O]" }
+                cip_stereo { atom { component: 0 atom: 0 } rs: CIP_R })pb"
+        : R"pb(scaffold { smarts: "[C,N,O]"
+                cip_stereo { atom: 0 rs: CIP_R } })pb";
+    for (const char* smiles : {"C", "CC", "N", "NC", "N(C)C", "O", "OC",
+                               "O(C)C", "C(C)(C)C"}) {
+      SCOPED_TRACE(smiles);
+      ReactionProto::Reaction proto;
+      ASSERT_TRUE(google::protobuf::TextFormat::ParseFromString(text, &proto));
+      IWReaction rxn;
+      ASSERT_TRUE(rxn.ConstructFromProto(proto, _unused_fname, _smc));
+      Molecule m;
+      ASSERT_TRUE(m.build_from_smiles(smiles));
+      Set_of_Atoms embedding;
+      embedding.add(0);
+      Molecule product;
+      EXPECT_FALSE(rxn.perform_reaction(&m, &embedding, product));
+      EXPECT_EQ(product.chiral_centres(), 0);
+    }
+  }
+}
+
+TEST_F(TestReaction, ReactionCipRejectsInvalidScaffoldAtomReference) {
+  ReactionProto::Reaction proto;
+  ASSERT_TRUE(google::protobuf::TextFormat::ParseFromString(R"pb(
+    scaffold { smarts: "C" }
+    cip_stereo { atom { component: 0 atom: 1 } rs: CIP_R }
+  )pb", &proto));
+  ASSERT_TRUE(_rxn.ConstructFromProto(proto, _unused_fname, _smc));
+  ASSERT_TRUE(_m.build_from_smiles("C"));
+  Set_of_Atoms embedding;
+  embedding.add(0);
+  Molecule product;
+  EXPECT_FALSE(_rxn.perform_reaction(&_m, &embedding, product));
+  EXPECT_EQ(product.chiral_centres(), 0);
+}
+
+TEST_F(TestReaction, SidechainCipUsesProductAtomOffset) {
+  ASSERT_TRUE(google::protobuf::TextFormat::ParseFromString(R"pb(
+    scaffold { id: 0 smarts: "Cl" }
+    sidechain {
+      id: 1
+      smarts: "C(F)(Br)(I)C"
+      reagent: "C(F)(Br)(I)C"
+      join { a1: 0 a2: 4 btype: SS_SINGLE_BOND }
+      cip_stereo { atom: 0 rs: CIP_R }
+    }
+  )pb", &_proto));
+  ASSERT_TRUE(_rxn.ConstructFromProto(_proto, _unused_fname, _smc));
+  ASSERT_TRUE(_m.build_from_smiles("Cl"));
+  Set_of_Atoms embedding;
+  embedding.add(0);
+  Molecule product;
+  ASSERT_TRUE(_rxn.perform_reaction(&_m, &embedding, product));
+  ASSERT_EQ(product.chiral_centres(), 1);
+  EXPECT_EQ(product.chiral_centre_at_atom(0), nullptr);
+  const auto cip = product.CahnIngoldPrelogValue(1);
+  ASSERT_TRUE(cip.has_value());
+  EXPECT_EQ(*cip, CahnIngoldPrelog::R);
+}
+
 }  // namespace

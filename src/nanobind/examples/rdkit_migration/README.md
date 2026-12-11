@@ -6,12 +6,12 @@ LillyMol and the Python standard library; neither RDKit nor Chemprop is needed.
 - `io_and_annotations.py`: `slurp`, streaming `MolReaderContext`, and Python-owned
   molecule/atom/bond metadata with explicit deep-copy semantics.
 - `molecule_graph.py`: atomic number, formal charge, H count and aromatic atom
-  features; bond order and ring flags; two directed edges per bond and an
+  features; bond order, ring and conjugation flags; two directed edges per bond and an
   explicit reverse-edge mapping. Aromatic bonds take precedence over Kekule
   single/double order.
 
 The graph schema is **not Chemprop-compatible**. It omits mass, hybridization,
-conjugation and stereo features, as well as version-specific tensors, padding
+stereo features, as well as version-specific tensors, padding
 and MolGraph constructors. It is a starting point for a tested adapter, not a
 replacement for Chemprop's featurizer. The Python loops are readable reference
 code, not a claim of production throughput.

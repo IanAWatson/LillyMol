@@ -304,3 +304,11 @@ py_test(
     imports = ["."],
     data = [":lillymol"] + glob(["examples/rdkit_migration/*"]),
 )
+
+py_test(
+    name = "bond_conjugation_test",
+    size = "small",
+    srcs = ["bond_conjugation_test.py"],
+    imports = ["."],
+    data = [":lillymol"],
+)

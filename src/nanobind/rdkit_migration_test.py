@@ -40,12 +40,12 @@ class MigrationExamples(unittest.TestCase):
     def test_aromatic_bonds_and_hydrogens(self):
         graph = self.graph('c1ccccc1')
         self.assertEqual(graph.atom_features, [(6, 0, 1, 1)] * 6)
-        self.assertEqual(graph.bond_features, [(4, 1)] * 12)
+        self.assertEqual(graph.bond_features, [(4, 1, 1)] * 12)
 
     def test_single_double_triple_bonds(self):
         for smiles, order in [('CC', 1), ('C=C', 2), ('C#C', 3)]:
             with self.subTest(smiles=smiles):
-                self.assertEqual(self.graph(smiles).bond_features, [(order, 0)] * 2)
+                self.assertEqual(self.graph(smiles).bond_features, [(order, 0, 0)] * 2)
 
     def test_formal_charges_and_disconnected_graph(self):
         graph = self.graph('C[NH3+].[Cl-]')

@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 class MolecularGraph:
     # Per atom: atomic number, formal charge, total H count, aromatic flag.
     atom_features: list
-    # Per directed edge: bond order (4 means aromatic), in-ring flag.
+    # Per directed edge: bond order (4 means aromatic), in-ring flag, conjugation flag.
     bond_features: list
     edges: list
     reverse_edge: list
@@ -47,12 +47,12 @@ def molecule_graph(mol):
     atoms = [(z, mol.formal_charge(i), mol.hcount(i), int(mol.is_aromatic(i)))
              for i, z in enumerate(numbers)]
     edges, reverse, features = [], [], []
-    for bond in mol.bonds():
+    for bond, conjugated in zip(mol.bonds(), mol.bond_conjugation()):
         a, b = bond.a1(), bond.a2()
         offset = len(edges)
         edges.extend(((a, b), (b, a)))
         reverse.extend((offset + 1, offset))
-        feature = (bond_order(bond), int(bond.nrings() > 0))
+        feature = (bond_order(bond), int(bond.nrings() > 0), conjugated)
         features.extend((feature, feature))
     return MolecularGraph(atoms, features, edges, reverse)
 

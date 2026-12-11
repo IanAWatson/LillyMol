@@ -44,7 +44,8 @@ compatible without direct validation.
 
 The current bindings have useful indexed and bulk operations, but they are not
 an RDKit compatibility layer. In particular, the Bond wrapper's directional
-flag is not a complete bond-stereo or conjugation API. If a required property
+flag is not a complete bond-stereo API. Conjugation is available via the
+bulk Molecule method described below. If a required property
 is missing, implement and validate it rather than approximating it unnoticed.
 
 ## Executable starting point
@@ -52,7 +53,7 @@ is missing, implement and validate it rather than approximating it unnoticed.
 The [molecule graph example](../../src/nanobind/examples/rdkit_migration/molecule_graph.py)
 returns a small Python graph with explicit feature definitions and reverse-edge
 indices. It is **not** a complete Chemprop featurizer and does not load a
-Chemprop model. It omits mass, hybridization, conjugation and stereo features;
+Chemprop model. It omits mass, hybridization and stereo features;
 it deliberately uses no Chemprop dependency and no assumed version-specific
 MolGraph constructor. Adapt it only after establishing the contract above.
 
@@ -79,3 +80,44 @@ assuming a per-atom Python translation will match LillyMol CLI performance.
 
 Passing the standalone example tests validates their limited contract; it does
 not certify RDKit or Chemprop compatibility.
+
+### Bond conjugation
+
+`mol.bond_conjugation()` returns integer 0/1 flags in exactly the order of
+`mol.bonds()`. Iterate each undirected bond once, then duplicate its features
+for the two directed edges required by Chemprop:
+
+```python
+for bond, conjugated in zip(mol.bonds(), mol.bond_conjugation()):
+    a, b = bond.a1(), bond.a2()
+    # Use the same conjugation flag for (a, b) and (b, a).
+```
+
+No bond-number lookup or atom-index filtering is required. Recompute flags
+after changing the molecule. This is graph-based conjugation, not a prediction
+of orbital overlap from geometry. Aromatic bonds are conjugated; an isolated
+alkene or carbonyl is not. Native neutral nitro and N-oxide representations
+are supported without changing the molecule. In particular, `N(=O)=O` and
+`[N+](=O)[O-]` receive the same nitro conjugation flags.
+
+A comparison with RDKit 2026.09.2 on `rand10k.smi` examined 322,190 bonds
+in 10,000 molecules. There were 46 differing flags: 42 involved different
+charge representations (including neutral azides), and four involved different
+aromaticity assignments. Exact RDKit equivalence is not guaranteed, especially
+for radicals, metals and unusual valence states. The reproducible comparison
+script is `src/nanobind/benchmarks/compare_bond_conjugation.py`.
+
+## Remaining adapter work
+
+Hybridization is available from the Molecule; the teaching graph does not yet
+include it. Use the agreed atomic mass definition and ignore isotopes if that
+is the application policy. The main unresolved chemistry features are atom
+chirality and bond stereo: define explicit mappings to the pinned Chemprop
+feature categories rather than substituting CIP labels or wedge flags.
+
+The next implementation step is a complete adapter for that Chemprop version,
+including categorical encoding and unknown values, mass scaling, directed-edge
+indices, reverse edges, empty graphs and batching. Compare its feature arrays
+on a small diverse corpus before testing a trained model. Profile the complete
+pipeline before introducing a bulk C++ graph exporter; per-atom Python calls
+may otherwise dominate. Training and inference must use the same adapter.

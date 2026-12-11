@@ -282,6 +282,7 @@ cc_library(
         "atom_alias.cc",
         "atom_typing.cc",
         "bond.cc",
+        "bond_conjugation.cc",
         "bond_list.cc",
         "careful_frag.cc",
         "charge_assigner.cc",
@@ -367,6 +368,7 @@ cc_library(
         "atom_alias.h",
         "atom_typing.h",
         "bond.h",
+        "bond_conjugation.h",
         "bond_list.h",
         "cahn_ingold_prelog.h",
         "charge_assigner.h",
@@ -1455,5 +1457,11 @@ cc_test(
 cc_test(
     name = "hybridization_test",
     srcs = ["hybridization_test.cc"],
+    deps = [":iwmolecule", ":moleculeio", "@googletest//:gtest_main"],
+)
+
+cc_test(
+    name = "bond_conjugation_test",
+    srcs = ["bond_conjugation_test.cc"],
     deps = [":iwmolecule", ":moleculeio", "@googletest//:gtest_main"],
 )

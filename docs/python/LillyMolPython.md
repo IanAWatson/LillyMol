@@ -2191,3 +2191,10 @@ preprocessing is the caller's responsibility.
 
 See [the MinorChanges Python interface](../Molecule_Tools/minor_changes.md#python-interface)
 for configuration validation, cache semantics, ownership and errors.
+
+### Bond conjugation
+
+`Molecule.bond_conjugation()` returns a list of 0/1 flags in `bonds()` order.
+Use `zip(mol.bonds(), mol.bond_conjugation())` to associate flags with bonds.
+See [Chemprop porting notes](ChempropPorting.md#bond-conjugation) for semantics
+and compatibility limits.

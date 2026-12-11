@@ -1,6 +1,7 @@
 #include "nanobind/lillymol_nb_internal.h"
 
 #include "Molecule_Lib/mol2graph.h"
+#include "Molecule_Lib/bond_conjugation.h"
 
 #include <queue>
 
@@ -491,6 +492,8 @@ BindMolecule(nb::module_& m) {
            },
            nb::arg("bond"), nb::rv_policy::reference_internal)
       .def("bonds", &Bonds, nb::rv_policy::reference_internal)
+      .def("bond_conjugation", &BondConjugation, nb::call_guard<nb::gil_scoped_release>(),
+           "Return 0/1 conjugation flags in bonds() order; recompute after molecular edits")
       .def("GetBonds", &Bonds, nb::rv_policy::reference_internal)
       .def("nrings", [](Molecule& mol) { return mol.nrings(); },
            "Return the number of SSSR rings")

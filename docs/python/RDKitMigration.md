@@ -182,3 +182,12 @@ measure both paths; an appropriately batched subprocess can be a good choice.
 
 For maintainers, add focused tests under `src/nanobind` when extending bindings.
 The example target is `//nanobind:rdkit_migration_test`.
+
+## Bond conjugation
+
+Use `zip(mol.bonds(), mol.bond_conjugation())` to obtain each undirected
+bond and its 0/1 conjugation flag. No bond-number lookup is needed. Duplicate
+the flag when constructing two directed edges. Recompute after molecular edits.
+Neutral and charge-separated nitro forms are supported without changing the
+molecule. See [Chemprop conjugation notes](ChempropPorting.md#bond-conjugation)
+for the definition, comparison results and remaining compatibility differences.

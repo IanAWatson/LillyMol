@@ -194,6 +194,7 @@ void BindFingerprint(nb::module_& m);
 void BindReaction(nb::module_& m);
 void BindTools(nb::module_& m);
 void BindMinorChanges(nb::module_& m);
+void BindMakeTheseMolecules(nb::module_& m);
 
 // Argument checks for atom, bond and ring numbers passed from Python.
 //

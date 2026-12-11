@@ -79,6 +79,73 @@ The optional `name_stem` is prepended to the assembled product name, separated
 using the same separator. `-Y help` displays these options without requiring
 input files.
 
+## Python interface
+
+Import `MakeTheseMolecules` from `lillymol`. The constructor loads reactions;
+`read_reagents` loads and matches the external reagent sets once. Subsequent
+`make` calls reuse those molecules and cached embeddings:
+
+```python
+from lillymol import MakeTheseMolecules
+
+maker = MakeTheseMolecules(reactions=["amide.textproto"], standardize=True)
+counts = maker.read_reagents(["acids.smi", "amines.smi"])
+product = maker.make(["acetic_acid", "ethylamine"], name_stem="batch")
+if product is not None:
+    print(product.smiles(), product.name())
+```
+
+The reaction used by the [working example](../../src/nanobind/examples/reactions/make_these_molecules.py)
+places the acid in the scaffold, so its acid file comes first. The example
+includes the reaction and both reagent files and can be run with:
+
+```shell
+$LILLYMOL_HOME/run_python.sh \
+  $LILLYMOL_HOME/src/nanobind/examples/reactions/make_these_molecules.py
+```
+
+`reactions` accepts one filename or an iterable of filenames. Filenames can be
+strings or `pathlib.Path` objects. Reactions are textproto by default; pass
+`legacy=True` to read older MSI reaction files. A reaction sequence or one
+reaction with several sidechains uses the same interface. Embedded reagents
+consume neither a reagent filename nor an identifier.
+
+Constructor keywords are fixed for the lifetime of the object:
+
+| Keyword | Default | Effect |
+| --- | --- | --- |
+| `standardize` | `False` | Apply `-g all` standardization to external reagents before matching. |
+| `largest_fragment` | `False` | Reduce external reagents to their largest fragment before standardization and matching. |
+| `largest_product_fragment` | `False` | Reduce each final product to its largest fragment. |
+| `remove_product_isotopes` | `False` | Remove isotopic labels from each final product. |
+| `take_first_match` | `False` | Select the first embedding when an external reagent or later intermediate matches more than once. |
+| `allow_nonmatching_reagents` | `False` | Retain unmatched external reagents; requesting them returns `None`. |
+| `separator` | `" + "` | Separate name components, including an optional `name_stem`. |
+| `legacy` | `False` | Read older MSI reaction files instead of textprotos. |
+
+`read_reagents(filenames, *, file_type=None)` accepts filenames in external
+reagent-set order, scaffold first, and returns a list of counts in that order.
+For example, `[100, 250]` means 100 scaffolds and 250 external sidechain reagents.
+File types are inferred individually from suffixes. Use
+`file_type=lillymol.FileType.SMI` or `lillymol.FileType.SDF` to override this.
+Successful loading fixes the reagent sets; failed loading can be retried.
+
+`make(reagent_ids, *, name_stem="")` returns an independently owned `Molecule`,
+or `None` if a selected reagent has no usable match or a reaction cannot make
+the product. These chemical failures do not prevent subsequent requests.
+Unknown identifiers raise `KeyError`, an incorrect identifier count raises
+`ValueError`, and generation before loading reagents raises `RuntimeError`.
+Setup errors such as duplicate identifiers or invalid reaction content raise
+`ValueError`; missing or unreadable files raise `OSError` (including
+`FileNotFoundError`). Identifiers must be strings.
+
+The read-only properties `ready`, `number_reactions`, and `number_reagent_sets`
+report setup state. `number_reagents(i)` gives the count in external set `i`,
+with the scaffold at index zero. Counts include retained nonmatching reagents.
+A product remains valid after its generator is deleted. Repeated requests
+produce independent molecules and are not deduplicated. Calls retain the Python
+GIL; the underlying generator is used sequentially.
+
 ## C++ library
 
 The CLI calls `make_these_molecules::Generator`, declared in
@@ -128,4 +195,4 @@ The library supports multi-sidechain reactions at any step. The CLI retains
 its existing `-s` restriction. Calls on one generator must be sequential because
 its reaction sites temporarily borrow the selected reagents. The generator
 does not set global aromaticity or element configuration; those remain the
-caller's responsibility. Python bindings are not yet included.
+caller's responsibility. The Python interface above uses this same generator.

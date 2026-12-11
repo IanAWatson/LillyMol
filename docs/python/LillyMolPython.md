@@ -2011,6 +2011,24 @@ The [reaction guide](reactions.md) explains construction, matching, reagent
 loading, product generation, and enumeration, with
 [standalone tested examples](../../src/nanobind/examples/reactions/).
 
+### Making products by reagent identifier
+
+`MakeTheseMolecules` loads reactions and external reagent files once, caches
+their matches, then assembles individually requested products:
+
+```python
+from lillymol import MakeTheseMolecules
+
+maker = MakeTheseMolecules(reactions=["amide.textproto"], standardize=True)
+counts = maker.read_reagents(["acids.smi", "amines.smi"])
+product = maker.make(["acetic_acid", "ethylamine"])
+```
+
+This example assumes a reaction with an acid scaffold and an amine sidechain.
+See [MakeTheseMolecules](../Molecule_Tools/make_these_molecules.md#python-interface)
+for options, return values, errors, embedded reagents, and a working example.
+Products are owned by Python and remain valid after the generator is deleted.
+
 ## Formal Charge Assignment
 LillyMol contains a set of formal charge rules primarily developed by Robert F Bruns
 at Lilly during the 1990's. These rules have proven robust over the years, with strong

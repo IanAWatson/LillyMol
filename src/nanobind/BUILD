@@ -24,6 +24,7 @@ nanobind_extension(
         "lillymol_nb_io.cc",
         "lillymol_nb_molecule.cc",
         "lillymol_nb_minor_changes.cc",
+        "lillymol_nb_make_these_molecules.cc",
         "lillymol_nb_reaction.cc",
         "lillymol_nb_set_of_atoms.cc",
         "lillymol_nb_standardise.cc",
@@ -48,6 +49,7 @@ nanobind_extension(
         "//Molecule_Tools:jwcats_lib",
         "//Molecule_Tools:medchemwizard_lib",
         "//Molecule_Tools:minor_changes_lib",
+        "//Molecule_Tools:make_these_molecules_lib",
         "//Molecule_Tools:minor_changes_cc_proto",
         "//Molecule_Tools:mformula",
         "//Molecule_Tools:nvrtspsa",
@@ -271,4 +273,26 @@ py_test(
     srcs = ["lillymol_nb_minor_changes_test.py"],
     main = "lillymol_nb_minor_changes_test.py",
     data = [":lillymol"],
+)
+
+py_test(
+    name = "make_these_molecules_test",
+    size = "small",
+    srcs = ["lillymol_nb_make_these_molecules_test.py"],
+    main = "lillymol_nb_make_these_molecules_test.py",
+    data = [":lillymol"],
+)
+
+py_test(
+    name = "make_these_molecules_example_test",
+    size = "small",
+    srcs = ["examples/reactions/make_these_molecules.py"],
+    main = "examples/reactions/make_these_molecules.py",
+    imports = ["."],
+    data = [
+        ":lillymol",
+        "examples/reactions/amide.textproto",
+        "examples/reactions/amines.smi",
+        "examples/reactions/acids.smi",
+    ],
 )

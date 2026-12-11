@@ -741,8 +741,6 @@ int
 DownTheBond::Matches(Molecule_to_Match& target,
                       Query_Atoms_Matched & matched_atoms,
                       int * visited) {
-  Molecule& m = *target.molecule();
-
   if (! matched_atoms.ok_index(_a1) || ! matched_atoms.ok_index(_a2)) {
     cerr << "DownTheBond:Matches:invalid matched query atom number " << _a1 << " or " << _a2 << '\n';
     cerr << "Have " << matched_atoms.size() << " matched query atoms\n";

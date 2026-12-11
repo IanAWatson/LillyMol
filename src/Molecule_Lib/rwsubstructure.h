@@ -169,16 +169,15 @@ ReadReactionQueries(const const_IWSubstring& specification,
   if (const int comma = fname.rindex(','); comma >= 0) {
     const_IWSubstring selector(fname);
     selector.remove_leading_chars(comma + 1);
-    if (!selector.starts_with("sidechain=")) {
-      std::cerr << "RXN: unrecognised selector " << selector << '\n';
-      return 0;
+    // Commas can also be part of a reaction filename (for example 2,2-dimethyl).
+    if (selector.starts_with("sidechain=")) {
+      selector.remove_leading_chars(10);
+      if (!selector.numeric_value(sidechain) || sidechain < 0) {
+        std::cerr << "RXN: invalid sidechain index " << selector << '\n';
+        return 0;
+      }
+      fname.resize(comma);
     }
-    selector.remove_leading_chars(10);
-    if (!selector.numeric_value(sidechain) || sidechain < 0) {
-      std::cerr << "RXN: invalid sidechain index " << selector << '\n';
-      return 0;
-    }
-    fname.resize(comma);
   }
   auto expanded = fname.ExpandEnvironmentVariables();
   if (!expanded || expanded->empty()) {

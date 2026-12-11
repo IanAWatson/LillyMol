@@ -1173,6 +1173,7 @@ Reaction_Site::ConstructFromProto(const P& proto, const IWString& fname)
       if (! q->create_from_smarts(smarts)) {
         return WriteError("Scaffold_Reaction_Site::ConstructFromProto:invalid smarts", proto);
       }
+      retain_smarts(smarts);
       _queries << q.release();
     }
   }
@@ -1887,11 +1888,9 @@ IWReaction::BuildProto(ReactionProto::Reaction& proto) const {
 
   Reaction_Site::BuildProto(*proto.mutable_scaffold());
 
-  // This should be deprecated, match conditions are no longer part of a reaction
-  // but instead belong to scaffolds and sidechains.
-  if (! _match_conditions.IsDefault()) {
-    AddMatchConditions(*proto.mutable_scaffold());
-  }
+  // Absence of match_conditions has different defaults in the proto reader.
+  // Always preserve the scaffold settings, including their default values.
+  AddMatchConditions(*proto.mutable_scaffold());
 
   return 1;
 }
@@ -1908,9 +1907,7 @@ Match_Conditions::BuildProto(P& proto) const {
     proto.set_ignore_not_reacting(_ignore_not_reacting);
   }
 
-  if (_find_unique_embeddings) {
-    proto.set_find_unique_embeddings(_find_unique_embeddings);
-  }
+  proto.set_find_unique_embeddings(_find_unique_embeddings);
 
   if (_process_hit_number >= 0) {
     proto.set_process_hit_number(_process_hit_number);
@@ -1950,13 +1947,18 @@ Match_Conditions::BuildProto(P& proto) const {
 // Call the underlying Reaction_Site method for all the inherited attributes.
 int
 Scaffold_Reaction_Site::AddMatchConditions(ReactionProto::ScaffoldReactionSite& proto) const {
-  if (_match_conditions.IsDefault()) {
-    return 1;
-  }
-
   ReactionProto::ScaffoldMatchConditions* smc = proto.mutable_match_conditions();
 
   _match_conditions.BuildProto(*smc);
+  // MSI input stores query constraints directly. Preserve its effective search
+  // settings rather than the separate command-line match-condition defaults.
+  if (_queries.empty()) {
+    smc->set_find_unique_embeddings(Substructure_Query::find_unique_embeddings_only());
+    smc->set_embeddings_can_overlap(!Substructure_Query::embeddings_do_not_overlap());
+  } else {
+    smc->set_find_unique_embeddings(_queries[0]->find_unique_embeddings_only());
+    smc->set_embeddings_can_overlap(!_queries[0]->embeddings_do_not_overlap());
+  }
 
   return 1;
 }

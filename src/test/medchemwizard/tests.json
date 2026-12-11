@@ -25,6 +25,12 @@
         "-R ${LILLYMOL_HOME}/data/MedchemWizard/REACTIONS -W space -M 3 -s '[Cl]' #{indir}/in.smi"
       ],
       "non_zero_rc_expected": true
+    },
+    {
+      "name": "reaction_coverage",
+      "shell_script": {
+        "script_name": "run.sh"
+      }
     }
   ]
 }

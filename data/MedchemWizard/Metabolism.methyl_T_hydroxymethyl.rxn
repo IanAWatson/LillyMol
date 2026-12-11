@@ -1,13 +1,20 @@
-(0 Reaction
-# [C;H3:1]>>[C:1]O methyl -> hydroxymethyl
-
-  (A C Comment "Metabolism.methyl_T_hydroxymethyl")
-  (0 Scaffold
-    (A C smarts "[CH3]")
-  )
-  (1 Sidechain
-    (A C smiles "O")
-    (A C smarts "O")
-    (A I join (0 0))
-  )
-)
+name: "Metabolism.methyl_T_hydroxymethyl"
+scaffold {
+  id: 0
+  smarts: "[CH3]"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}
+sidechain {
+  id: 1
+  smarts: "O"
+  reagent: "O"
+  join {
+    a1: 0
+    a2: 0
+    btype: SS_SINGLE_BOND
+  }
+}

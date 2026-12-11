@@ -1,11 +1,20 @@
-(0 Reaction
-  (A C Comment "Simple_H_Replacement.add_CH2-NH-CH2-CH2-methylsulfone")
-  (0 Scaffold
-    (A C smarts "[CH>0]")
-  )
-  (1 Sidechain
-    (A C smiles "[C:1]C[NH][CH2][CH2]S(=O)(=O)[CH3] SHR.add_CH2-NH-CH2-CH2-methylsulfone")
-    (A C smarts "CCNCCS(=O)(=O)C")
-    (A I join (0 0))
-  )
-)
+name: "Simple_H_Replacement.add_CH2-NH-CH2-CH2-methylsulfone"
+scaffold {
+  id: 0
+  smarts: "[CH>0]"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}
+sidechain {
+  id: 1
+  smarts: "CCNCCS(=O)(=O)C"
+  reagent: "[C:1]C[NH][CH2][CH2]S(=O)(=O)[CH3] SHR.add_CH2-NH-CH2-CH2-methylsulfone"
+  join {
+    a1: 0
+    a2: 0
+    btype: SS_SINGLE_BOND
+  }
+}

@@ -1,0 +1,11 @@
+ClCC=C(Cl)c1cc[n]cc1 CHEMBL155926.0 +
+ClC=C(c1cc[n]cc1)CCl CHEMBL155926.1 +
+ClC=CC(Cl)c1cc[n]cc1 CHEMBL155926.2 +
+CCNC(=O)c1cc[n]cc1 CHEMBL9421.0 +
+O=CN(CC)c1cc[n]cc1 CHEMBL9421.1 +
+O=CNC(C)c1cc[n]cc1 CHEMBL9421.2 +
+O=CNCCc1cc[n]cc1 CHEMBL9421.3 +
+[n]1ccc([n]2cc[n]c2)cc1 CHEMBL540.0 +
+[n]1ccc(c2[n]cc[nH]2)cc1 CHEMBL540.1 +
+[n]1ccc(c2[n]c[nH]c2)cc1 CHEMBL540.2 +
+[n]1ccc(c2[nH]c[n]c2)cc1 CHEMBL540.3 +

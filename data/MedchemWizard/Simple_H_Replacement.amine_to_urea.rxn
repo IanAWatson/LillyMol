@@ -1,11 +1,20 @@
-(0 Reaction
-  (A C Comment "Simple_H_Replacement.amine_to_urea")
-  (0 Scaffold
-    (A C smarts "[NH>0]")
-  )
-  (1 Sidechain
-    (A C smiles "C(=O)N(C)C SHR.amine_to_urea")
-    (A C smarts "C(=O)N(C)C")
-    (A I join (0 0))
-  )
-)
+name: "Simple_H_Replacement.amine_to_urea"
+scaffold {
+  id: 0
+  smarts: "[NH>0]"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}
+sidechain {
+  id: 1
+  smarts: "C(=O)N(C)C"
+  reagent: "C(=O)N(C)C SHR.amine_to_urea"
+  join {
+    a1: 0
+    a2: 0
+    btype: SS_SINGLE_BOND
+  }
+}

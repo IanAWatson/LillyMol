@@ -1776,3 +1776,59 @@ TEST_F(TestReaction, SidechainCipUsesProductAtomOffset) {
 }
 
 }  // namespace
+
+namespace {
+TEST(ReactionProtoRoundTrip, PreservesExplicitNonUniqueEmbeddings) {
+  ReactionProto::Reaction proto;
+  ASSERT_TRUE(google::protobuf::TextFormat::ParseFromString(R"(
+    name: "nonunique"
+    scaffold {
+      smarts: "CC"
+      match_conditions { find_unique_embeddings: false }
+    }
+  )", &proto));
+  IWReaction original;
+  Sidechain_Match_Conditions smc;
+  IWString fname;
+  ASSERT_TRUE(original.ConstructFromProto(proto, fname, smc));
+  ReactionProto::Reaction saved;
+  ASSERT_TRUE(original.BuildProto(saved));
+  ASSERT_TRUE(saved.scaffold().has_match_conditions());
+  EXPECT_FALSE(saved.scaffold().match_conditions().find_unique_embeddings());
+  IWReaction restored;
+  ASSERT_TRUE(restored.ConstructFromProto(saved, fname, smc));
+  Molecule mol;
+  ASSERT_TRUE(mol.build_from_smiles("CC"));
+  EXPECT_EQ(original.substructure_search(mol), 2);
+  EXPECT_EQ(restored.substructure_search(mol), 2);
+}
+
+TEST(ReactionProtoRoundTrip, PreservesLegacyScaffoldMatchConditions) {
+  const std::string fname = testing::TempDir() + "legacy_match_conditions.rxn";
+  {
+    std::ofstream output(fname);
+    output << R"((0 Reaction
+      (0 Scaffold
+        (A C smarts "CC")
+        (A I one_embedding_per_start_atom 1)
+        (A I embeddings_do_not_overlap 1)
+      )
+    )
+    )";
+  }
+  IWReaction original;
+  Sidechain_Match_Conditions smc;
+  ASSERT_TRUE(original.do_read(IWString(fname.c_str()), smc));
+  ReactionProto::Reaction saved;
+  ASSERT_TRUE(original.BuildProto(saved));
+  ASSERT_TRUE(saved.scaffold().has_match_conditions());
+  EXPECT_TRUE(saved.scaffold().match_conditions().one_embedding_per_start_atom());
+  EXPECT_FALSE(saved.scaffold().match_conditions().embeddings_can_overlap());
+  IWReaction restored;
+  IWString unused;
+  ASSERT_TRUE(restored.ConstructFromProto(saved, unused, smc));
+  Molecule mol;
+  ASSERT_TRUE(mol.build_from_smiles("CCCC"));
+  EXPECT_EQ(original.substructure_search(mol), restored.substructure_search(mol));
+}
+}  // namespace

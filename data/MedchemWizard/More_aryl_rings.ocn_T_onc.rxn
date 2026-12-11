@@ -1,10 +1,18 @@
-(0 Reaction
-# [o:1][c:2][n:3]>>[o:1][n:2][c:3] ocn --> onc
-
-  (A C Comment "More_aryl_rings.ocn_T_onc")
-  (0 Scaffold
-    (A C smarts "o:[cD2]:n")
-    (A C change_element "1 N")
-    (A C change_element "2 C")
-  )
-)
+name: "More_aryl_rings.ocn_T_onc"
+scaffold {
+  id: 0
+  change_element {
+    atom: 1
+    element: "N"
+  }
+  change_element {
+    atom: 2
+    element: "C"
+  }
+  smarts: "o:[cD2]:n"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}

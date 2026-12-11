@@ -1,10 +1,19 @@
-(0 Reaction
-  (A C Comment "Aryl_substituent_Scan.add_ethoxy")
-  (0 Scaffold
-    (A C smarts "[cH1]")
-  )
-  (1 Sidechain
-    (A C smiles "OCC ArylSS.add_ethoxy")
-    (A I join (0 0))
-  )
-)
+name: "Aryl_substituent_Scan.add_ethoxy"
+scaffold {
+  id: 0
+  smarts: "[cH1]"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}
+sidechain {
+  id: 1
+  reagent: "OCC ArylSS.add_ethoxy"
+  join {
+    a1: 0
+    a2: 0
+    btype: SS_SINGLE_BOND
+  }
+}

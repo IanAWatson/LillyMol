@@ -1,10 +1,19 @@
-(0 Reaction
-# [#6:1]C=C[#6:2]>>[#6:1]OC[#6:2] alkene --> ether
-
-  (A C Comment "Metabolism.alkene_T_ether")
-  (0 Scaffold
-    (A C smarts "[#6][CD2]=C[#6]")
-    (A I single_bond (1 2))
-    (A C change_element "1 O")
-  )
-)
+name: "Metabolism.alkene_T_ether"
+scaffold {
+  id: 0
+  make_bond {
+    a1: 1
+    a2: 2
+    btype: SS_SINGLE_BOND
+  }
+  change_element {
+    atom: 1
+    element: "O"
+  }
+  smarts: "[#6][CD2]=C[#6]"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}

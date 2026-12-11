@@ -1,15 +1,40 @@
-(0 Reaction
-# [c$(c1ccc[c:2]c1)H1:1][cH1][c:2]>>[s:1][c:2] phenyl --> thiophene
-
-  (A C Comment "More_aryl_rings.phenyl_T_thiophene")
-  (0 Scaffold
-    (A C smarts "[/IWfss1cD2]1[cD2]cccc1")
-    (A C change_element "0 S")
-    (A I remove_atom 1)
-    (A I single_bond (0 2))
-    (A I double_bond (2 3))
-    (A I single_bond (3 4))
-    (A I double_bond (4 5))
-    (A I single_bond (5 0))
-  )
-)
+name: "More_aryl_rings.phenyl_T_thiophene"
+scaffold {
+  id: 0
+  make_bond {
+    a1: 0
+    a2: 2
+    btype: SS_SINGLE_BOND
+  }
+  make_bond {
+    a1: 2
+    a2: 3
+    btype: SS_DOUBLE_BOND
+  }
+  make_bond {
+    a1: 3
+    a2: 4
+    btype: SS_SINGLE_BOND
+  }
+  make_bond {
+    a1: 4
+    a2: 5
+    btype: SS_DOUBLE_BOND
+  }
+  make_bond {
+    a1: 5
+    a2: 0
+    btype: SS_SINGLE_BOND
+  }
+  remove_atom: 1
+  change_element {
+    atom: 0
+    element: "S"
+  }
+  smarts: "[/IWfss1cD2]1[cD2]cccc1"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}

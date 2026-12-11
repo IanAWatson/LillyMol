@@ -1,13 +1,20 @@
-(0 Reaction
-# [cH1:1]1[n:2][c;H1:3][c:4][c:5][c:6]1>>[cH1:1]1[n:2][c:3](C)[c:4][c:5][c:6]1 pyridyl -> 2-methyl pyridyl
-
-  (A C Comment "Metabolism.pyridyl_T_2-methyl_pyridyl")
-  (0 Scaffold
-    (A C smarts "[cH1]1[n][cH1][c][c][c]1")
-  )
-  (1 Sidechain
-    (A C smiles "C")
-    (A C smarts "C")
-    (A I join (0 0))
-  )
-)
+name: "Metabolism.pyridyl_T_2-methyl_pyridyl"
+scaffold {
+  id: 0
+  smarts: "[cH1]1[n][cH1][c][c][c]1"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}
+sidechain {
+  id: 1
+  smarts: "C"
+  reagent: "C"
+  join {
+    a1: 0
+    a2: 0
+    btype: SS_SINGLE_BOND
+  }
+}

@@ -1,11 +1,20 @@
-(0 Reaction
-  (A C Comment "Simple_H_Replacement.add_2,2-dimethylethanol")
-  (0 Scaffold
-    (A C smarts "[CH>0D<3T>0]")
-  )
-  (1 Sidechain
-    (A C smiles "CC(C)(C)O SHR.add_2,2-dimethylethanol")
-    (A C smarts "CC(C)(C)O")
-    (A I join (0 0))
-  )
-)
+name: "Simple_H_Replacement.add_2,2-dimethylethanol"
+scaffold {
+  id: 0
+  smarts: "[CH>0D<3T>0]"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}
+sidechain {
+  id: 1
+  smarts: "CC(C)(C)O"
+  reagent: "CC(C)(C)O SHR.add_2,2-dimethylethanol"
+  join {
+    a1: 0
+    a2: 0
+    btype: SS_SINGLE_BOND
+  }
+}

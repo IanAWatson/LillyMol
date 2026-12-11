@@ -1,0 +1,5 @@
+ClCC=C(Cl)CC(O)(C)C CHEMBL155926.0 + SHR.add_2,2-dimethylethanol
+ClC=CC(Cl)CC(O)(C)C CHEMBL155926.1 + SHR.add_2,2-dimethylethanol
+CCNC(=O)CC(O)(C)C CHEMBL9421.0 + SHR.add_2,2-dimethylethanol
+O=CNC(C)CC(O)(C)C CHEMBL9421.1 + SHR.add_2,2-dimethylethanol
+O=C(C)OCCC(O)(C)C CHEMBL14079 + SHR.add_2,2-dimethylethanol

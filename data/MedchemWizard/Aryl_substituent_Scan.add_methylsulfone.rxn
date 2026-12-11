@@ -1,10 +1,19 @@
-(0 Reaction
-  (A C Comment "Aryl_substituent_Scan.add_methylsulfone")
-  (0 Scaffold
-    (A C smarts "[cH1]")
-  )
-  (1 Sidechain
-    (A C smiles "S(=O)(=O)C ArylSS.add_methylsulfone")
-    (A I join (0 0))
-  )
-)
+name: "Aryl_substituent_Scan.add_methylsulfone"
+scaffold {
+  id: 0
+  smarts: "[cH1]"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}
+sidechain {
+  id: 1
+  reagent: "S(=O)(=O)C ArylSS.add_methylsulfone"
+  join {
+    a1: 0
+    a2: 0
+    btype: SS_SINGLE_BOND
+  }
+}

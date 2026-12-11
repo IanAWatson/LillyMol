@@ -1,14 +1,25 @@
-(0 Reaction
-# [C$(Ca);H2:1]>>[C$(Ca);H0:1](C)(C) Benzylic substitution
-
-  (A C Comment "Metabolism.Benzylic_substitution_C2")
-  (0 Scaffold
-    (A C smarts "[CH2]-a")
-  )
-  (1 Sidechain
-    (A C smiles "C.C")
-    (A C smarts "C.C")
-    (A I join (0 0))
-    (A I join (0 1))
-  )
-)
+name: "Metabolism.Benzylic_substitution_C2"
+scaffold {
+  id: 0
+  smarts: "[CH2]-a"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}
+sidechain {
+  id: 1
+  smarts: "C.C"
+  reagent: "C.C"
+  join {
+    a1: 0
+    a2: 0
+    btype: SS_SINGLE_BOND
+  }
+  join {
+    a1: 0
+    a2: 1
+    btype: SS_SINGLE_BOND
+  }
+}

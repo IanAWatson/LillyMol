@@ -1,10 +1,18 @@
-(0 Reaction
-# [n:1][s:2][c:3][n:4]>>[n:1][s:2][n:3][c:4] nscn --> nsnc
-
-  (A C Comment "More_aryl_rings.nscn_T_nsnc")
-  (0 Scaffold
-    (A C smarts "ns[cD2][nD3]")
-    (A C change_element "2 N")
-    (A C change_element "3 C")
-  )
-)
+name: "More_aryl_rings.nscn_T_nsnc"
+scaffold {
+  id: 0
+  change_element {
+    atom: 2
+    element: "N"
+  }
+  change_element {
+    atom: 3
+    element: "C"
+  }
+  smarts: "ns[cD2][nD3]"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}

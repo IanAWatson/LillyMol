@@ -815,7 +815,19 @@ Scaffold_Reaction_Site::construct_from_msi_object(const msi_object& msi,
   for (int i = 0; i < nat; i++) {
     const msi_attribute* att = msi.attribute(i);
 
-    if (NAME_OF_EMBEDDINGS_DO_NOT_OVERLAP_ATTRIBUTE == att->name()) {
+    if (NAME_OF_ONE_EMBEDDING_PER_START_ATOM_ATTRIBUTE == att->name()) {
+      int s;
+      att->value(s);
+      _match_conditions.set_one_embedding_per_start_atom(s);
+    } else if (NAME_OF_UNIQUE_EMBEDDINGS_ONLY_ATTRIBUTE == att->name()) {
+      int s;
+      att->value(s);
+      _match_conditions.set_find_unique_embeddings_only(s);
+    } else if (NAME_OF_IGNORE_SYMMETRY_RELATED_MATCHES_ATTRIBUTE == att->name()) {
+      int s;
+      att->value(s);
+      _match_conditions.set_ignore_symmetry_related_matches(s);
+    } else if (NAME_OF_EMBEDDINGS_DO_NOT_OVERLAP_ATTRIBUTE == att->name()) {
       int s;
       att->value(s);
       _match_conditions.set_embeddings_can_overlap(!s);
@@ -964,7 +976,19 @@ Sidechain_Reaction_Site::construct_from_msi_object(
   for (int i = 0; i < nat; i++) {
     const msi_attribute* att = msi.attribute(i);
 
-    if (NAME_OF_EMBEDDINGS_DO_NOT_OVERLAP_ATTRIBUTE == att->name()) {
+    if (NAME_OF_ONE_EMBEDDING_PER_START_ATOM_ATTRIBUTE == att->name()) {
+      int s;
+      att->value(s);
+      _match_conditions.set_one_embedding_per_start_atom(s);
+    } else if (NAME_OF_UNIQUE_EMBEDDINGS_ONLY_ATTRIBUTE == att->name()) {
+      int s;
+      att->value(s);
+      _match_conditions.set_find_unique_embeddings_only(s);
+    } else if (NAME_OF_IGNORE_SYMMETRY_RELATED_MATCHES_ATTRIBUTE == att->name()) {
+      int s;
+      att->value(s);
+      _match_conditions.set_ignore_symmetry_related_matches(s);
+    } else if (NAME_OF_EMBEDDINGS_DO_NOT_OVERLAP_ATTRIBUTE == att->name()) {
       int s;
       att->value(s);
       _match_conditions.set_embeddings_can_overlap(!s);

@@ -1,9 +1,14 @@
-(0 Reaction
-# [o:1]>>[n:1] o --> NH
-
-  (A C Comment "More_aryl_rings.o_T_NH")
-  (0 Scaffold
-    (A C smarts "o")
-    (A C change_element "0 N")
-  )
-)
+name: "More_aryl_rings.o_T_NH"
+scaffold {
+  id: 0
+  change_element {
+    atom: 0
+    element: "N"
+  }
+  smarts: "o"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}

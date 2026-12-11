@@ -1,13 +1,20 @@
-(0 Reaction
-# [cH1$(c1[c,n][c,n][c,n]2[c,n]([c,n]1)[c,n]([c,n][c,n][c,n]2)*):1]>>[c:1]C Biaryl - protect 7 position
-
-  (A C Comment "Metabolism.Biaryl_-_protect_7_position_F")
-  (0 Scaffold
-    (A C smarts "[cD3]1aaaa2aa[cD2]aa12")
-  )
-  (1 Sidechain
-    (A C smiles "F")
-    (A C smarts "F")
-    (A I join (7 0))
-  )
-)
+name: "Metabolism.Biaryl_-_protect_7_position_F"
+scaffold {
+  id: 0
+  smarts: "[cD3]1aaaa2aa[cD2]aa12"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}
+sidechain {
+  id: 1
+  smarts: "F"
+  reagent: "F"
+  join {
+    a1: 7
+    a2: 0
+    btype: SS_SINGLE_BOND
+  }
+}

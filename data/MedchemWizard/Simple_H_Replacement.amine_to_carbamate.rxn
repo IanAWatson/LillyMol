@@ -1,11 +1,20 @@
-(0 Reaction
-  (A C Comment "Simple_H_Replacement.amine_to_carbamate")
-  (0 Scaffold
-    (A C smarts "[NH>0]")
-  )
-  (1 Sidechain
-    (A C smiles "[N](C)C(=O)OC SHR.amine_to_carbamate")
-    (A C smarts "N")
-    (A I join (0 0))
-  )
-)
+name: "Simple_H_Replacement.amine_to_carbamate"
+scaffold {
+  id: 0
+  smarts: "[NH>0]"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}
+sidechain {
+  id: 1
+  smarts: "N"
+  reagent: "[N](C)C(=O)OC SHR.amine_to_carbamate"
+  join {
+    a1: 0
+    a2: 0
+    btype: SS_SINGLE_BOND
+  }
+}

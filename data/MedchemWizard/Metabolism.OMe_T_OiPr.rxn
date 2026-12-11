@@ -1,13 +1,20 @@
-(0 Reaction
-# [#7:1][#6;H3:2]>>[#7:1][#6:2][#6]([#6])([#6]) OMe -> OiPr
-
-  (A C Comment "Metabolism.OMe_T_OiPr")
-  (0 Scaffold
-    (A C smarts "[OD2]-[CD1]")
-  )
-  (1 Sidechain
-    (A C smiles "C(C)C")
-    (A C smarts "C(C)C")
-    (A I join (1 0))
-  )
-)
+name: "Metabolism.OMe_T_OiPr"
+scaffold {
+  id: 0
+  smarts: "[OD2]-[CD1]"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}
+sidechain {
+  id: 1
+  smarts: "C(C)C"
+  reagent: "C(C)C"
+  join {
+    a1: 1
+    a2: 0
+    btype: SS_SINGLE_BOND
+  }
+}

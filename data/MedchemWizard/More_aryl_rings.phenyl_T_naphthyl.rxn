@@ -1,15 +1,34 @@
-(0 Reaction
-# [a;R1:6]1[a;R1:5][a;H1;R1:4][a;H1;R1:3][a;R1:2][a;R1:1]1>>[a;R1:6]1[a;R1:1][a;R1:2][c:3]2[c:4]([a;R1:5]1)cccc2 phenyl --> naphthyl
-
-  (A C Comment "More_aryl_rings.phenyl_T_naphthyl")
-  (0 Scaffold
-    (A C smarts "[/IWfss1/IWKl1cD2]1:[cD2]:c:c:c:c1")
-    (A I toggle_kekule_form (0 1 1))
-  )
-  (1 Sidechain
-    (A C smiles "C=CC=C")
-    (A C smarts "C=CC=C")
-    (A I join (0 0))
-    (A I join (1 3))
-  )
-)
+name: "More_aryl_rings.phenyl_T_naphthyl"
+scaffold {
+  id: 0
+  toggle_kekule_form {
+    bond {
+      a1: 0
+      a2: 1
+      btype: SS_SINGLE_BOND
+    }
+    display_error_messages: true
+    check_all_bonds_aromatic: true
+  }
+  smarts: "[/IWfss1/IWKl1cD2]1:[cD2]:c:c:c:c1"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}
+sidechain {
+  id: 1
+  smarts: "C=CC=C"
+  reagent: "C=CC=C"
+  join {
+    a1: 0
+    a2: 0
+    btype: SS_SINGLE_BOND
+  }
+  join {
+    a1: 1
+    a2: 3
+    btype: SS_SINGLE_BOND
+  }
+}

@@ -1,10 +1,20 @@
-(0 Reaction
-  (A C Comment "Metabolism.ether_T_acetylene")
-  (0 Scaffold
-    (A C smarts "[R0G0D2]-[OD2]-[R0G0D2]")
-    (A I max_matches 1)
-    (A I unique_embeddings_only 1)
-    (A C change_element "1 C")
-    (A I triple_bond (0 1))
-  )
-)
+name: "Metabolism.ether_T_acetylene"
+scaffold {
+  id: 0
+  make_bond {
+    a1: 0
+    a2: 1
+    btype: SS_TRIPLE_BOND
+  }
+  change_element {
+    atom: 1
+    element: "C"
+  }
+  smarts: "[R0G0D2]-[OD2]-[R0G0D2]"
+  match_conditions {
+    find_unique_embeddings: true
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+    max_matches_to_find: 1
+  }
+}

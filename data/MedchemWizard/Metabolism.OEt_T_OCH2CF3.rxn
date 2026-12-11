@@ -1,15 +1,30 @@
-(0 Reaction
-# [O:1][C;H2:2][C;H3:3]>>[O:1][C:2][C:3](F)(F)(F) OEt -> OCH2CF3
-
-  (A C Comment "Metabolism.OEt_T_OCH2CF3")
-  (0 Scaffold
-    (A C smarts "[OD2]-[CD2]-[CD1]")
-  )
-  (1 Sidechain
-    (A C smiles "F.F.F")
-    (A C smarts "F.F.F")
-    (A I join (2 0))
-    (A I join (2 1))
-    (A I join (2 2))
-  )
-)
+name: "Metabolism.OEt_T_OCH2CF3"
+scaffold {
+  id: 0
+  smarts: "[OD2]-[CD2]-[CD1]"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}
+sidechain {
+  id: 1
+  smarts: "F.F.F"
+  reagent: "F.F.F"
+  join {
+    a1: 2
+    a2: 0
+    btype: SS_SINGLE_BOND
+  }
+  join {
+    a1: 2
+    a2: 1
+    btype: SS_SINGLE_BOND
+  }
+  join {
+    a1: 2
+    a2: 2
+    btype: SS_SINGLE_BOND
+  }
+}

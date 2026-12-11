@@ -1,13 +1,20 @@
-(0 Reaction
-# [cH1:1][cH0:2][OH:3]>>[c:1](Cl)[cH0:2][OH:3] Block ortho to a phenol
-
-  (A C Comment "Metabolism.Block_ortho_to_a_phenol_C1")
-  (0 Scaffold
-    (A C smarts "[OD1]-c[cD2]")
-  )
-  (1 Sidechain
-    (A C smiles "C")
-    (A C smarts "C")
-    (A I join (2 0))
-  )
-)
+name: "Metabolism.Block_ortho_to_a_phenol_C1"
+scaffold {
+  id: 0
+  smarts: "[OD1]-c[cD2]"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}
+sidechain {
+  id: 1
+  smarts: "C"
+  reagent: "C"
+  join {
+    a1: 2
+    a2: 0
+    btype: SS_SINGLE_BOND
+  }
+}

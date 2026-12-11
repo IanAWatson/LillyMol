@@ -1,9 +1,14 @@
-(0 Reaction
-# [c:1][n$(n1c2c(cc1)cccc2):2][c:3]>>[c:1][n:2][n:3] indole --> indazole
-
-  (A C Comment "More_aryl_rings.indole_T_indazole")
-  (0 Scaffold
-    (A C smarts "n1[cR1D2]cc2ccccc12")
-    (A C change_element "1 N")
-  )
-)
+name: "More_aryl_rings.indole_T_indazole"
+scaffold {
+  id: 0
+  change_element {
+    atom: 1
+    element: "N"
+  }
+  smarts: "n1[cR1D2]cc2ccccc12"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}

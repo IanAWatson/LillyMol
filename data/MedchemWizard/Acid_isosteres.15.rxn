@@ -1,12 +1,22 @@
-(0 Reaction
-  (A C Comment "Acid_isosteres.15")
-  (0 Scaffold
-    (A C smarts "[CD3](=O)[OD1]")
-    (A I remove_atom (1 2))
-  )
-  (1 Sidechain
-    (A C smiles "SC=1NC=NN=1 AcidIso.15")
-    (A C smarts "S")
-    (A I join (0 0))
-  )
-)
+name: "Acid_isosteres.15"
+scaffold {
+  id: 0
+  remove_atom: 1
+  remove_atom: 2
+  smarts: "[CD3](=O)[OD1]"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}
+sidechain {
+  id: 1
+  smarts: "S"
+  reagent: "SC1=NN=CN1 AcidIso.15"
+  join {
+    a1: 0
+    a2: 0
+    btype: SS_SINGLE_BOND
+  }
+}

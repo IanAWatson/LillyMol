@@ -1,9 +1,14 @@
-(0 Reaction
-# [A;R1:4]1[A;R1:3]([A;R1:2][A;R1:1][A;R1:5]1)[*:7]>>[A:5][A:1][A:2][A:3]([A:4])[*:7] break open a cyclopentyl
-
-  (A C Comment "Virtual_Ring.break_open_a_cyclopentyl_1")
-  (0 Scaffold
-    (A C smarts "[AR1D3]1[AR1][AR1][AR1][AR1]1")
-    (A I break_bond (0 1))
-  )
-)
+name: "Virtual_Ring.break_open_a_cyclopentyl_1"
+scaffold {
+  id: 0
+  break_bond {
+    a1: 0
+    a2: 1
+  }
+  smarts: "[AR1D3]1[AR1][AR1][AR1][AR1]1"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}

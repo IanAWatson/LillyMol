@@ -1,17 +1,40 @@
-(0 Reaction
-# [a:2]([a;H1:3])[#8;H1:1]>>[a:2]1[#7H1:1]C(C[a:3]1)=O oxindole
-
-  (A C Comment "Phenol_isosteres.oxindole")
-  (0 Scaffold
-    (A C smarts "[OD1]-[/IWKl1ar6]:[aH]")
-    (A I toggle_kekule_form (1 2 2))
-    (A I remove_atom 0)
-    (A I single_bond (1 2))
-  )
-  (1 Sidechain
-    (A C smiles "NC(=O)C")
-    (A C smarts "NC(=O)C")
-    (A I join (1 0 2))
-    (A I join (2 3 2))
-  )
-)
+name: "Phenol_isosteres.oxindole"
+scaffold {
+  id: 0
+  make_bond {
+    a1: 1
+    a2: 2
+    btype: SS_SINGLE_BOND
+  }
+  remove_atom: 0
+  toggle_kekule_form {
+    bond {
+      a1: 1
+      a2: 2
+      btype: SS_DOUBLE_BOND
+    }
+    display_error_messages: true
+    check_all_bonds_aromatic: true
+  }
+  smarts: "[OD1]-[/IWKl1ar6]:[aH]"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}
+sidechain {
+  id: 1
+  smarts: "NC(=O)C"
+  reagent: "NC(=O)C"
+  join {
+    a1: 1
+    a2: 0
+    btype: SS_DOUBLE_BOND
+  }
+  join {
+    a1: 2
+    a2: 3
+    btype: SS_DOUBLE_BOND
+  }
+}

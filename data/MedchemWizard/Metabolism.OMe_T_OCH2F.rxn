@@ -1,13 +1,20 @@
-(0 Reaction
-# [O:1][C;H3:2]>>[O:1][C:2](F) OMe -> OCH2F
-
-  (A C Comment "Metabolism.OMe_T_OCH2F")
-  (0 Scaffold
-    (A C smarts "[OD2][CD1]")
-  )
-  (1 Sidechain
-    (A C smiles "F")
-    (A C smarts "F")
-    (A I join (1 0))
-  )
-)
+name: "Metabolism.OMe_T_OCH2F"
+scaffold {
+  id: 0
+  smarts: "[OD2][CD1]"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}
+sidechain {
+  id: 1
+  smarts: "F"
+  reagent: "F"
+  join {
+    a1: 1
+    a2: 0
+    btype: SS_SINGLE_BOND
+  }
+}

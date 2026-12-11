@@ -68,6 +68,12 @@ sidechain { id: 2 smarts: "F" reagent: "missing_reagent.smi" }
 ''')
         self.assertEqual(self.ids(self.selected()), {'alcohol', 'amine', 'fluoro'})
 
+    def test_comma_in_reaction_filename(self):
+        self.reaction = self.reactions / 'add_2,2-dimethylethanol.rxn'
+        self.reaction.write_text('scaffold { smarts: "O" }\nsidechain { smarts: "N" }\n')
+        self.assertEqual(self.ids(self.selected()), {'alcohol'})
+        self.assertEqual(self.ids(self.selected(',sidechain=0')), {'amine'})
+
     def test_composite_query_stays_composite(self):
         self.reaction.write_text('''scaffold { query {
   query { smarts: "C" }

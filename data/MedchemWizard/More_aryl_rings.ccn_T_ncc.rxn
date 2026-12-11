@@ -1,10 +1,18 @@
-(0 Reaction
-# [c:1][c:2][n:3]>>[n:1][c:2][c:3] ccn --> ncc
-
-  (A C Comment "More_aryl_rings.ccn_T_ncc")
-  (0 Scaffold
-    (A C smarts "[/IWrid1cD2]:c:[/IWrid1nR1+0]")
-    (A C change_element "0 N")
-    (A C change_element "2 C")
-  )
-)
+name: "More_aryl_rings.ccn_T_ncc"
+scaffold {
+  id: 0
+  change_element {
+    atom: 0
+    element: "N"
+  }
+  change_element {
+    atom: 2
+    element: "C"
+  }
+  smarts: "[/IWrid1cD2]:c:[/IWrid1nR1+0]"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}

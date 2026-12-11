@@ -1,14 +1,21 @@
-(0 Reaction
-# [#6:1][#8;H1:2]>>[#6:1][#8:2][#6](F)(F)(F) OH -> OCF3
-
-  (A C Comment "Metabolism.OH_T_OCF3")
-  (0 Scaffold
-    (A C smarts "[#6][#8H1]")
-    (A I remove_atom 1)
-  )
-  (1 Sidechain
-    (A C smiles "C(F)(F)F")
-    (A C smarts "C(F)(F)F")
-    (A I join (0 0))
-  )
-)
+name: "Metabolism.OH_T_OCF3"
+scaffold {
+  id: 0
+  remove_atom: 1
+  smarts: "[#6][#8H1]"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}
+sidechain {
+  id: 1
+  smarts: "C(F)(F)F"
+  reagent: "C(F)(F)F"
+  join {
+    a1: 0
+    a2: 0
+    btype: SS_SINGLE_BOND
+  }
+}

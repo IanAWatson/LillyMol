@@ -1,11 +1,20 @@
-(0 Reaction
-  (A C Comment "Metabolism.OH_T_OMe")
-  (0 Scaffold
-    (A C smarts "[#6][#8H1]")
-  )
-  (1 Sidechain
-    (A C smiles "C")
-    (A C smarts "C")
-    (A I join (1 0))
-  )
-)
+name: "Metabolism.OH_T_OMe"
+scaffold {
+  id: 0
+  smarts: "[#6][#8H1]"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}
+sidechain {
+  id: 1
+  smarts: "C"
+  reagent: "C"
+  join {
+    a1: 1
+    a2: 0
+    btype: SS_SINGLE_BOND
+  }
+}

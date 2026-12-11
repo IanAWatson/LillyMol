@@ -1,11 +1,20 @@
-(0 Reaction
-  (A C Comment "Simple_H_Replacement.add_amino")
-  (0 Scaffold
-    (A C smarts "[CH>0D<3]")
-  )
-  (1 Sidechain
-    (A C smiles "N(C)(C) SHR.add_amino")
-    (A C smarts "N(C)C")
-    (A I join (0 0))
-  )
-)
+name: "Simple_H_Replacement.add_amino"
+scaffold {
+  id: 0
+  smarts: "[CH>0D<3]"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}
+sidechain {
+  id: 1
+  smarts: "N(C)C"
+  reagent: "N(C)C SHR.add_amino"
+  join {
+    a1: 0
+    a2: 0
+    btype: SS_SINGLE_BOND
+  }
+}

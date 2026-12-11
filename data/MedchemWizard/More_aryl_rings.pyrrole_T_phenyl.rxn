@@ -1,20 +1,53 @@
-(0 Reaction
-# [c:1][n;H1][c:2]>>[c:1]cc[c:2] pyrrole --> phenyl
-
-  (A C Comment "More_aryl_rings.pyrrole_T_phenyl")
-  (0 Scaffold
-    (A C smarts "[nH]1[cR1][cR1][cR1]c1")
-    (A I break_bond (0 1))
-    (A C change_element "0 C")
-    (A I single_bond (1 2))
-    (A I double_bond (2 3))
-    (A I single_bond (3 4))
-    (A I double_bond (4 0))
-  )
-  (1 Sidechain
-    (A C smiles "C")
-    (A C smarts "C")
-    (A I join (0 0 1))
-    (A I join (1 0 2))
-  )
-)
+name: "More_aryl_rings.pyrrole_T_phenyl"
+scaffold {
+  id: 0
+  make_bond {
+    a1: 1
+    a2: 2
+    btype: SS_SINGLE_BOND
+  }
+  make_bond {
+    a1: 2
+    a2: 3
+    btype: SS_DOUBLE_BOND
+  }
+  make_bond {
+    a1: 3
+    a2: 4
+    btype: SS_SINGLE_BOND
+  }
+  make_bond {
+    a1: 4
+    a2: 0
+    btype: SS_DOUBLE_BOND
+  }
+  break_bond {
+    a1: 0
+    a2: 1
+  }
+  change_element {
+    atom: 0
+    element: "C"
+  }
+  smarts: "[nH]1[cR1][cR1][cR1]c1"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}
+sidechain {
+  id: 1
+  smarts: "C"
+  reagent: "C"
+  join {
+    a1: 0
+    a2: 0
+    btype: SS_SINGLE_BOND
+  }
+  join {
+    a1: 1
+    a2: 0
+    btype: SS_DOUBLE_BOND
+  }
+}

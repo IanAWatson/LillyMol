@@ -1,11 +1,20 @@
-(0 Reaction
-  (A C Comment "Simple_H_Replacement.add_t-butyl")
-  (0 Scaffold
-    (A C smarts "[CH>0D<3]")
-  )
-  (1 Sidechain
-    (A C smiles "C(C)(C)(C) SHR.add_t-butyl")
-    (A C smarts "C(C)(C)C")
-    (A I join (0 0))
-  )
-)
+name: "Simple_H_Replacement.add_t-butyl"
+scaffold {
+  id: 0
+  smarts: "[CH>0D<3]"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}
+sidechain {
+  id: 1
+  smarts: "C(C)(C)C"
+  reagent: "C(C)(C)C SHR.add_t-butyl"
+  join {
+    a1: 0
+    a2: 0
+    btype: SS_SINGLE_BOND
+  }
+}

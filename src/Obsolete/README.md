@@ -6,3 +6,6 @@ Much of this probably does not build.
 
 Released because if retained inside Lilly it will definitely never be
 used for anything, if released maybe.
+
+The `ring_closure*` sources were retired in favour of the Medchem Wizard
+tools. They are retained for reference and have no build targets.

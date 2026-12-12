@@ -347,20 +347,6 @@ cc_proto_library(
 )
 
 proto_library(
-    name = "ring_closure_proto",
-    srcs = [
-        "ring_closure.proto",
-    ],
-)
-
-cc_proto_library(
-    name = "ring_closure_cc_proto",
-    deps = [
-        ":ring_closure_proto",
-    ],
-)
-
-proto_library(
     name = "replacement_ring_proto",
     srcs = [
         "replacement_ring.proto",
@@ -1929,19 +1915,6 @@ cc_binary(
         "//Molecule_Lib:iwmolecule",
         "//Molecule_Lib:moleculeio",
         "@com_google_absl//absl/container:flat_hash_set",
-    ],
-)
-
-cc_binary(
-    name = "ring_closure",
-    srcs = [
-        "ring_closure_main.cc",
-    ],
-    deps = [
-        ":ring_closure_lib",
-        "//Foundational/cmdline:iwcmdline",
-        "//Molecule_Lib:iwmolecule",
-        "//Molecule_Lib:moleculeio",
     ],
 )
 
@@ -3634,20 +3607,6 @@ cc_library(
         "//visibility:public",
     ],
     deps = [
-        "//Molecule_Lib:iwmolecule",
-    ],
-)
-
-cc_library(
-    name = "ring_closure_lib",
-    srcs = [
-        "ring_closure.cc",
-    ],
-    hdrs = [
-        "ring_closure.h",
-    ],
-    deps = [
-        ":ring_closure_cc_proto",
         "//Molecule_Lib:iwmolecule",
     ],
 )

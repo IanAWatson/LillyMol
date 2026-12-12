@@ -22,8 +22,8 @@ cc_library(
 """,
 )
 
-# Note that this includes a libf2c that might be different from @local_f2c.
-# definitely possibility of problems...
+# BioByte supplies its own libf2c runtime alongside libBB.
+# This vendor dependency is separate from the native LillyMol implementations.
 local_path_override(
     name = "biobyte",
     path= "/lrlhps/apps/gc3tk/c3tk-core/lib/biobyte/linux-64/",

@@ -130,19 +130,20 @@ A bare name means `//Molecule_Tools:<name>`. A full label such as
 `//nanobind:tsubstructure` also works. Bazel builds only what those targets need.
 
 `make third_party` builds only the third-party dependencies, using the same
-opt-in variables described below. For example, `BUILD_F2C=1 make third_party`
-builds f2c for `jwdip` and `jwsadb`.
+opt-in variables described below. For example, `BUILD_BDB=1 make third_party`
+builds BerkeleyDB.
 
 ### What each target needs
 
-Targets not listed need nothing beyond the library.
+Targets not listed need nothing beyond the library. The `jwdip` and `jwsadb`
+[surface/volume calculations](docs/Molecule_Tools/smolvol.md) and
+[u3b alignment](docs/Molecule_Lib/u3b.md) now use native C++.
 
 | Target | Needs beyond the library | Set this |
 |---|---|---|
 | `Molecule_Lib`, InChI support | InChI | `BUILD_INCHI=1` |
 | `Utilities/General`: `interpolate_qualified` | xgboost | `BUILD_XGBOOST=1` |
 | `Utilities/GFP_Tools`: `nndata2bdb` | BerkeleyDB (static) | `BUILD_BDB=1` |
-| `Molecule_Tools`: `jwdip`, `jwsadb` | f2c | `BUILD_F2C=1` |
 | `Molecule_Tools_Bdb`, `BerkeleyDB` | BerkeleyDB (static) | `BUILD_BDB=1` |
 | `nanobind`: `lillymol_bdb` | BerkeleyDB (shared) | `BUILD_BDB=1` |
 | `nanobind`: `lillymol_depict` | coordgen | `BUILD_SCHRODINGER_2D=1` |
@@ -152,8 +153,8 @@ need no third-party dependencies. `Foundational` and `Utilities/General` are
 otherwise free of them.
 
 The Python bindings are not part of `make library`. Build them with `BUILD_PYTHON=1`,
-or with `make advance`. `PYTHON_ONLY=1` also exists in `build_linux.sh`, but it still
-builds f2c, because `BUILD_F2C` is set unless `BUILD_LIBRARY_ONLY` is set.
+or with `make advance`. `PYTHON_ONLY=1` in `build_linux.sh` builds only the Python
+bindings and their shared-library dependencies.
 
 # Detailed Instructions
 
@@ -228,8 +229,6 @@ These third party dependencies are downloaded and built by the
 Each dependency is built only if its shell variable is set:
 
 - **BerkeleyDb** (`BUILD_BDB`): used for key/value database.
-- **f2c/libf2c** (`BUILD_F2C`): some Fortran in LillyMol, needed only by `jwdip` and
-  `jwsadb`. The full build sets it. Library-only builds do not.
 - **xgboost** (`BUILD_XGBOOST`): used for XGBoost models.
 - **InChi** (`BUILD_INCHI`): InChI bindings.
 - **nlopt** (`BUILD_NLOPT`): an optimisation library.

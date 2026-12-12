@@ -83,13 +83,9 @@ fi
 echo "Using THREADS=${THREADS}"
 
 # Step 2: third party dependencies, built by build_third_party.sh.
-# f2c is only needed by jwdip and jwsadb, so library-only builds skip it.
-if [[ ! -v BUILD_LIBRARY_ONLY ]] ; then
-    BUILD_F2C=1
-fi
 # Flags can be set inside this script (BUILD_PYTHON implies BUILD_BDB), so export
 # them explicitly for build_third_party.sh. Unset variables stay unset.
-export REPO_HOME THREADS BUILD_F2C BUILD_BDB BUILD_XGBOOST BUILD_INCHI
+export REPO_HOME THREADS BUILD_BDB BUILD_XGBOOST BUILD_INCHI
 export BUILD_NLOPT BUILD_LIGHTGBM BUILD_SCHRODINGER_2D
 ./build_third_party.sh || exit 1
 

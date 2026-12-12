@@ -1319,7 +1319,6 @@ cc_binary(
     srcs = [
         "jwsadb.cc",
     ],
-    tags = ["fortran"],
     deps = [
         ":comma",
         ":read_control_file",
@@ -3719,20 +3718,18 @@ cc_library(
     name = "surface_area_molvol",
     srcs = [
         "jwrandom_preset_array.h",
-        "smolvol.c",
         "surface_area_molvol.cc",
     ],
     hdrs = [
         "surface_area_molvol.h",
     ],
-    tags = ["fortran"],
     visibility = [
         "//visibility:public",
     ],
     deps = [
+        ":smolvol",
         "//Molecule_Lib:iw_vdw",
         "//Molecule_Lib:iwmolecule",
-        "@third_party//:f2c",
     ],
 )
 
@@ -4369,4 +4366,22 @@ py_test(
     srcs = ["dbf_cli_test.py"],
     args = ["$(location :dbf)"],
     data = [":dbf"],
+)
+
+cc_library(
+    name = "smolvol",
+    srcs = ["smolvol.cc"],
+    hdrs = ["smolvol.h"],
+)
+
+cc_test(
+    name = "smolvol_test",
+    srcs = ["smolvol_test.cc"],
+    deps = [":smolvol", "@googletest//:gtest_main"],
+)
+
+cc_test(
+    name = "surface_area_molvol_test",
+    srcs = ["surface_area_molvol_test.cc"],
+    deps = [":surface_area_molvol", "//Molecule_Lib:moleculeio", "@googletest//:gtest_main"],
 )

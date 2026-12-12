@@ -2,47 +2,19 @@
   interface to molvol
 */
 
-#include <stdlib.h>
+#include <cmath>
+#include <memory>
+#include <vector>
 #include <iostream>
 
 #include "Molecule_Lib/molecule.h"
 
 #include "surface_area_molvol.h"
+#include "smolvol.h"
 #include "jwrandom_preset_array.h"
-
-extern "C" void volume_ (uint64_t *);
 
 using std::cerr;
 using std::endl;
-
-// n_Max must be the same as in volume.f
-
-#define n_Max 901
-
-struct RawData
-{
-  double x_Chain[n_Max];
-  double y_Chain[n_Max];
-  double z_Chain[n_Max];
-  double Radii[n_Max];
-  double RefRadius;
-  int    n_Bonds;
-};
-
-extern struct RawData rawdata_;
-
-
-/*
-  We get our results from this common block
-*/
-
-struct MyResults
-{
-  double atomic_volume[n_Max];
-  double atomic_area[n_Max];
-};
-
-extern struct MyResults volumeoutput_;
 
 Surface_Area_Molvol::Surface_Area_Molvol ()
 {
@@ -134,93 +106,50 @@ Surface_Area_Molvol::_wobble_structure (Molecule & m)
 
 extern int verbose;
 
-static void
-copy_coordinates_to_common_blocks (const Molecule & m, double RMax_Radius)
-{
-  int matoms = m.natoms ();
-
-  for (int i = 0; i < matoms; i++)
-  {
-    const Atom * a = m.atomi (i);
-
-    rawdata_.x_Chain[i] = a->x () * RMax_Radius;
-    rawdata_.y_Chain[i] = a->y () * RMax_Radius;
-    rawdata_.z_Chain[i] = a->z () * RMax_Radius;
-  }
-
-  return;
-}
-
 int
-Surface_Area_Molvol::_molvol (Molecule & m,
-                              area_t * area,
-                              area_t & total_area,
-                              volume_t & volume)
-{
-  int matoms = m.natoms ();
-
-// molvol uses n_bonds where we would think of atoms. Not sure why...
-// also, the n_Spheres variable in MOLVOL seems to be unused...
-
-  rawdata_.RefRadius = 0.0;
-  rawdata_.n_Bonds = matoms;
-  //  rawdata_.n_Bondsm1 = matoms - 1;
-  //  rawdata_.n_Spheres = 0;
-
-  double MaxRadius = 0.0;
-  for (int i = 0; i < matoms; i++)
-  {
-    rawdata_.Radii[i] += _probe_radius;
-
-    if (rawdata_.Radii[i] > MaxRadius)
-      MaxRadius = rawdata_.Radii[i];
+Surface_Area_Molvol::_molvol(Molecule& m, const vdw_radius_t* radii,
+                           area_t* area, area_t& total_area, volume_t& volume) {
+  const int matoms = m.natoms();
+  std::vector<smolvol::Sphere> spheres(matoms);
+  std::vector<double> atomic_volumes(matoms);
+  for (int i = 0; i < matoms; ++i) {
+    spheres[i]._radius = radii[i] + _probe_radius;
+    if (!std::isfinite(spheres[i]._radius) || spheres[i]._radius <= 0) {
+      return 0;
+    }
   }
-
-// Rescale radii with the maximum radius
-
-  double RMax_Radius = 1.0 / MaxRadius;
-  for (int i = 0; i < matoms; i++)
-  {
-    rawdata_.Radii[i]   *= RMax_Radius;
-  }
-
-  rawdata_.RefRadius = MaxRadius;
-
-  copy_coordinates_to_common_blocks (m, RMax_Radius);
 
   int wobbles_this_molecule = 0;
-  while (wobbles_this_molecule <= _max_wobble)
-  {
-    uint64_t error_encountered=0;
-    volume_ (&error_encountered);
-
-    if (! error_encountered)     // great, we are done
+  while (true) {
+    for (int i = 0; i < matoms; ++i) {
+      const Atom& atom = m.atom(i);
+      spheres[i]._x = atom.x();
+      spheres[i]._y = atom.y();
+      spheres[i]._z = atom.z();
+    }
+    if (smolvol::Calculate(spheres, atomic_volumes, std::span<double>(area, matoms))) {
       break;
-
-    wobbles_this_molecule++;
-
-    if (verbose)
+    }
+    if (wobbles_this_molecule == _max_wobble) {
+      return 0;
+    }
+    ++wobbles_this_molecule;
+    if (verbose) {
       cerr << "Molecule needs to be wobbled " << wobbles_this_molecule << endl;
-
-    _wobble_structure (m);
-    copy_coordinates_to_common_blocks(m, RMax_Radius);
+    }
+    _wobble_structure(m);
   }
-
-  if (wobbles_this_molecule > _max_wobble)
-    return 0;
 
   _wobbled[wobbles_this_molecule]++;
-
+  if (wobbles_this_molecule > 0) {
+    ++_molecules_wobbled;
+  }
   volume = 0.0;
   total_area = 0.0;
-
-  for (int i = 0; i < matoms; i++)
-  {
-    volume += volumeoutput_.atomic_volume[i];
-    area[i] = volumeoutput_.atomic_area[i];
-    total_area   += area[i];
+  for (int i = 0; i < matoms; ++i) {
+    volume += atomic_volumes[i];
+    total_area += area[i];
   }
-
   return 1;
 }
 
@@ -232,13 +161,22 @@ Surface_Area_Molvol::surface_area(Molecule & m,
 {
   int matoms = m.natoms ();
 
-  if (matoms > n_Max)
+  if (matoms == 0 || matoms > smolvol::kMaxSpheres || area == nullptr ||
+      _max_wobble < 0 || !std::isfinite(_probe_radius) || _probe_radius < 0)
   {
-    cerr << "Surface_Area_Molvol::compute_surface_area: too many atoms " << matoms << " in '" << m.name () << "'\n";
+    cerr << "Surface_Area_Molvol::compute_surface_area: invalid input, atom count " << matoms << " in '" << m.name () << "'\n";
     return 0;
   }
 
-  if (! assign_vdw_radii (m, _vdw_radius_type, rawdata_.Radii))
+  for (const Atom* atom : m) {
+    if (!std::isfinite(atom->x()) || !std::isfinite(atom->y()) ||
+        !std::isfinite(atom->z())) {
+      cerr << "Surface_Area_Molvol::surface_area: non-finite coordinates\n";
+      return 0;
+    }
+  }
+  std::vector<vdw_radius_t> radii(matoms);
+  if (! assign_vdw_radii (m, _vdw_radius_type, radii.data()))
   {
     cerr << "Cannot assign Van der Walls radii, type " << _vdw_radius_type << endl;
     return 0;
@@ -246,12 +184,12 @@ Surface_Area_Molvol::surface_area(Molecule & m,
 
   _molecules_processed++;
 
-  Coordinates * coords;
+  std::unique_ptr<Coordinates[]> coords;
 
   if (_save_coordinates)
   {
-    coords = new Coordinates[matoms];
-    m.get_coords (coords);
+    coords = std::make_unique<Coordinates[]>(matoms);
+    m.get_coords(coords.get());
   }
   else
     coords = nullptr;
@@ -259,12 +197,11 @@ Surface_Area_Molvol::surface_area(Molecule & m,
   if (_wobble_first)
     _wobble_structure (m);    // found things work better if we do a first wobble
 
-  int rc = _molvol (m, area, total_area, volume);
+  int rc = _molvol(m, radii.data(), area, total_area, volume);
 
   if (nullptr != coords)
   {
-    m.setxyz (coords);
-    delete [] coords;
+    m.setxyz(coords.get());
   }
 
   return rc;

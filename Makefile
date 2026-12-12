@@ -56,7 +56,7 @@ library:
 	cd src && REPO_HOME=$(REPO_HOME) BUILD_LIBRARY_ONLY=1 ./$(BUILD_SCRIPT)
 
 # Only the third party dependencies, using the same opt-in flags as build_linux.sh.
-# For example, BUILD_F2C=1 make third_party builds f2c for jwdip and jwsadb.
+# For example, BUILD_BDB=1 make third_party builds BerkeleyDB.
 third_party:
 	@echo "Build platform: $(UNAME)"
 	cd src && REPO_HOME=$(REPO_HOME) ./build_third_party.sh

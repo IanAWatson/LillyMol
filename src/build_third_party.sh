@@ -4,8 +4,6 @@
 #
 # Normally called from build_linux.sh (or `make third_party` / `make library`).
 # Each dependency is opt-in:
-#   BUILD_F2C        f2c/libf2c, needed only by jwdip and jwsadb in Molecule_Tools.
-#                    build_linux.sh sets this unless BUILD_LIBRARY_ONLY is set.
 #   BUILD_BDB        BerkeleyDB, needed by BerkeleyDB and Molecule_Tools_Bdb.
 #   BUILD_INCHI, BUILD_XGBOOST, BUILD_NLOPT, BUILD_LIGHTGBM,
 #   BUILD_SCHRODINGER_2D
@@ -69,32 +67,6 @@ fi
 # If we clone the repo we must build it, even if the
 # file being checked is still present.
 declare -i must_build
-
-# f2c is only needed by jwdip and jwsadb. It is fetched from netlib, so it is
-# opt-in: build_linux.sh sets BUILD_F2C unless BUILD_LIBRARY_ONLY is set.
-if [[ -v BUILD_F2C ]] ; then
-  must_build=0
-  if [[ ! -s 'f2c.tar.gz' ]] ; then
-      wget -O f2c.tar.gz https://www.netlib.org/f2c/src.tgz
-      tar -zxvf f2c.tar.gz
-      mv src f2c  # change the non descriptive name
-      must_build=1
-  fi
-  if [[ ${must_build} -eq 1 || ! -s 'f2c/cds.o' ]] ; then  # check for an arbitrary object file
-      (cd f2c && make -f makefile.u)
-  fi
-
-  must_build=0
-  if [[ ! -s 'libf2c.zip' ]] ; then
-      wget https://www.netlib.org/f2c/libf2c.zip
-      mkdir libf2c
-      (cd libf2c && unzip ../libf2c.zip)
-      must_build=1
-  fi
-  if [[ ${must_build} -eq 1 || ! -s 'libf2c/libf2c.a' ]] ; then
-      (cd libf2c && make -f makefile.u)
-  fi
-fi
 
 # Planarity support proved problematic in many ways. Originally made part of
 # iwdescr and molecule_filter, but it does not really perceive the kinds of

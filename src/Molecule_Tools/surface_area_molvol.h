@@ -42,7 +42,7 @@ class Surface_Area_Molvol
 
     void _wobble_structure (Molecule & m);
 
-    int _molvol (Molecule & m,
+    int _molvol (Molecule & m, const vdw_radius_t* radii,
                  area_t * area,
                  area_t & total_area,
                  volume_t & volume);

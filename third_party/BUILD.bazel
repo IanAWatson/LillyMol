@@ -56,14 +56,6 @@ cc_library(
 )
 
 cc_library(
-    name = "f2c",
-    srcs = ["libf2c/libf2c.a"],
-    hdrs = ["libf2c/f2c.h"],
-    strip_include_prefix = "libf2c",
-    visibility = ["//visibility:public"],
-)
-
-cc_library(
     name = "coordgen",
     srcs = ["lib/libcoordgen.a"],
     defines = ["STATIC_COORDGEN"],

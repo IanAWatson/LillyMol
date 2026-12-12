@@ -405,7 +405,7 @@ Infrastructure. Some tools need to process features that do not cross zero.
 CATS pharmacaphore fetures, also fingerprint generator -CATS
 
 ## jwdip
-Descriptor generator.
+Descriptor generator. Uses the native C++ [surface/volume calculation](Molecule_Tools/smolvol.md).
 
 ## jwdist
 Descriptor generator.
@@ -424,6 +424,7 @@ Descriptor generator.
 
 ## jwsadb
 Descriptor generator. Ideas from publications from Peter Jurs publications.
+Uses the native C++ [surface/volume calculation](Molecule_Tools/smolvol.md).
 
 ## kstat_correlated
 Identify and remove correlated features

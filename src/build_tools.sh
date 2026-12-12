@@ -10,8 +10,8 @@
 #
 # A bare name means //Molecule_Tools:<name>. Bazel builds only what each target needs,
 # including the library code it links, so run `make library` first or let this build it.
-# If a target needs a third party library that has not been built (f2c for jwdip and
-# jwsadb), build it with: BUILD_F2C=1 make third_party
+# Optional third party dependencies can be built with the corresponding
+# BUILD_* flags and make third_party; see build_third_party.sh.
 
 if [[ ! -v REPO_HOME ]] ; then
     REPO_HOME=$(dirname $(dirname  "$(realpath "$0")"))

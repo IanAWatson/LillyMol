@@ -230,8 +230,8 @@ Reaction_3D_Replace::process(Molecule& m, const Set_of_Atoms* scaffold_embedding
   int* moving = new_int(matoms);
   std::unique_ptr<int[]> free_moving(moving);
 
-  // u3b_ will fail if given just one atom. In that case we can do a simple
-  // translation.
+  // With one atom the optimal rotation is not unique. Use a simple
+  // translation directly.
   if (moving_atoms.size() == 1) {
     identify_moving_atoms_by_atom_number(m, moving_atoms[0], moving_atoms[0], moving);
     return DoTranslation(m, c1, c2, moving);

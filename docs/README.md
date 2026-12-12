@@ -706,6 +706,8 @@ Identify the fraction of a molecule implied by matched atoms.
 ## substructure_mcs
 
 ## superimpose_by_matched_atoms
+Uses native C++ [weighted rigid alignment](Molecule_Lib/u3b.md).
+
 Geometric superimposition based on matched query atoms.
 
 ## svmfp_error_vs_distance

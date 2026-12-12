@@ -22,15 +22,6 @@ config_setting(
 #    srcs = glob([":charge_assigner/**"]),
 #)
 
-#genrule(
-#  name = 'gfortran_iw',
-#  srcs = [
-#    'u3b.f',
-#  ],
-#  outs = ['u3b.o'],
-#  cmd = 'gfortran -O3 -c -o $(OUTS) u3b.f'
-#)
-
 proto_library(
     name = "atom_type_ext_proto",
     srcs = [
@@ -258,7 +249,7 @@ py_proto_library(
 
 cc_library(
     name = "u3b",
-    srcs = ["u3b.c", "f2c.h"],
+    srcs = ["u3b.cc"],
     hdrs = ["u3b.h"],
     visibility = ["//visibility:public"],
     linkopts = ["-lm"],

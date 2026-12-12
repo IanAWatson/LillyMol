@@ -64,10 +64,10 @@ build:native --cxxopt=-mtune=native
 # build:avx512 --copt=-mavx512f --copt=-mavx512cd
 
 
-# Taken from https://docs.bazel.build/versions/main/tutorial/cc-toolchain-config.html
-# No longer works. TODO:ianwatson re-enable clang as a compiler.
-# build:clang_config --crosstool_top=//toolchain:clang_suite
-# build:clang_config --host_crosstool_top=@bazel_tools//tools/cpp:toolchain
+# Select an installed Clang using Bazel's local compiler detection. Explicit
+# --repo_env=CC=/path/to/clang and CXX flags can override the PATH defaults.
+build:clang --repo_env=CC=clang
+build:clang --repo_env=CXX=clang++
 
 # DO not redefine test
 # https://github.com/bazelbuild/bazel/issues/13186

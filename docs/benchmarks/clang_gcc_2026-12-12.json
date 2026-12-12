@@ -1,0 +1,382 @@
+{
+  "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.10",
+  "machine": "x86_64",
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "repeats": 5,
+  "threads": 8,
+  "inputs": {
+    "smiles": {
+      "path": "/home/ian/rand100k.smi",
+      "bytes": 7449205,
+      "sha256": "eb42718c27a1c65085987f0625420c007db0d7fcbbff1bea2f4219acff7e66a8"
+    },
+    "dicer_smiles": {
+      "path": "/home/ian/rand10k.smi",
+      "bytes": 769391,
+      "sha256": "15334810b21ae2dcfcfc25d8010b2df1a99e9d9ff8e7026d5e4b2a716c441523"
+    },
+    "fingerprints": {
+      "path": "/tmp/lillymol-compiler-bench/first20k.gfp",
+      "bytes": 12082101,
+      "sha256": "48e4e58c8e827025e03fb8a871d3b31bf5c32440f73b54568675de8c5650868d"
+    },
+    "queries": {
+      "path": "/home/ian/LillyMol_IWFORK/data/queries/fragment_descriptors/queries.smt",
+      "bytes": 4126,
+      "sha256": "0de59319e1b47255525e42f619f6bc4d9111f4dcbcf442daf5d534220e73d1eb"
+    }
+  },
+  "workloads": [
+    {
+      "name": "fileconv_smiles",
+      "executable": "fileconv",
+      "arguments": [
+        "-g",
+        "all",
+        "-f",
+        "large",
+        "-o",
+        "smi",
+        "-S",
+        "-",
+        "/home/ian/rand100k.smi"
+      ],
+      "correctness": {
+        "gcc": {
+          "bytes": 7449186,
+          "sha256": "289bda53ef4a3cb97b97b95497717a1f3b6047b4ce4b5fe9d8fe64df4936928c"
+        },
+        "clang": {
+          "bytes": 7449186,
+          "sha256": "289bda53ef4a3cb97b97b95497717a1f3b6047b4ce4b5fe9d8fe64df4936928c"
+        }
+      },
+      "seconds": {
+        "gcc": [
+          2.9908886800985783,
+          3.1748875419143587,
+          3.1182596390135586,
+          3.0907831070944667,
+          3.0973703488707542
+        ],
+        "clang": [
+          2.980029688915238,
+          2.9812257399316877,
+          3.234397262101993,
+          3.1638424769043922,
+          2.954131464008242
+        ]
+      },
+      "outputs_identical": true,
+      "median_seconds": {
+        "gcc": 3.0973703488707542,
+        "clang": 2.9812257399316877
+      },
+      "clang_over_gcc": 0.962502188677111
+    },
+    {
+      "name": "fileconv_unique_smiles",
+      "executable": "fileconv",
+      "arguments": [
+        "-g",
+        "all",
+        "-f",
+        "large",
+        "-o",
+        "usmi",
+        "-S",
+        "-",
+        "/home/ian/rand100k.smi"
+      ],
+      "correctness": {
+        "gcc": {
+          "bytes": 7011472,
+          "sha256": "f5d56ac567b317b22cb34230535e417a8cac2db15a7f0a0e913e8e72cdfb47d1"
+        },
+        "clang": {
+          "bytes": 7011472,
+          "sha256": "f5d56ac567b317b22cb34230535e417a8cac2db15a7f0a0e913e8e72cdfb47d1"
+        }
+      },
+      "seconds": {
+        "gcc": [
+          4.881253719795495,
+          4.8794268779456615,
+          4.920584484934807,
+          4.91065206984058,
+          5.0394457508809865
+        ],
+        "clang": [
+          5.074593168916181,
+          4.972666478017345,
+          4.942838270915672,
+          4.941575806122273,
+          4.914121354930103
+        ]
+      },
+      "outputs_identical": true,
+      "median_seconds": {
+        "gcc": 4.91065206984058,
+        "clang": 4.942838270915672
+      },
+      "clang_over_gcc": 1.0065543639861532
+    },
+    {
+      "name": "tsubstructure_fragments",
+      "executable": "tsubstructure",
+      "arguments": [
+        "-g",
+        "all",
+        "-u",
+        "-M",
+        "nokekule",
+        "-a",
+        "-q",
+        "S:/home/ian/LillyMol_IWFORK/data/queries/fragment_descriptors/queries.smt",
+        "/home/ian/rand100k.smi"
+      ],
+      "correctness": {
+        "gcc": {
+          "bytes": 18379977,
+          "sha256": "cad267b1b249b5ac68059ea019a2daa7bd776d737697f6c5c1e4cabcce23a4ef"
+        },
+        "clang": {
+          "bytes": 18379977,
+          "sha256": "cad267b1b249b5ac68059ea019a2daa7bd776d737697f6c5c1e4cabcce23a4ef"
+        }
+      },
+      "seconds": {
+        "gcc": [
+          18.193001433974132,
+          18.265140223084018,
+          17.92809879593551,
+          18.13136737421155,
+          17.922031114110723
+        ],
+        "clang": [
+          18.779539383016527,
+          18.812385122058913,
+          19.068439758149907,
+          18.57058177795261,
+          18.830543947871774
+        ]
+      },
+      "outputs_identical": true,
+      "median_seconds": {
+        "gcc": 18.13136737421155,
+        "clang": 18.812385122058913
+      },
+      "clang_over_gcc": 1.037560197959255
+    },
+    {
+      "name": "dicer_three_cuts",
+      "executable": "dicer",
+      "arguments": [
+        "-k",
+        "3",
+        "-B",
+        "bCCD3",
+        "-B",
+        "nbamide",
+        "-B",
+        "brcb",
+        "-c",
+        "-g",
+        "all",
+        "-M",
+        "16",
+        "-M",
+        "maxnr=9",
+        "/home/ian/rand10k.smi"
+      ],
+      "correctness": {
+        "gcc": {
+          "bytes": 12825983,
+          "sha256": "8f6ff9c94de7d90b8a15c3abc57694f465bf2441df85e60753cc5faac7220f85"
+        },
+        "clang": {
+          "bytes": 12825983,
+          "sha256": "8f6ff9c94de7d90b8a15c3abc57694f465bf2441df85e60753cc5faac7220f85"
+        }
+      },
+      "seconds": {
+        "gcc": [
+          8.607474277960137,
+          8.53538630506955,
+          8.770157190971076,
+          8.559696479002014,
+          8.623348147142678
+        ],
+        "clang": [
+          8.505255762953311,
+          8.549329853150994,
+          8.701936683850363,
+          8.679854450048879,
+          8.81693427101709
+        ]
+      },
+      "outputs_identical": true,
+      "median_seconds": {
+        "gcc": 8.607474277960137,
+        "clang": 8.679854450048879
+      },
+      "clang_over_gcc": 1.0084089908086133
+    },
+    {
+      "name": "leader_one_thread",
+      "executable": "gfp_leader_standard",
+      "arguments": [
+        "-t",
+        "0.35",
+        "-h",
+        "1",
+        "/tmp/lillymol-compiler-bench/first20k.gfp"
+      ],
+      "correctness": {
+        "gcc": {
+          "bytes": 2078173,
+          "sha256": "1f3af7b2bae047b7085a3fe65b7b2e37548890981c186b3ac404249c96d11064"
+        },
+        "clang": {
+          "bytes": 2078173,
+          "sha256": "1f3af7b2bae047b7085a3fe65b7b2e37548890981c186b3ac404249c96d11064"
+        }
+      },
+      "seconds": {
+        "gcc": [
+          2.216191885061562,
+          2.3215763228945434,
+          2.209939040010795,
+          2.35011198814027,
+          2.300664131063968
+        ],
+        "clang": [
+          2.1453130170702934,
+          1.9893472760450095,
+          2.234687065007165,
+          1.9787140260450542,
+          1.9556617769412696
+        ]
+      },
+      "outputs_identical": true,
+      "median_seconds": {
+        "gcc": 2.300664131063968,
+        "clang": 1.9893472760450095
+      },
+      "clang_over_gcc": 0.8646839185192206
+    },
+    {
+      "name": "leader_parallel",
+      "executable": "gfp_leader_standard",
+      "arguments": [
+        "-t",
+        "0.35",
+        "-h",
+        "8",
+        "/tmp/lillymol-compiler-bench/first20k.gfp"
+      ],
+      "correctness": {
+        "gcc": {
+          "bytes": 2078173,
+          "sha256": "1f3af7b2bae047b7085a3fe65b7b2e37548890981c186b3ac404249c96d11064"
+        },
+        "clang": {
+          "bytes": 2078173,
+          "sha256": "1f3af7b2bae047b7085a3fe65b7b2e37548890981c186b3ac404249c96d11064"
+        }
+      },
+      "seconds": {
+        "gcc": [
+          0.6336355451494455,
+          0.6328021429944783,
+          0.7351792769040912,
+          0.631097064120695,
+          0.7391326050274074
+        ],
+        "clang": [
+          0.6668136981315911,
+          0.5551632239948958,
+          0.5545964280609041,
+          0.5500996478367597,
+          0.587269936921075
+        ]
+      },
+      "outputs_identical": true,
+      "median_seconds": {
+        "gcc": 0.6336355451494455,
+        "clang": 0.5551632239948958
+      },
+      "clang_over_gcc": 0.8761554307436434
+    }
+  ],
+  "binaries": {
+    "gcc": {
+      "fileconv": {
+        "path": "/tmp/lillymol-compiler-bench/gcc/fileconv",
+        "sha256": "8f6f4fe470d5e4cd9aee0b97bd69627dfb0ec90d7f59fe8f149b0e4034c5c6a1"
+      },
+      "tsubstructure": {
+        "path": "/tmp/lillymol-compiler-bench/gcc/tsubstructure",
+        "sha256": "9cb8f140e5a4130467aa09a7fc1b009de4e3b5cdfe740d6c1390e98d7e4b33e7"
+      },
+      "dicer": {
+        "path": "/tmp/lillymol-compiler-bench/gcc/dicer",
+        "sha256": "c37af62dfed5c6fd9b27dffec170fef91f5f499a353b2e8f9fc6f84b3727534e"
+      },
+      "gfp_leader_standard": {
+        "path": "/tmp/lillymol-compiler-bench/gcc/gfp_leader_standard",
+        "sha256": "94031a698839c9ac7189c181b19d2f5d4b1db5d5569c76b446654d7579c4970b"
+      }
+    },
+    "clang": {
+      "fileconv": {
+        "path": "/tmp/lillymol-compiler-bench/clang/fileconv",
+        "sha256": "d1b6789a22154a1a338f104e57b01671359fc285c9700a99c9c05de419ea15ba"
+      },
+      "tsubstructure": {
+        "path": "/tmp/lillymol-compiler-bench/clang/tsubstructure",
+        "sha256": "744a0a8abb5b24cb22839592862ef3a41a964034d2330d38217dbc234e74b40f"
+      },
+      "dicer": {
+        "path": "/tmp/lillymol-compiler-bench/clang/dicer",
+        "sha256": "5050d13351da9a78c6ab4b6ca65ee33d997a77e0a98d2992fdf3da3316fe8f14"
+      },
+      "gfp_leader_standard": {
+        "path": "/tmp/lillymol-compiler-bench/clang/gfp_leader_standard",
+        "sha256": "7633a105ca38eb47384ae2b3f7918f1986c5fc0a8ba0ba21f8be75ad5e3024dc"
+      }
+    }
+  },
+  "openmp_environment": {
+    "OMP_DYNAMIC": "FALSE",
+    "OMP_NUM_THREADS": "8"
+  },
+  "build": {
+    "source_commit": "9a92bc59 plus the compiler configuration/OpenMP link changes described in the report",
+    "gcc": "15.2.0",
+    "clang": "21.1.8",
+    "flags": [
+      "-c",
+      "opt",
+      "--config=native"
+    ],
+    "standard_library": "GCC 15 libstdc++ headers; shared libstdc++6 package 16-20260322-1ubuntu1",
+    "gcc_openmp": "libgomp1 package 16-20260322-1ubuntu1",
+    "clang_openmp": "LLVM libomp 18.1.8",
+    "clang_header_configuration": "BAZEL_CXXOPTS=-idirafter:/usr/lib/llvm-18/lib/clang/18/include",
+    "clang_link_configuration": "-L/usr/lib/llvm-18/lib"
+  }
+}

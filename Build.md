@@ -71,9 +71,10 @@ module load bazelisk
 ```
 If you are NOT building the python bindings, Bazel or Bazelisk is equivalent.
 
-The software requires a gcc version of at least version 12. This version of LillyMol
-uses some fairly recent c++ features, which require a recent compiler. The software
-has been tested with gcc15.
+LillyMol requires a recent C++ compiler (GCC 12 or newer for GCC builds).
+Linux builds have been tested with GCC 15 and Clang 21 using libstdc++.
+See [Building with Clang on Linux](#building-with-clang-on-linux) for compiler
+selection; Mac builds already use Clang.
 
 If you use the module system
 ```
@@ -325,6 +326,56 @@ When building for release, it is convenient to include the git hash and
 the date of the build in the executables. That is not necessary, omit those if not needed.
 Note that because the date is included with cxxopt, this _will_ cause a daily
 recompile. While this is hardly desirable, the benefits are many.
+
+## Building with Clang on Linux
+
+Use `--config=clang` to select installed `clang`/`clang++` via Bazel's local
+compiler detection. No custom CROSSTOOL definitions or compiler-toolchain BUILD
+files are needed. To select a particular installed version, override the paths:
+
+```shell
+cd src
+bazelisk $(./output_user_root.sh) --output_base=/tmp/lillymol-clang-bazel build \
+  -c opt --config=native --config=clang \
+  --repo_env=CC=/usr/bin/clang-21 \
+  --repo_env=CXX=/usr/bin/clang++-21 \
+  //Molecule_Tools:fileconv //Molecule_Tools:tsubstructure \
+  //Molecule_Tools:dicer //Utilities/GFP_Tools:gfp_leader_standard
+```
+
+The separate output base preserves the default GCC build for comparison. Its
+first build must compile dependencies again. `--config=native` is appropriate
+for local benchmarks; omit it for portable binaries. Keep Linux's libstdc++ for
+an initial trial rather than also switching the C++ standard library.
+
+OpenMP tools additionally need an OpenMP development package suitable for the
+selected Clang, including `omp.h` and a linkable LLVM runtime. For example,
+distributions may provide `libomp-21-dev` for Clang 21. Linux OpenMP targets pass
+`-fopenmp` at both compile and link time, allowing GCC to select libgomp and
+Clang to select libomp. The Mac/Homebrew handling is unchanged.
+
+If only another compatible LLVM OpenMP installation is available, tell Bazel
+about its system include directory and library directory. The local Clang 21
+trial used the installed LLVM 18 OpenMP development files with these additional
+flags:
+
+```shell
+--repo_env=BAZEL_CXXOPTS=-idirafter:/usr/lib/llvm-18/lib/clang/18/include \
+--linkopt=-L/usr/lib/llvm-18/lib
+```
+
+These paths are examples, not repository defaults. `BAZEL_CXXOPTS` uses colon
+separators between arguments. Supplying the directory through compiler
+configuration lets Bazel recognize it as a system-header directory; an arbitrary
+absolute `-I`/`-isystem` in a target's options can instead fail header validation.
+Prefer the matching development package when available. Third-party GCC-specific
+warning flags can produce harmless unknown-warning-option messages from Clang.
+
+Compare outputs and run regressions before comparing runtime. Compiler and
+OpenMP runtime changes can affect performance and floating-point rounding;
+Clang-built binaries are not assumed to produce identical last digits on every
+workload. See [the compiler comparison](docs/benchmarks/clang_gcc_2026-12-12.md)
+for the tested workloads, results and reproduction instructions.
 
 ## Troubleshooting
 

@@ -5,6 +5,8 @@ load("@com_google_protobuf//bazel:cc_proto_library.bzl", "cc_proto_library")
 load("@com_google_protobuf//bazel:cc_proto_library.bzl", "cc_proto_library")
 load("@rules_proto//proto:defs.bzl", "proto_library")
 
+# On Linux, link OpenMP via -fopenmp so the compiler selects its own runtime
+# (libgomp for GCC, libomp for Clang), rather than naming libgomp directly.
 config_setting(
     name = "darwin",
     constraint_values = ["@platforms//os:osx"]
@@ -239,7 +241,7 @@ cc_library(
     }),
     linkopts = select({
         ":darwin": ["-Xclang", "-fopenmp"],
-        "//conditions:default": ["-lgomp"],
+        "//conditions:default": ["-fopenmp"],
     }),
     deps = [":diversity_sampling", "//Foundational/accumulator"] + select({
         ":darwin": ["@homebrew_openmp"],
@@ -296,7 +298,7 @@ cc_binary(
     }),
     linkopts = select ({
         ":darwin": ["-Xclang", "-fopenmp"],
-        "//conditions:default": ["-lgomp"]
+        "//conditions:default": ["-fopenmp"]
     }),
     deps = [
         ":diversity_sampling",
@@ -329,7 +331,7 @@ cc_binary(
     }),
     linkopts = select ({
         ":darwin": ["-Xclang", "-fopenmp"],
-        "//conditions:default": ["-lgomp"]
+        "//conditions:default": ["-fopenmp"]
     }),
     deps = [
         "//Foundational/iwstring:string_with_commas",
@@ -478,7 +480,7 @@ cc_binary(
     }),
     linkopts = select ({
         ":darwin": ["-Xclang", "-fopenmp"],
-        "//conditions:default": ["-lgomp"]
+        "//conditions:default": ["-fopenmp"]
     }),
     tags = [
         "omp",
@@ -673,7 +675,7 @@ cc_binary(
     }),
     linkopts = select ({
         ":darwin": ["-Xclang", "-fopenmp"],
-        "//conditions:default": ["-lgomp"]
+        "//conditions:default": ["-fopenmp"]
     }),
     tags = [
         "omp",
@@ -703,7 +705,7 @@ cc_binary(
     }),
     linkopts = select ({
         ":darwin": ["-Xclang", "-fopenmp"],
-        "//conditions:default": ["-lgomp"]
+        "//conditions:default": ["-fopenmp"]
     }),
     tags = [
         "omp",
@@ -826,7 +828,7 @@ cc_binary(
     }),
     linkopts = select ({
         ":darwin": ["-Xclang", "-fopenmp"],
-        "//conditions:default": ["-lgomp"]
+        "//conditions:default": ["-fopenmp"]
     }),
     tags = [
         "omp",
@@ -1229,7 +1231,7 @@ cc_binary(
     }),
     linkopts = select ({
         ":darwin": ["-Xclang", "-fopenmp"],
-        "//conditions:default": ["-lgomp"]
+        "//conditions:default": ["-fopenmp"]
     }),
     tags = [
         "omp",

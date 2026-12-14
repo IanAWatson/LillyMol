@@ -236,9 +236,9 @@ Each dependency is built only if its shell variable is set:
 
 - **BerkeleyDb** (`BUILD_BDB`): used for key/value database.
 - **xgboost** (`BUILD_XGBOOST`): used for XGBoost models.
-- **InChi** (`BUILD_INCHI`): InChI bindings.
-- **nlopt** (`BUILD_NLOPT`): an optimisation library.
-- **LightGBM** (`BUILD_LIGHTGBM`) and **coordgen** (`BUILD_SCHRODINGER_2D`).
+- **InChi** (`BUILD_INCHI`): optional InChI bindings.
+- **nlopt** (`BUILD_NLOPT`): optional optimisation library.
+- **coordgen** (`BUILD_SCHRODINGER_2D`): optional 2d structure depiction.
 
 Note that BerkeleyDB and Python bindings are only built if requested. 
 In [Makefile](/Makefile) you will see use of the shell variables
@@ -259,7 +259,16 @@ Bazel needs to be able to store its cache on a local disk, *not* NFS. When build
 inside Lilly, I have used `--output_user_root=/node/scratch/${USER}` to
 use local scratch storage for Bazel's cache. Note that if there is a
 recycling policy in place for the cache, you may see unexpected outcomes.
-Purge the cache completely to start afresh. 
+Purge the cache completely to start afresh. Shell variable OUTPUT_USER_ROOT
+can also be used to designate the location of bazel's cache - this is
+detected by the script `output_user_root.sh` in the src directory. Inside
+Lilly, a common operation is
+```
+export OUTPUT_USER_ROOT=/node/scratch/${USER}/bazel<some number>
+bazelisk $(output_user_root.sh) ...
+```
+where 'some number' is adjusted once per day.
+
 
 If outside Lilly, the 'build_linux.sh' script will check to
 see if your HOME directory is on an NFS mounted file system, and if so, will

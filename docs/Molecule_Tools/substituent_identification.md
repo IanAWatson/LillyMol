@@ -4,6 +4,11 @@ This tool fragments molecules and stores fragments and their contexts in a
 BerkeleyDB database. This database can then be used to suggest new molecules
 that are highly likely to be synthetically feasible.
 
+
+For measured activity changes associated with these substitutions, see
+[substituent_activity](substituent_activity.md). It analyses one exact context
+radius and writes measured-pair observations and transformation summaries.
+
 The tool operates in two modes.
 
 1. Profile existing collections to build a database (the -B option)

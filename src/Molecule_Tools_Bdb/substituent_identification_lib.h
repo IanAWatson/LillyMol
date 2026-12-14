@@ -2,6 +2,7 @@
 #define MOLECULE_TOOLS_BDB_SUBSTITUENT_IDENTIFICATION_LIB_H_
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -20,6 +21,39 @@ struct SubstituentReplacement {
   std::string context_smarts;
 };
 
+// References are valid only for the duration of the callback. Unlike the normal
+// generation API, this reports distinct explanations even for identical products.
+struct SubstituentReplacementEvent {
+  Molecule& molecule;
+  uint32_t radius;
+  uint32_t bit;
+  std::string fragment_lost;
+  std::string fragment_added;
+  std::string context_smarts;
+};
+using SubstituentReplacementCallback =
+    std::function<void(const SubstituentReplacementEvent&)>;
+
+struct SubstituentAnalysisGeneration {
+  uint32_t generated = 0;
+  // Conservative: true if the cap was reached, even if no further products exist.
+  bool limit_reached = false;
+};
+
+// A directed replacement in one fixed-radius context. Fragment SMILES retain
+// isotope 1 on their attachment atom; H denotes implicit hydrogen.
+struct ContextualTransformation {
+  uint32_t id;
+  uint32_t bit;
+  std::string from_fragment;
+  std::string to_fragment;
+};
+struct ContextualProduct {
+  Molecule& molecule;  // Valid only during the callback.
+  uint32_t transformation_id;
+};
+using ContextualProductCallback = std::function<void(const ContextualProduct&)>;
+
 class SubstituentIdentification;
 
 class SubstituentIdentificationLookup {
@@ -34,6 +68,21 @@ class SubstituentIdentificationLookup {
   // Optional donor bit-to-SMARTS database, opened read-only.
   bool OpenContextSmartsDatabase(const std::string& dbname);
   void close();
+  // Select exactly one radius, after opening the database. No smaller-radius fallback.
+  bool SetExactRadius(int radius);
+  bool SetAtomTyping(const std::string& specification);
+  // Database-independent generation using saved, directed context rules. Prepare
+  // after setting atom typing/aromaticity. A parent must be connected, preprocessed
+  // and non-isotopic. Each callback product has exactly one change; duplicates
+  // and alternative explanations are deliberately left to the caller.
+  bool SetContextualTransformations(int radius,
+                                   const std::vector<ContextualTransformation>& rules);
+  int GenerateContextualProducts(const Molecule& parent,
+                                 const ContextualProductCallback& callback);
+  // Streaming analysis: no product-level deduplication or donor-name exclusion.
+  // The callback must not retain or modify the product molecule.
+  int AnalyseReplacements(Molecule& m, const SubstituentReplacementCallback& callback,
+                          SubstituentAnalysisGeneration& statistics);
   bool AddQueryFromSmarts(const std::string& smarts);
   void set_default_new_molecule_starting_points(int s);
   void set_min_shell_radius(int s);

@@ -1,3 +1,5 @@
+load("@rules_python//python:defs.bzl", "py_test")
+load("@com_google_protobuf//bazel:py_proto_library.bzl", "py_proto_library")
 load("@rules_proto//proto:defs.bzl", "proto_library")
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_proto_library", "cc_library", "cc_test")
 load("@com_google_protobuf//bazel:cc_proto_library.bzl", "cc_proto_library")
@@ -692,4 +694,75 @@ cc_test(
         "@third_party//:berkeley_static",
         "@googletest//:gtest_main",
     ],
+)
+
+cc_binary(
+    name = "substituent_activity",
+    srcs = ["substituent_activity.cc"],
+    tags = ["berkeleydb"],
+    deps = [
+        ":substituent_identification_lib",
+        ":substituent_activity_cc_proto",
+        "@com_google_protobuf//:protobuf",
+        "@fmt//:fmt",
+        "//Foundational/cmdline:iwcmdline",
+        "//Foundational/data_source:iwstring_data_source",
+        "//Foundational/iwmisc",
+        "//Molecule_Lib:iwmolecule",
+        "//Molecule_Lib:moleculeio",
+    ],
+)
+
+proto_library(
+    name = "substituent_activity_proto",
+    srcs = ["substituent_activity.proto"],
+)
+
+cc_proto_library(
+    name = "substituent_activity_cc_proto",
+    deps = [":substituent_activity_proto"],
+)
+
+py_proto_library(
+    name = "substituent_activity_py_proto",
+    deps = [":substituent_activity_proto"],
+)
+
+py_test(
+    name = "substituent_activity_proto_test",
+    srcs = ["substituent_activity_proto_test.py"],
+    args = ["$(location :substituent_activity)", "$(location :substituent_identification)"],
+    data = [":substituent_activity", ":substituent_identification"],
+    tags = ["berkeleydb"],
+    deps = [":substituent_activity_py_proto"],
+)
+
+cc_binary(
+    name = "substituent_activity_generate",
+    srcs = ["substituent_activity_generate.cc"],
+    tags = ["berkeleydb"],
+    deps = [
+        ":substituent_identification_lib",
+        ":substituent_activity_cc_proto",
+        "//Foundational/cmdline:iwcmdline",
+        "//Foundational/iwmisc",
+        "//Molecule_Lib:iwmolecule",
+        "//Molecule_Lib:moleculeio",
+        "@com_google_protobuf//:protobuf",
+        "@fmt//:fmt",
+        "@zlib",
+    ],
+)
+
+py_test(
+    name = "substituent_activity_generate_test",
+    srcs = ["substituent_activity_generate_test.py"],
+    args = [
+        "$(location :substituent_activity_generate)",
+        "$(location :substituent_activity)",
+        "$(location :substituent_identification)",
+    ],
+    data = [":substituent_activity_generate", ":substituent_activity", ":substituent_identification"],
+    tags = ["berkeleydb"],
+    deps = [":substituent_activity_py_proto"],
 )

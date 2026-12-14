@@ -693,6 +693,14 @@ Compute Spearman rank for tabular data.
 ## stratified_samples
 Infrastructure. Used when forming train/test splits in svmfp_calibrate.
 
+## substituent_activity_generate
+Generate single-substitution products using observed local-context activity effects.
+See [substituent_activity_generate](Molecule_Tools/substituent_activity_generate.md).
+
+## substituent_activity
+Measure activity changes for observed substituent replacements within one local
+context radius. See [substituent_activity](Molecule_Tools/substituent_activity.md).
+
 ## substituent_identification
 Implements CREM-like functionality [substituent_identification](Molecule_Tools/substituent_identification.md).
 

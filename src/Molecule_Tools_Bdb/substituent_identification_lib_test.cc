@@ -157,3 +157,78 @@ TEST(SubstituentIdentificationLookup, DonorContextSmartsMatchesProducts) {
   lookup.close();
   lookup.close();
 }
+
+TEST(SubstituentIdentificationLookup, AnalysisStreamsExplanationsAtOneRadius) {
+  const std::string tmpdir = MakeTempDir();
+  ASSERT_FALSE(tmpdir.empty());
+  WriteTextFile(tmpdir + "/input.smi", "CCC propane\nCCO ethanol\nCCN ethylamine\n");
+  std::vector<std::string> args = {"substituent_identification", "-B", "-d",
+      tmpdir + "/subs.bdb", "-R", "2", "-w", "1", "-M", "2", "-Y", "dbproto",
+      "-Y", "bit2smt=" + tmpdir + "/context.bdb", tmpdir + "/input.smi"};
+  std::vector<char*> argv;
+  for (std::string& arg : args) {
+    argv.push_back(arg.data());
+  }
+  ASSERT_EQ(SubstituentIdentificationMain(argv.size(), argv.data()), 0);
+  SubstituentIdentificationLookup lookup;
+  ASSERT_FALSE(lookup.SetExactRadius(1));
+  ASSERT_TRUE(lookup.AddDatabase(tmpdir + "/subs.bdb"));
+  ASSERT_FALSE(lookup.SetExactRadius(3));
+  ASSERT_TRUE(lookup.SetExactRadius(1));
+  ASSERT_TRUE(lookup.OpenContextSmartsDatabase(tmpdir + "/context.bdb"));
+  lookup.set_default_new_molecule_starting_points(1);
+  lookup.set_write_fragments_added(1);
+  lookup.set_remove_isotopes_from_product(1);
+  lookup.set_max_substituent_size(2);
+  Molecule m;
+  ASSERT_TRUE(m.build_from_smiles("CC ethanol"));
+  uint32_t count = 0;
+  uint32_t context_bit = 0;
+  bool saw_same_named_donor_product = false;
+  Molecule expected;
+  ASSERT_TRUE(expected.build_from_smiles("CCO"));
+  const IWString expected_smiles = expected.unique_smiles();
+  SubstituentAnalysisGeneration statistics;
+  ASSERT_TRUE(lookup.AnalyseReplacements(m, [&](const SubstituentReplacementEvent& event) {
+    ++count;
+    context_bit = event.bit;
+    EXPECT_EQ(event.radius, 1u);
+    EXPECT_FALSE(event.context_smarts.empty());
+    EXPECT_FALSE(event.fragment_lost.empty());
+    EXPECT_FALSE(event.fragment_added.empty());
+    EXPECT_EQ(event.molecule.number_isotopic_atoms(), 0);
+    saw_same_named_donor_product |= event.molecule.unique_smiles() == expected_smiles;
+  }, statistics));
+  EXPECT_GT(count, 0u);
+  EXPECT_EQ(statistics.generated, count);
+  EXPECT_FALSE(statistics.limit_reached);
+  // The donor name equals the input name, but these are different structures.
+  // Donor-name filtering must not suppress this measured-pair candidate.
+  EXPECT_TRUE(saw_same_named_donor_product);
+  // The consumer can apply compiled rules with no donor/context databases.
+  SubstituentIdentificationLookup direct;
+  ASSERT_TRUE(direct.SetContextualTransformations(1, {{71, context_bit, "[1NH3]", "H"}}));
+  Molecule parent;
+  ASSERT_TRUE(parent.build_from_smiles("CCN"));
+  Molecule ethane;
+  ASSERT_TRUE(ethane.build_from_smiles("CC"));
+  const IWString parent_smiles = parent.unique_smiles();
+  uint32_t products = 0;
+  ASSERT_TRUE(direct.GenerateContextualProducts(parent, [&](const ContextualProduct& product) {
+    ++products;
+    EXPECT_EQ(product.transformation_id, 71u);
+    EXPECT_EQ(product.molecule.unique_smiles(), ethane.unique_smiles());
+    EXPECT_EQ(product.molecule.number_isotopic_atoms(), 0);
+  }));
+  EXPECT_EQ(products, 1u);
+  EXPECT_EQ(parent.unique_smiles(), parent_smiles);
+  // Invalid compilation leaves the existing rule set usable.
+  EXPECT_FALSE(direct.SetContextualTransformations(1, {{72, context_bit, "H", "O"}}));
+  EXPECT_FALSE(direct.SetContextualTransformations(1, {{72, context_bit, "H", "H"}}));
+  EXPECT_TRUE(direct.GenerateContextualProducts(parent, [](const auto&) {}));
+  lookup.set_max_molecules_per_input_molecule(1);
+  ASSERT_TRUE(m.build_from_smiles("CC ethanol"));
+  ASSERT_TRUE(lookup.AnalyseReplacements(m, [](const auto&) {}, statistics));
+  EXPECT_EQ(statistics.generated, 1u);
+  EXPECT_TRUE(statistics.limit_reached);
+}

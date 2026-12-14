@@ -563,6 +563,15 @@ struct ReplacementProduct {
   const const_IWSubstring& fragment_added;
 };
 
+struct PreparedContextualReplacement {
+  uint32_t id;
+  // Null means replace the departing fragment with implicit hydrogen.
+  std::unique_ptr<Molecule> fragment;
+  atom_number_t attachment;
+};
+using ContextualIndex = std::unordered_map<uint32_t,
+    std::unordered_map<std::string, std::vector<PreparedContextualReplacement>>>;
+
 class SubstituentIdentification {
  private:
   int _verbose;
@@ -671,6 +680,17 @@ class SubstituentIdentification {
   // If non-null, normal replacement products are collected here instead of
   // being written to the command line output stream.
   std::vector<SubstituentReplacement>* _collected_replacements;
+  const SubstituentReplacementCallback* _analysis_callback = nullptr;
+  SubstituentAnalysisGeneration _analysis_statistics;
+  bool _analysis_read_failed = false;
+  int _exact_radius = -1;
+  int _available_radius = std::numeric_limits<int>::max();
+  int _contextual_radius = -1;
+  ContextualIndex _contextual_index;
+  void ContextualProductsAtSite(Molecule& core, atom_number_t root,
+                               const std::string& lost,
+                               Molecule_Specific_Temporary_Arrays& msta,
+                               const ContextualProductCallback& callback);
 
   int _write_parent_molecule;
 
@@ -734,7 +754,7 @@ class SubstituentIdentification {
   int OkSubstructureQueries(Molecule& m);
 
   int _store_radius();
-  int _get_radius();
+  int _get_radius(int database = 0);
 
   int _get_matched_atoms_to_process(const Set_of_Atoms*);
 
@@ -950,6 +970,23 @@ class SubstituentIdentification {
   int InitialiseDefaultAtomTyping();
   void CloseDatabases();
   bool AddDatabaseForLookup(const std::string& dbname);
+  bool SetAtomTyping(const std::string& specification) {
+    return _atom_typing_specification.build(specification);
+  }
+  bool SetExactRadius(int radius) {
+    if (_ndb == 0 || radius < 0 || radius > _available_radius) {
+      return false;
+    }
+    _exact_radius = radius;
+    _min_shell_radius = radius;
+    return true;
+  }
+  bool SetContextualTransformations(int radius,
+                                   const std::vector<ContextualTransformation>& rules);
+  int GenerateContextualProducts(const Molecule& parent,
+                                 const ContextualProductCallback& callback);
+  int AnalyseReplacements(Molecule& m, const SubstituentReplacementCallback& callback,
+                          SubstituentAnalysisGeneration& statistics);
   bool OpenContextSmartsDatabase(const std::string& dbname);
   bool AddQueryFromSmarts(const std::string& smarts);
   void set_default_new_molecule_starting_points(int s) {
@@ -1105,6 +1142,8 @@ void
 SubstituentIdentification::CloseDatabases() {
   _context_database.reset();
   _context_read_failed = false;
+  _available_radius = std::numeric_limits<int>::max();
+  _exact_radius = -1;
   if (nullptr == _dbs) {
     return;
   }
@@ -1590,7 +1629,8 @@ SubstituentIdentification::_identify_non_ring_single_bonds(Molecule& m,
       continue;
     }
 
-    if (symmetrically_equivalent_to_something_already_found(*b, process_these_pairs, ndx,
+    if (!(_analysis_callback && m.chiral_centres() > 0) &&
+        symmetrically_equivalent_to_something_already_found(*b, process_these_pairs, ndx,
                                                             symmetry_classes)) {
       continue;
     }
@@ -1798,6 +1838,9 @@ SubstituentIdentification::_get_matched_atoms_to_process(const Set_of_Atoms* e) 
 // from the current parent.
 int
 SubstituentIdentification::AlreadyMadeEnoughMolecules(const UsedDuringLookups& lookup_data) const {
+  if (_analysis_callback && _analysis_statistics.limit_reached) {
+    return 1;
+  }
   if (lookup_data.molecules_formed_from_current_molecule() >= _max_molecules_per_input_molecule) {
     return 1;
   }
@@ -1842,13 +1885,32 @@ SubstituentIdentification::_look_for_new_substituents(Molecule& m,
     fragment_lost.smiles = "H";
     fragment_lost.natoms = 1;
 
+    // For analysis, equivalent H growth sites add no independent evidence.
+    // Keep all sites when stereochemistry could distinguish their products.
+    std::vector<int> symmetry;
+    if (_analysis_callback && m.chiral_centres() == 0) {
+      const int* classes = m.symmetry_classes();
+      symmetry.assign(classes, classes + matoms);
+    }
+    std::vector<int> processed_classes(symmetry.empty() ? 0 :
+        *std::max_element(symmetry.begin(), symmetry.end()) + 1, 0);
+    lookup_data.smiles_of_fragment_lost() = "H";
     for (int i = 0; i < matoms; ++i) {
+      if (!symmetry.empty()) {
+        if (processed_classes[symmetry[i]]) {
+          continue;
+        }
+        processed_classes[symmetry[i]] = 1;
+      }
       if (0 == m.hcount(i)) {
         continue;
       }
 
       _look_for_new_substituents(m, i, lookup_data, msta, output);
       queries_hitting_this_molecule++;
+      if (_analysis_callback && AlreadyMadeEnoughMolecules(lookup_data)) {
+        break;
+      }
     }
 
     if (AlreadyMadeEnoughMolecules(lookup_data)) {
@@ -1985,7 +2047,11 @@ SubstituentIdentification::_look_for_new_substituents(
   uint32_t new_molecules_produced = 0;
 
 //cerr << "Radii " << max_shell_radius_formed << " and _min_shell_radius " << _min_shell_radius << '\n';
-  for (int r = max_shell_radius_formed; r >= _min_shell_radius; --r) {
+  if (_exact_radius >= 0 && max_shell_radius_formed < _exact_radius) {
+    return 0;
+  }
+  const int first_radius = _exact_radius >= 0 ? _exact_radius : max_shell_radius_formed;
+  for (int r = first_radius; r >= _min_shell_radius; --r) {
 //  cerr << "Looking for " << b[r] << " at radius " << r << '\n';
     DBKey dbkey{r, b[r]};
 
@@ -2036,7 +2102,11 @@ SubstituentIdentification::_look_for_new_substituents(
 #endif
 
   // cerr << "Radii " << max_shell_radius_formed << " and _min_shell_radius " << _min_shell_radius << '\n';
-  for (int r = max_shell_radius_formed; r >= _min_shell_radius; --r) {
+  if (_exact_radius >= 0 && max_shell_radius_formed < _exact_radius) {
+    return 0;
+  }
+  const int first_radius = _exact_radius >= 0 ? _exact_radius : max_shell_radius_formed;
+  for (int r = first_radius; r >= _min_shell_radius; --r) {
     //cerr << "Looking at radius " << r << '\n';
     DBKey dbkey{r, b[r]};
 
@@ -2137,6 +2207,10 @@ SubstituentIdentification::_look_for_new_substituents_db(
 
 //cerr << "Looking up bit q " << rad_and_bit.b << '\n';
   if (int s = db.get(NULL, &dbkey, &zdata, 0); s != 0) {
+    if (_analysis_callback && s != DB_NOTFOUND) {
+      db.err(s, "Cannot read replacement database");
+      _analysis_read_failed = true;
+    }
     return 0;
   }
 
@@ -2149,6 +2223,7 @@ SubstituentIdentification::_look_for_new_substituents_db(
     substituent_identification::Replacements proto;
     if (!proto.ParseFromString(sv)) {
       cerr << "substituent_identification::_look_for_new_substituents_db:cannot parse proto\n";
+      _analysis_read_failed = true;
       return 0;
     }
 
@@ -2182,12 +2257,17 @@ SubstituentIdentification::_look_for_new_substituents_db(
   assert(_store_protos);
 
   Dbt fromdb;
-  if (db.get(NULL, &dbkey, &fromdb, 0) != 0) {
+  if (int rc = db.get(NULL, &dbkey, &fromdb, 0); rc != 0) {
+    if (_analysis_callback && rc != DB_NOTFOUND) {
+      db.err(rc, "Cannot read replacement database");
+      _analysis_read_failed = true;
+    }
     return 0;
   }
 
   substituent_identification::Replacements proto;
   if (! DbToProto(fromdb, proto)) {
+    _analysis_read_failed = true;
     return 0;
   }
 
@@ -2224,6 +2304,223 @@ SubstituentIdentification::_form_new_molecules(Molecule& m, atom_number_t zatom,
   return rc;
 }
 #endif
+
+// Compile and canonicalise attachment-labelled fragments once, outside the
+// molecule loop. Keep the previous configuration if any rule is invalid.
+bool
+SubstituentIdentification::SetContextualTransformations(
+    int radius, const std::vector<ContextualTransformation>& rules) {
+  if (radius < 0 || radius == std::numeric_limits<int>::max()) {
+    return false;
+  }
+  ContextualIndex index;
+  for (const ContextualTransformation& rule : rules) {
+    Molecule from;
+    std::string key = "H";
+    if (rule.from_fragment != "H") {
+      if (!from.build_from_smiles(rule.from_fragment) ||
+          from.number_isotopic_atoms() != 1 || from.number_isotopic_atoms(1) != 1 ||
+          from.number_fragments() != 1) {
+        cerr << "Invalid departing fragment '" << rule.from_fragment << "'\n";
+        return false;
+      }
+      key = from.unique_smiles().AsString();
+    }
+    PreparedContextualReplacement replacement{rule.id, nullptr, kInvalidAtomNumber};
+    if (rule.to_fragment != "H") {
+      replacement.fragment = std::make_unique<Molecule>();
+      Molecule& fragment = *replacement.fragment;
+      if (!fragment.build_from_smiles(rule.to_fragment) ||
+          fragment.number_isotopic_atoms() != 1 || fragment.number_isotopic_atoms(1) != 1 ||
+          fragment.number_fragments() != 1) {
+        cerr << "Invalid replacement fragment '" << rule.to_fragment << "'\n";
+        return false;
+      }
+      replacement.attachment = fragment.atom_with_isotope(1);
+      if (key == fragment.unique_smiles().AsString()) {
+        cerr << "Contextual replacement makes no change\n";
+        return false;
+      }
+    } else if (key == "H") {
+      return false;
+    }
+    index[rule.bit][key].push_back(std::move(replacement));
+  }
+  _contextual_index = std::move(index);
+  _contextual_radius = radius;
+  return true;
+}
+
+void
+SubstituentIdentification::ContextualProductsAtSite(
+    Molecule& core, atom_number_t root, const std::string& lost,
+    Molecule_Specific_Temporary_Arrays& msta, const ContextualProductCallback& callback) {
+  std::vector<uint32_t> bits(_contextual_radius + 1);
+  if (_compute_environment01(core, root, _contextual_radius, bits.data(), msta) <
+      _contextual_radius) {
+    return;
+  }
+  auto context = _contextual_index.find(bits[_contextual_radius]);
+  if (context == _contextual_index.end()) {
+    return;
+  }
+  auto found = context->second.find(lost);
+  if (found == context->second.end()) {
+    return;
+  }
+  for (const PreparedContextualReplacement& replacement : found->second) {
+    Molecule product(core);
+    if (replacement.fragment) {
+      if (product.hcount(root) == 0) {
+        continue;
+      }
+      // Use the same attachment and valence handling as database generation,
+      // suppressing its optional visual isotope on the retained atom.
+      const int saved = _remove_isotopes_from_product;
+      _remove_isotopes_from_product = 1;
+      const int initial_atoms = product.natoms();
+      AddFragment(product, root, *replacement.fragment, replacement.attachment, SINGLE_BOND);
+      _remove_isotopes_from_product = saved;
+      product.set_isotope(initial_atoms + replacement.attachment, 0);
+    } else {
+      product.unset_all_implicit_hydrogen_information(root);
+      product.set_implicit_hydrogens_known(root, 0);
+      product.recompute_implicit_hydrogens(root);
+    }
+    if (!product.valence_ok()) {
+      continue;
+    }
+    // These pointers were temporary indices into the current parent's arrays.
+    for (int i = 0; i < product.natoms(); ++i) {
+      product.set_user_specified_atom_void_ptr(i, nullptr);
+    }
+    callback(ContextualProduct{product, replacement.id});
+  }
+}
+
+int
+SubstituentIdentification::GenerateContextualProducts(
+    const Molecule& parent, const ContextualProductCallback& callback) {
+  if (_contextual_radius < 0 || !callback || parent.empty() ||
+      parent.number_isotopic_atoms()) {
+    return 0;
+  }
+  Molecule m(parent);
+  if (m.number_fragments() != 1) {
+    return 0;
+  }
+  if (_contextual_index.empty()) {
+    return 1;
+  }
+  const int natoms = m.natoms();
+  std::unique_ptr<int[]> numbers = std::make_unique<int[]>(natoms);
+  Molecule_Specific_Temporary_Arrays msta(natoms);
+  _initialise_msta(m, numbers.get(), msta);
+  std::vector<int> symmetry;
+  if (m.chiral_centres() == 0) {
+    const int* classes = m.symmetry_classes();
+    symmetry.assign(classes, classes + natoms);
+  }
+  std::vector<int> seen(symmetry.empty() ? 0 :
+      *std::max_element(symmetry.begin(), symmetry.end()) + 1, 0);
+  for (int i = 0; i < natoms; ++i) {
+    if (m.hcount(i) == 0) {
+      continue;
+    }
+    if (!symmetry.empty() && seen[symmetry[i]]++) {
+      continue;
+    }
+    ContextualProductsAtSite(m, i, "H", msta, callback);
+  }
+  // Visit both directed sides of every cut. In particular, roots with different
+  // departing fragments must not be collapsed by their atom symmetry class.
+  // Keeping all cuts also avoids stereo ambiguities in endpoint-only symmetry.
+  (void)m.ring_membership();
+  for (const Bond* bond : m.bond_list()) {
+    if (!bond->is_single_bond() || bond->nrings()) {
+      continue;
+    }
+    for (int direction = 0; direction < 2; ++direction) {
+      const atom_number_t removed = direction ? bond->a1() : bond->a2();
+      const atom_number_t retained = direction ? bond->a2() : bond->a1();
+      int* mask = msta.to_remove();
+      // identify_side_of_bond returns the number of OTHER atoms reached: a
+      // valid terminal substituent returns zero, with its atom still marked.
+      // Ring bonds were excluded above, so every directed cut is separable.
+      m.identify_side_of_bond(mask, removed, 1, retained);
+      const int delta = std::count(mask, mask + retained, 1);
+      Molecule core(m);
+      FragmentLost lost;
+      _identify_fragment_being_removed(core, removed, mask, lost);
+      core.remove_atoms(mask);
+      ContextualProductsAtSite(core, retained - delta, lost.smiles.AsString(), msta, callback);
+    }
+  }
+  return 1;
+}
+
+bool
+SubstituentIdentificationLookup::SetContextualTransformations(
+    int radius, const std::vector<ContextualTransformation>& rules) {
+  return _impl->SetContextualTransformations(radius, rules);
+}
+
+int
+SubstituentIdentificationLookup::GenerateContextualProducts(
+    const Molecule& parent, const ContextualProductCallback& callback) {
+  return _impl->GenerateContextualProducts(parent, callback);
+}
+
+int
+SubstituentIdentification::AnalyseReplacements(
+    Molecule& m, const SubstituentReplacementCallback& callback,
+    SubstituentAnalysisGeneration& statistics) {
+  statistics = {};
+  if (_exact_radius < 0 || _exact_radius > _available_radius || !callback ||
+      !_context_database || m.empty() || m.number_isotopic_atoms()) {
+    return 0;
+  }
+  _context_read_failed = false;
+  _analysis_statistics = {};
+  _analysis_read_failed = false;
+  _analysis_callback = &callback;
+  const uint32_t saved_only_add_bond = _only_add_bond;
+  _only_add_bond = SINGLE_BOND;
+  const int saved_write_parent = _write_parent_molecule;
+  const int saved_write_fragments = _write_fragments_added;
+  const int saved_remove_isotopes = _remove_isotopes_from_product;
+  _write_parent_molecule = 0;
+  _write_fragments_added = 1;
+  _remove_isotopes_from_product = 1;
+  UsedDuringLookups lookup_data;
+  lookup_data.PrepareForNewMolecule();
+  IWString_and_File_Descriptor output(1);
+  const int rc = _look_for_new_substituents(m, lookup_data, output);
+  _write_parent_molecule = saved_write_parent;
+  _write_fragments_added = saved_write_fragments;
+  _remove_isotopes_from_product = saved_remove_isotopes;
+  _analysis_callback = nullptr;
+  _only_add_bond = saved_only_add_bond;
+  statistics = _analysis_statistics;
+  return rc && !_context_read_failed && !_analysis_read_failed;
+}
+
+bool
+SubstituentIdentificationLookup::SetAtomTyping(const std::string& specification) {
+  return _impl->SetAtomTyping(specification);
+}
+
+bool
+SubstituentIdentificationLookup::SetExactRadius(int radius) {
+  return _impl->SetExactRadius(radius);
+}
+
+int
+SubstituentIdentificationLookup::AnalyseReplacements(
+    Molecule& m, const SubstituentReplacementCallback& callback,
+    SubstituentAnalysisGeneration& statistics) {
+  return _impl->AnalyseReplacements(m, callback, statistics);
+}
 
 int
 SubstituentIdentification::GenerateReplacements(
@@ -2279,7 +2576,8 @@ SubstituentIdentification::FormNewMolecules(Molecule& m, atom_number_t zatom,
     // TODO:ianwatson figure this out
     rc += FormNewMoleculeAtAtomWithReplacement(m, zatom, fragment_lost, smiles_already_found,
                 rad_and_bit, replacement, already_processed, output);
-    if (rc >= _max_molecules_per_input_molecule) {
+    if ((_analysis_callback && _analysis_statistics.limit_reached) ||
+        rc >= _max_molecules_per_input_molecule) {
       return rc;
     }
   }
@@ -2387,7 +2685,8 @@ SubstituentIdentification::FormNewMoleculeAtAtomWithReplacement(Molecule& m, ato
   }
 
   // string comparisons not fully implemented.
-  if (iwstring::Equals(m.name(), proto.id(0))) {  // maybe molecule being merged with itself
+  // Analysis compares complete structures, not donor names.
+  if (!_analysis_callback && iwstring::Equals(m.name(), proto.id(0))) {
     return 0;
   }
 
@@ -2424,7 +2723,7 @@ SubstituentIdentification::FormNewMoleculeAtAtomWithReplacement(Molecule& m, ato
       IssueInvalidValenceWarning(m, frag, cerr);
     }
     _invalid_valences_ignored++;
-  } else if (_check_already_made(m, smiles_already_found)) {
+  } else if (!_analysis_callback && _check_already_made(m, smiles_already_found)) {
     ;
   } else {
     if (_remove_isotopes_from_product) {
@@ -2461,6 +2760,24 @@ SubstituentIdentification::MakeReplacementProductData(
 void
 SubstituentIdentification::EmitProduct(const ReplacementProduct& product,
                                        IWString_and_File_Descriptor& output) {
+  if (_analysis_callback) {
+    if (_analysis_statistics.generated >= _max_molecules_per_input_molecule) {
+      _analysis_statistics.limit_reached = true;
+      return;
+    }
+    SubstituentReplacementEvent event{product.product,
+        static_cast<uint32_t>(product.rad_and_bit.radius), product.rad_and_bit.b,
+        product.fragment_lost.AsString(), product.fragment_added.AsString(),
+        ContextSmarts(product.rad_and_bit.b)};
+    if (_context_read_failed) {
+      return;
+    }
+    (*_analysis_callback)(event);
+    ++_analysis_statistics.generated;
+    _analysis_statistics.limit_reached =
+        _analysis_statistics.generated >= _max_molecules_per_input_molecule;
+    return;
+  }
   SubstituentReplacement replacement = MakeReplacementProductData(product);
   if (_context_read_failed) {
     return;
@@ -2552,7 +2869,8 @@ SubstituentIdentification::FormNewMoleculeAtAtom(Molecule& m, atom_number_t zato
   }
 
   // string comparisons not fully implemented.
-  if (iwstring::Equals(m.name(), proto.id(0))) {  // maybe molecule being merged with itself
+  // Analysis compares complete structures, not donor names.
+  if (!_analysis_callback && iwstring::Equals(m.name(), proto.id(0))) {
     return 0;
   }
 
@@ -2620,7 +2938,7 @@ SubstituentIdentification::MoleculeIsRejected(Molecule& m,
     return 1;
   } 
 
-  if (lookup_data.ProductMoleculeSeenBefore(m)) {
+  if (!_analysis_callback && lookup_data.ProductMoleculeSeenBefore(m)) {
     return 1;
   }
 
@@ -3647,13 +3965,14 @@ SubstituentIdentification::AddDatabaseForLookup(const std::string& dbname) {
   _dbs = new_dbs.release();
   ++_ndb;
 
+  const int available = _get_radius(_ndb - 1);
+  if (available <= 0) {
+    CloseDatabases();
+    return false;
+  }
+  _available_radius = std::min(_available_radius, available);
   if (_ndb == 1) {
-    const int stored_radius = _get_radius();
-    if (stored_radius <= 0) {
-      CloseDatabases();
-      return false;
-    }
-    _shell_radius = stored_radius;
+    _shell_radius = available;
   }
 
   if (_shell_radius < _min_shell_radius) {
@@ -3700,16 +4019,16 @@ SubstituentIdentification::_store_radius() {
 }
 
 int
-SubstituentIdentification::_get_radius() {
+SubstituentIdentification::_get_radius(int database) {
   Dbt dbkey((void*)RADIUS_KEY, strlen(RADIUS_KEY));
   Dbt zdata;
 
-  int s = _dbs[0]->get(NULL, &dbkey, &zdata, 0);
+  int s = _dbs[database]->get(NULL, &dbkey, &zdata, 0);
 
   if (0 != s) {
     cerr << "SubstituentIdentification::_get_radius:Berkeley database get "
             "operation failed\n";
-    _dbs[0]->err(s, "");
+    _dbs[database]->err(s, "");
     return 0;
   }
 

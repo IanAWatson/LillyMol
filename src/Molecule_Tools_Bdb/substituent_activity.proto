@@ -1,0 +1,99 @@
+syntax = "proto3";
+
+package substituent_activity_proto;
+
+// Settings describe analysis, not verified properties of the donor databases.
+// Consumers must use compatible preprocessing, fingerprinting and atom typing.
+message Configuration {
+  optional uint32 radius = 1;  // One exact radius; no smaller-radius fallback.
+  optional string atom_typing = 2;
+  optional bool remove_chirality = 3;
+  optional bool largest_fragment = 4;
+  optional bool discard_directional_bonds = 5;
+  // Command-line directives in their original order. Empty means engine defaults.
+  repeated string standardisation = 6;
+  repeated string aromaticity = 7;
+  optional uint32 max_added_fragment_atoms = 8;
+  optional uint32 min_donor_examples = 9;
+  optional uint32 max_generated_per_molecule = 10;
+  optional string endpoint = 11;
+  // User-supplied, descriptive only. No conversion or scaling is performed.
+  optional string units = 12;
+  optional string fingerprint_algorithm = 13;
+  optional bool single_bond_substitutions_only = 14;
+  // Input isotope labels remaining after preprocessing are rejected. Isotope 1
+  // in from/to fragment SMILES denotes the attachment atom, never an observation.
+  optional uint32 attachment_isotope = 15;
+}
+
+message MeasuredMolecule {
+  optional string id = 1;
+  optional string smiles = 2;  // Preprocessed unique SMILES used for identity.
+  optional double activity = 3;
+}
+
+message Observation {
+  // Zero-based indices into Analysis.molecule, not atom numbers or external ids.
+  optional uint32 from_molecule = 1;
+  optional uint32 to_molecule = 2;
+  // activity(to) - activity(from). Store the full-precision computed value.
+  optional double delta = 3;
+}
+
+message Statistics {
+  optional uint64 npairs = 1;
+  optional uint64 nmolecules = 2;
+  optional double mean = 3;
+  optional double median = 4;
+  // Sample standard deviation; absent for a single pair, rather than zero.
+  optional double sd = 5;
+  optional double q25 = 6;
+  optional double q75 = 7;
+  optional double min = 8;
+  optional double max = 9;
+  optional double fraction_positive = 10;
+  // Retained separately so reversal handles exactly-zero deltas correctly.
+  optional uint64 positive = 11;
+  optional uint64 negative = 12;
+  optional uint64 zero = 13;
+}
+
+message Transformation {
+  // Canonical fragment SMILES in lexicographic order. H means a hydrogen.
+  // Reverse by exchanging these fields and negating each observed delta.
+  optional string from_fragment = 1;
+  optional string to_fragment = 2;
+  optional uint32 context_bit = 3;
+  // Explanatory donor context, not an exact common core. Fingerprint collisions
+  // and coarse atom typing can group different chemical environments.
+  optional string context_smarts = 4;
+  optional Statistics statistics = 5;
+  // A measured pair occurs once in this group. Other groups can contain the
+  // same pair with another explanation; support is not additive across groups.
+  repeated Observation observation = 6;
+}
+
+message Provenance {
+  repeated string molecule_file = 1;
+  optional string activity_file = 2;
+  repeated string fragment_database = 3;
+  optional string context_database = 4;
+  optional uint64 generated_candidates = 5;
+  optional uint64 observations = 6;
+  optional uint64 duplicate_measurements_collapsed = 7;
+  // Indices into Analysis.molecule. Reaching the cap conservatively marks that
+  // source as potentially incomplete, even if no further products would exist.
+  repeated uint32 capped_molecule = 8 [packed = true];
+}
+
+// One complete Analysis per binary file (not TFDataRecord). Unknown format
+// versions or incompatible settings must be handled explicitly by consumers.
+// Applying transformations is a separate task: version 1 evidence supports one
+// substitution at a time, not addition of effects across sequential changes.
+message Analysis {
+  optional uint32 format_version = 1;
+  optional Configuration configuration = 2;
+  repeated MeasuredMolecule molecule = 3;
+  repeated Transformation transformation = 4;
+  optional Provenance provenance = 5;
+}

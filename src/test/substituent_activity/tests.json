@@ -1,0 +1,4 @@
+{
+  "executable": "substituent_activity",
+  "test": [{"name": "correctness", "shell_script": {"script_name": "run_test.py"}}]
+}

@@ -1607,38 +1607,6 @@ do_same_score_chunked_output(const resizable_array_p<T>& molecules,
 }
 
 
-// Return the index of a point near `ndx` that is the start of an equivalent
-// group within `molecules`.
-template <typename T>
-std::optional<uint32_t>
-Boundary(const resizable_array_p<T>& molecules,
-         uint32_t ndx) {
-  uint32_t istop = molecules.size() - ndx;
-  if (ndx < istop) {
-    istop = ndx;
-  }
-
-  int left = ndx - 1;
-  int right = ndx;
-  const int rstop = molecules.number_elements() - 1;
-  for (uint32_t i = 1; i < istop; ++i) {
-    if (right >= rstop) {
-    } else if (molecules[right]->compare(*molecules[right + 1])) {
-      return right + 1;
-    }
-
-    ++right;
-
-    if (left < 0) {
-    } else if (molecules[left]->compare(*molecules[left + 1])) {
-      return left + 1;
-    }
-    --left;
-  }
-
-  return std::nullopt;
-}
-
 template <typename T>
 int
 SplitIntoChunks(const resizable_array_p<T>& molecules,
@@ -1650,18 +1618,18 @@ SplitIntoChunks(const resizable_array_p<T>& molecules,
 
   uint32_t n = molecules.size();
 
+  // Move each proposed boundary forward to the end of its equivalence
+  // class. Equal values must remain together for downstream deduplication.
+  // Fewer classes than chunks is valid: the remaining files will be empty.
+  // Boundaries are monotonic, so each record is examined at most once here.
   for (uint32_t i = 1; i < number_chunks; ++i) {
-    uint32_t ndx = (n * i / number_chunks);
-    std::optional<uint32_t> o = Boundary(molecules, ndx);
-    if (! o) {
-      cerr << "Cannot find boundary near " << ndx << '\n';
-      return 0;
+    uint32_t ndx = std::max(cstart[i - 1],
+                          static_cast<uint32_t>(static_cast<uint64_t>(n) * i / number_chunks));
+    while (ndx > 0 && ndx < n &&
+           molecules[ndx - 1]->compare(*molecules[ndx]) == 0) {
+      ++ndx;
     }
-    if (*o == cstart[i - 1]) {
-      cerr << "Cannot find unique boundary near " << ndx << '\n';
-      return 0;
-    }
-    cstart[i] = *o;
+    cstart[i] = ndx;
   }
   
   if (verbose) {
@@ -3036,7 +3004,9 @@ msort(int argc, char** argv)
     } else if (splits_contain_equal_values) {
       do_same_score_chunked_output(records, stem_for_chunked_output);
     } else if (number_chunks > 0) {
-      SplitIntoChunks(records, number_chunks, stem_for_chunked_output);
+      if (!SplitIntoChunks(records, number_chunks, stem_for_chunked_output)) {
+        return 3;
+      }
     } else {
       do_chunked_output(records, stem_for_chunked_output);
     }

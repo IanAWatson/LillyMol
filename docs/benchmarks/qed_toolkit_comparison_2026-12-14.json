@@ -1,0 +1,113 @@
+{
+  "python": "3.15.2",
+  "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "rdkit": "2026.09.2",
+  "molecules": 99999,
+  "repeats": 3,
+  "input_sha256": "3514aa58d6d7ecc8d447c264292a298b758311d88564833448e7b069c1e7ae8e",
+  "qed_sha256": "109bac6de033614d3e02b5596c11309fa94b8b3ed3ca1294df684d423038a67a",
+  "lillymol_module": "/tmp/lillymol-wheel-check/core-site-final/lillymol.cpython-315-x86_64-linux-gnu.so",
+  "samples": [
+    {
+      "tool": "rdkit",
+      "repeat": 0,
+      "load": 11.362047652015463,
+      "score": 118.58068818389438,
+      "total": 129.94273583590984,
+      "score_sum": 54949.597850998594
+    },
+    {
+      "tool": "lillymol",
+      "repeat": 0,
+      "load": 1.2250816391315311,
+      "score": 22.527993289986625,
+      "total": 23.753074929118156,
+      "score_sum": 55013.49623330496
+    },
+    {
+      "tool": "wrapper",
+      "repeat": 0,
+      "total": 20.031144010135904
+    },
+    {
+      "tool": "lillymol",
+      "repeat": 1,
+      "load": 1.345285221002996,
+      "score": 22.195128474151716,
+      "total": 23.54041369515471,
+      "score_sum": 55013.49623330496
+    },
+    {
+      "tool": "wrapper",
+      "repeat": 1,
+      "total": 19.61620547110215
+    },
+    {
+      "tool": "rdkit",
+      "repeat": 1,
+      "load": 10.258730643894523,
+      "score": 119.22526255017146,
+      "total": 129.483993194066,
+      "score_sum": 54949.597850998594
+    },
+    {
+      "tool": "wrapper",
+      "repeat": 2,
+      "total": 19.898653268115595
+    },
+    {
+      "tool": "rdkit",
+      "repeat": 2,
+      "load": 10.192360549932346,
+      "score": 117.74487091205083,
+      "total": 127.93723146198317,
+      "score_sum": 54949.597850998594
+    },
+    {
+      "tool": "lillymol",
+      "repeat": 2,
+      "load": 1.196162787033245,
+      "score": 22.01378812803887,
+      "total": 23.209950915072113,
+      "score_sum": 55013.49623330496
+    }
+  ],
+  "medians": {
+    "rdkit": {
+      "load": 10.258730643894523,
+      "score": 118.58068818389438,
+      "total": 129.483993194066
+    },
+    "lillymol": {
+      "load": 1.2250816391315311,
+      "score": 22.195128474151716,
+      "total": 23.54041369515471
+    },
+    "wrapper": {
+      "total": 19.898653268115595
+    }
+  },
+  "date": "2026-12-14",
+  "cpu": "Intel Core i7-8700K @ 3.70GHz",
+  "cli_build_flags": "-c opt --config=native",
+  "python_binding_build": "-c opt, hardware-popcount baseline",
+  "source_input_sha256": "eb42718c27a1c65085987f0625420c007db0d7fcbbff1bea2f4219acff7e66a8",
+  "excluded": [
+    [
+      81214,
+      "C1=CC=N2=NC(=CN12)C1=CC=C(C=C1)C(F)(F)F CHEMBL3924478"
+    ]
+  ],
+  "standardisation": false,
+  "weighting": "default mean weights",
+  "notes": [
+    "Three rotating-order sequential trials; no toolkit computations run concurrently.",
+    "Python imports and text line reading/tokenisation are outside timed intervals.",
+    "LillyMol load uses slurp and initialises a reusable QED object; RDKit load uses MolFromSmiles with default sanitisation.",
+    "Python scoring includes one call per molecule and collection of the scores in a list.",
+    "QED.sh is unchanged and invoked via a temporary LILLYMOL_HOME tree containing the optimized qed binary and repository query data.",
+    "Wrapper elapsed includes startup, input, calculation and two-column output to /dev/null."
+  ],
+  "lillymol_module_sha256": "02dce6c1b0ff5e9ea0c9a09888ccdc92d76db3b1df43049891e6bec3a7a52f93",
+  "alerts_sha256": "04c53e4d75b5790a2c8f3e270b69460c064e492b6b2229521b1d23aa0d9abc82"
+}

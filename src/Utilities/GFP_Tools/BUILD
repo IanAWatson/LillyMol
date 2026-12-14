@@ -117,6 +117,7 @@ proto_library(
 
 cc_proto_library(
     name = "nn_request_cc_proto",
+    visibility = ["//visibility:public"],
     deps = [
         ":nn_request_proto",
     ],

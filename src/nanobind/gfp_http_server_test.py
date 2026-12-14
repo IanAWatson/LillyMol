@@ -54,6 +54,14 @@ def _testdata_path() -> str:
 
 
 
+class TestModuleCoexistence(unittest.TestCase):
+  def test_core_and_gfp_server_share_descriptors(self):
+    import lillymol
+    mol = lillymol.Molecule()
+    self.assertTrue(mol.build_from_smiles('CCO'))
+    self.assertEqual(mol.natoms(), 3)
+
+
 class GfpNearNeighbourServerNanobindTest(unittest.TestCase):
 
   def setUp(self):

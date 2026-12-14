@@ -165,8 +165,18 @@ copy_python_proto_if_newer() {
 cd "${here}"
 
 copy_if_newer "bazel-bin/nanobind/lillymol.so"
-copy_optional_glob "bazel-bin/nanobind/lillymol_bdb.so"
-copy_optional_glob "bazel-bin/nanobind/lillymol_depict.so"
+# Build scripts specify module selection; manual staging retains auto-detection.
+if [[ ! -v BUILD_PYTHON && ! -v PYTHON_ONLY ]] ; then
+  copy_optional_glob "bazel-bin/nanobind/lillymol_bdb.so"
+  copy_optional_glob "bazel-bin/nanobind/lillymol_depict.so"
+else
+  if [[ ${BUILD_BDB:-0} != 0 ]] ; then
+    copy_required_glob "bazel-bin/nanobind/lillymol_bdb.so"
+  fi
+  if [[ ${BUILD_SCHRODINGER_2D:-0} != 0 ]] ; then
+    copy_required_glob "bazel-bin/nanobind/lillymol_depict.so"
+  fi
+fi
 copy_optional_glob "bazel-bin/nanobind/lillymol_gfp_server.so"
 
 copy_if_newer "bazel-bin/nanobind/lillymol.so.soabi"

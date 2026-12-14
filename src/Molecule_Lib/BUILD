@@ -170,6 +170,11 @@ proto_library(
     ],
 )
 
+py_proto_library(
+    name = "standardise_py_proto",
+    deps = [":standardise_proto"],
+)
+
 cc_proto_library(
     name = "standardise_cc_proto",
     deps = [
@@ -1399,6 +1404,7 @@ cc_shared_library(
         "//Foundational:__subpackages__",
         "//Molecule_Lib:__subpackages__",
         "//Molecule_Tools:__subpackages__",
+        "//Utilities/GFP_Tools:__pkg__",
         "@com_google_absl//:__subpackages__",
         "@fmt//:__subpackages__",
         "@com_google_protobuf//:__subpackages__",
@@ -1416,6 +1422,10 @@ cc_shared_library(
         # aborts at load.
         "//Molecule_Tools:alogp_lib",
         "//Molecule_Tools:xlogp_lib",
+        # Both lillymol and the GFP server use these descriptors. Register them
+        # once in the common runtime so the modules can coexist in one process.
+        "//Utilities/GFP_Tools:nearneighbours_cc_proto",
+        "//Utilities/GFP_Tools:nn_request_cc_proto",
     ],
 )
 

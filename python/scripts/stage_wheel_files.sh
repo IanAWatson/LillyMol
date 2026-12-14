@@ -23,9 +23,14 @@ mkdir -p "${stage_dir}"
 
 nanobind_modules=(
   lillymol
-  lillymol_bdb
   lillymol_gfp_server
 )
+if [[ ${BUILD_BDB:-0} != 0 ]] ; then
+  nanobind_modules+=(lillymol_bdb)
+fi
+if [[ ${BUILD_SCHRODINGER_2D:-0} != 0 ]] ; then
+  nanobind_modules+=(lillymol_depict)
+fi
 
 for module in "${nanobind_modules[@]}" ; do
   source="${lib_dir}/${module}.so"
@@ -49,11 +54,20 @@ for shim in "${src_dir}"/nanobind/python_shims/*.py ; do
   fi
 done
 
-# Private shared libraries needed by extension modules. Keep these at wheel top
-# level; stage copies can later be patched with an $ORIGIN rpath if needed.
-while IFS= read -r lib ; do
-  cp -f "${lib}" "${stage_dir}/"
-done < <(find "${lib_dir}" -maxdepth 1 -type f -name 'lib*.so*' | sort)
+# Record the actual extension ABI, including free-threaded builds. setup.py also
+# verifies this against its interpreter before creating wheel tags.
+if [[ ! -s "${lib_dir}/lillymol.so.soabi" ]] ; then
+  echo "Missing Python ABI marker ${lib_dir}/lillymol.so.soabi" >&2
+  exit 1
+fi
+cp "${lib_dir}/lillymol.so.soabi" "${stage_dir}/"
+
+# Stage only the selected modules' dependency closure. A lib/ directory or Bazel
+# output tree can contain stale BDB libraries after switching build options.
+"${PYTHON:-python3}" "${src_dir}/stage_wheel_dependencies.py" \
+  --stage "${stage_dir}" --source "${lib_dir}" \
+  --source "${repo_home}/lib" --source "${repo_home}/third_party/BDB/lib" \
+  "${nanobind_modules[@]}"
 
 copy_python_file() {
   local source="$1"
@@ -68,10 +82,10 @@ copy_generated_python_file() {
   local relative_path="$1"
   local destination="${stage_dir}/${relative_path}"
 
-  if [[ -s "${src_dir}/${relative_path}" ]] ; then
-    copy_python_file "${src_dir}/${relative_path}" "${destination}"
-  elif [[ -s "${src_dir}/bazel-bin/${relative_path}" ]] ; then
+  if [[ -s "${src_dir}/bazel-bin/${relative_path}" ]] ; then
     copy_python_file "${src_dir}/bazel-bin/${relative_path}" "${destination}"
+  elif [[ -s "${src_dir}/${relative_path}" ]] ; then
+    copy_python_file "${src_dir}/${relative_path}" "${destination}"
   fi
 }
 
@@ -82,6 +96,7 @@ for proto in \
   mol2graph_pb2.py \
   molecule_to_query_pb2.py \
   pharmacophore_pb2.py \
+  standardise_pb2.py \
   substructure_pb2.py \
   reaction_pb2.py \
   toggle_kekule_form_pb2.py ; do
@@ -116,18 +131,6 @@ for package_dir in \
     touch "${package_dir}/__init__.py"
   fi
 done
-
-# If available, make staged shared objects look for private LillyMol shared
-# libraries beside themselves after wheel installation. This modifies only the
-# staged copies, not ${LILLYMOL_HOME}/lib.
-if command -v patchelf >/dev/null 2>&1 ; then
-  while IFS= read -r sofile ; do
-    chmod u+w "${sofile}" || true
-    patchelf --set-rpath '$ORIGIN' "${sofile}"
-  done < <(find "${stage_dir}" -maxdepth 1 -type f -name '*.so*' | sort)
-else
-  echo "patchelf not found; wheel may require LD_LIBRARY_PATH or auditwheel repair" >&2
-fi
 
 cat <<EOF
 Staged LillyMol nanobind wheel files in ${stage_dir}

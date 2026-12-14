@@ -16,7 +16,9 @@
 
 .PHONY: default
 .PHONY: all
-.PHONY: advance vendor library third_party tools
+.PHONY: advance vendor library third_party tools wheel
+
+PYTHON ?= python3
 
 # Determine the operating system
 UNAME := $(shell uname)
@@ -66,6 +68,12 @@ third_party:
 tools:
 	@echo "Build platform: $(UNAME)"
 	cd src && REPO_HOME=$(REPO_HOME) ./build_tools.sh $(TOOLS)
+
+# Build only Python modules and their dependencies, then package python/dist/*.whl.
+# Example: make wheel PYTHON=/path/to/venv/bin/python BUILD_BDB=1
+wheel:
+	@echo "Build platform: $(UNAME)"
+	cd src && REPO_HOME="$(REPO_HOME)" PYTHON="$(PYTHON)" ./build_wheel.sh
 
 build_docker:
 	docker build -f Dockerfile -t lillymolprivate .

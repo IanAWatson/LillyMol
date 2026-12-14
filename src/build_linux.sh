@@ -19,7 +19,7 @@ else
 fi
 
 # Must be invoked from the src directory /path/to/LillyMol/src
-pushd $REPO_HOME/src
+pushd "$REPO_HOME/src"
 
 if [[ ! -s 'MODULE.bazel' ]] ; then
     echo "Must be invoked in the directory with MODULE.bazel" && exit 1
@@ -41,21 +41,13 @@ if [[ -v PYTHON_ONLY ]] ; then
   BUILD_PYTHON=1
 fi
 
-# Seems like splitting out the BerkeleyDB components of the python
-# bindings is needlessly complex at this stage. If python is being
-# built, also build the BerkeleyDB bindings to avoid that complexity.
-
-# This must be set before the third_party section so BerkeleyDB can be built.
-if [[ -v BUILD_PYTHON ]] ; then
-    BUILD_BDB=1
-fi
-
-# If building only the python bindings, do not enable BDB - that is just because
-# I know that the people using this do not need the BerkeleyDB bindings.
-# There is no technical reason for the choice below, change as needed.
-
-if [[ -v PYTHON_ONLY ]] ; then
+# BerkeleyDB is opt-in for all builds, including Python-only builds. An explicit
+# zero is equivalent to leaving BUILD_BDB unset.
+if [[ ${BUILD_BDB:-0} == 0 ]] ; then
   unset BUILD_BDB
+fi
+if [[ ${BUILD_SCHRODINGER_2D:-0} == 0 ]] ; then
+  unset BUILD_SCHRODINGER_2D
 fi
 
 # Create bindir if not already present
@@ -83,8 +75,8 @@ fi
 echo "Using THREADS=${THREADS}"
 
 # Step 2: third party dependencies, built by build_third_party.sh.
-# Flags can be set inside this script (BUILD_PYTHON implies BUILD_BDB), so export
-# them explicitly for build_third_party.sh. Unset variables stay unset.
+# Pass optional dependency settings to build_third_party.sh.
+# Unset variables stay unset.
 export REPO_HOME THREADS BUILD_BDB BUILD_XGBOOST BUILD_INCHI
 export BUILD_NLOPT BUILD_LIGHTGBM BUILD_SCHRODINGER_2D
 ./build_third_party.sh || exit 1
@@ -95,7 +87,7 @@ echo ""
 echo "First task is to build and run C++ unit tests."
 
 # note that we do not check return codes from any of the invocations.
-pushd $REPO_HOME/src
+pushd "$REPO_HOME/src"
 
 declare -i inside_lilly
 if [[ $(hostname -d) =~ 'lilly.com' ]] ; then
@@ -122,6 +114,21 @@ fi
 
 if [[ ${BUILD_NATIVE} -ne 0 ]] ; then
   build_options="${build_options} --config=native"
+fi
+
+# A wheel baseline must not fall back to software bit counting. POPCNT is an
+# explicit x86 requirement, without enabling AVX or other native CPU features.
+# ARM64 provides population count through its baseline SIMD instructions.
+if [[ ${BUILD_HARDWARE_POPCOUNT:-0} != 0 ]] ; then
+  case "$(uname -m)" in
+    x86_64|amd64) build_options="${build_options} --copt=-mpopcnt" ;;
+    arm64|aarch64) ;;
+    *) echo "Unsupported hardware-popcount baseline: $(uname -m)" >&2; exit 1 ;;
+  esac
+fi
+
+if [[ -v BUILD_PYTHON_VERSION ]] ; then
+  build_options="${build_options} --@rules_python//python/config_settings:python_version=${BUILD_PYTHON_VERSION}"
 fi
 
 if [[ -v BUILD_INCHI ]] ; then
@@ -161,27 +168,51 @@ fi
 
 echo "build_options ${build_options}"
 
-# Generate test and standalone-script protos with Bazel on every platform,
-# including Python-only builds. Stage both Python and Ruby bindings.
-${bazel} ${bazel_options} build ${build_options} //test:generated_protos //lillymol_protos:generated_protos || exit 1
-./copy_test_protos.sh || exit 1
-./copy_script_protos.sh || exit 1
-
+# Python-only builds do not need CLI/test protos or unrelated executables.
 if [[ -v PYTHON_ONLY ]] ; then
     echo "Building Python bindings only"
     python_only_targets=(//nanobind:lillymol //nanobind:lillymol_gfp_server //nanobind:lillymol_soabi)
+    if [[ -v BUILD_BDB ]] ; then
+        python_only_targets+=(//nanobind:lillymol_bdb)
+    fi
     if [[ -v BUILD_SCHRODINGER_2D ]] ; then
         python_only_targets+=(//nanobind:lillymol_depict)
     fi
-    ${bazel} ${bazel_options} build ${build_options} "${python_only_targets[@]}"
-    ./copy_shared_libraries.sh $REPO_HOME/lib
+    # Python protos packaged with the bindings, including their imported protos.
+    python_only_targets+=(
+        //Molecule_Lib:atom_type_ext_py_proto
+        //Molecule_Lib:mol2graph_py_proto
+        //Molecule_Lib:pharmacophore_py_proto
+        //Molecule_Lib:standardise_py_proto
+        //Molecule_Lib:substructure_py_proto
+        //Molecule_Lib:reaction_py_proto
+        //Molecule_Tools:dicer_fragments_py_proto
+        //Molecule_Tools:iwdescr_py_proto
+        //Molecule_Tools:xlogp_py_proto
+        //Utilities/GFP_Tools:nearneighbours_py_proto
+        //Utilities/GFP_Tools:nn_request_py_proto
+    )
+    ${bazel} ${bazel_options} build ${build_options} "${python_only_targets[@]}" || exit 1
+    ./copy_shared_libraries.sh "${PYTHON_LIB_DIR:-$REPO_HOME/lib}" || exit 1
     if [[ -v RUN_PYTHON_TESTS ]] ; then
-        ./run_python_unit_tests.sh
+        python_tests=(//nanobind:lillymol_test //nanobind:gfp_http_server_test)
+        if [[ -v BUILD_BDB ]] ; then
+            python_tests+=(//nanobind:lillymol_bdb_test)
+        fi
+        if [[ -v BUILD_SCHRODINGER_2D ]] ; then
+            python_tests+=(//nanobind:lillymol_nb_depict_test)
+        fi
+        ${bazel} ${bazel_options} test ${build_options} "${python_tests[@]}" || exit 1
     fi
     popd
     popd
     exit 0
 fi
+
+# Standalone-script and executable-test protos are needed for ordinary builds.
+${bazel} ${bazel_options} build ${build_options} //test:generated_protos //lillymol_protos:generated_protos || exit 1
+./copy_test_protos.sh || exit 1
+./copy_script_protos.sh || exit 1
 
 # Library only: build and test Foundational and Molecule_Lib, which need none of the
 # third party dependencies unless BUILD_INCHI is set. BerkeleyDB is built only when
@@ -301,7 +332,7 @@ if [[ -v BUILD_PYTHON ]] ; then
         python_targets+=(//nanobind:lillymol_depict)
     fi
     ${bazel} ${bazel_options} build ${build_options} "${python_targets[@]}"
-    ${bazel} ${bazel_options} test ${build_options} --test_env=LILLYMOL_HOME=${LILLYMOL_HOME} //nanobind:all
+    ${bazel} ${bazel_options} test ${build_options} --test_tag_filters="${tmp:-}" --test_env=LILLYMOL_HOME=${LILLYMOL_HOME:-$REPO_HOME} //nanobind:all
     if [[ -v BUILD_SCHRODINGER_2D ]] ; then
         ${bazel} ${bazel_options} test ${build_options} //nanobind:lillymol_nb_depict_test
     fi

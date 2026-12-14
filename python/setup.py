@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 from pathlib import Path
-import shutil
+import json
+import sysconfig
 
 from setuptools import Extension, find_namespace_packages, setup
 from setuptools.command.build_ext import build_ext
@@ -10,9 +11,17 @@ PREBUILT = Path(__file__).parent / "prebuilt"
 
 NANOBIND_MODULES = [
     "lillymol",
-    "lillymol_bdb",
     "lillymol_gfp_server",
 ]
+
+OPTIONAL_MODULES = ["lillymol_bdb", "lillymol_depict"]
+NANOBIND_MODULES += [name for name in OPTIONAL_MODULES if (PREBUILT / f"{name}.so").is_file()]
+if PREBUILT.is_dir():
+  marker = PREBUILT / "lillymol.so.soabi"
+  expected = marker.read_text().strip() if marker.is_file() else "missing ABI marker"
+  actual = sysconfig.get_config_var("SOABI")
+  if expected != actual:
+    raise RuntimeError(f"Python ABI mismatch: wheel interpreter {actual}, extensions {expected}")
 
 COMPATIBILITY_MODULES = [
     "lillymol_atom",
@@ -44,6 +53,12 @@ class BuildPrebuiltExtensions(build_ext):
       raise RuntimeError(
           f"{PREBUILT} does not exist. Run scripts/stage_wheel_files.sh first.")
 
+    # setuptools reuses build/. Remove all old native payloads, including
+    # optional modules and dependencies from a previous BDB/depiction wheel.
+    build_lib = Path(self.build_lib)
+    for pattern in ("*.so*", "*.dylib"):
+      for stale in build_lib.glob(pattern):
+        stale.unlink()
     super().run()
     self._copy_private_shared_libraries()
 
@@ -59,9 +74,15 @@ class BuildPrebuiltExtensions(build_ext):
   def _copy_private_shared_libraries(self):
     build_lib = Path(self.build_lib)
     build_lib.mkdir(parents=True, exist_ok=True)
-    for source in sorted(PREBUILT.glob("lib*.so*")):
-      destination = build_lib / source.name
-      self.copy_file(str(source), str(destination))
+    # Remove stale private dependencies too (notably libdb* after a BDB build).
+    for pattern in ("lib*.so*", "lib*.dylib"):
+      for stale in build_lib.glob(pattern):
+        stale.unlink()
+    names = json.loads((PREBUILT / "wheel_private_libraries.json").read_text())
+    for name in names:
+      source = PREBUILT / name
+      self.copy_file(str(source), str(build_lib / name))
+
 
 
 setup(

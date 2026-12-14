@@ -131,7 +131,7 @@ py_test(
 py_test(
     name = "gfp_http_server_test",
     srcs = ["gfp_http_server_test.py"],
-    data = ["testdata/rand10.gfp"],
+    data = [":lillymol", "testdata/rand10.gfp"],
     deps = [
         ":lillymol_gfp_server",
         "//Utilities/GFP_Tools:gfp_http_server",
@@ -142,6 +142,8 @@ py_test(
 
 nanobind_extension(
     name = "lillymol_bdb",
+    dynamic_deps = ["//Molecule_Lib:molecule_lib_shared"],
+    tags = ["berkeleydb"],
     srcs = ["lillymol_nb_bdb.cc", "lillymol_nb_ring_database.cc"],
     deps = [
         "//Molecule_Lib:iwmolecule",
@@ -157,6 +159,7 @@ nanobind_extension(
 
 py_test(
     name = "lillymol_bdb_test",
+    tags = ["berkeleydb"],
     srcs = ["lillymol_nb_bdb_test.py"],
     main = "lillymol_nb_bdb_test.py",
     data = [

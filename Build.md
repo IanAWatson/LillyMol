@@ -153,6 +153,11 @@ The `nanobind` core targets (`lillymol`, `lillymol_gfp_server`) and `tsubstructu
 need no third-party dependencies. `Foundational` and `Utilities/General` are
 otherwise free of them.
 
+Build a Python wheel with `make wheel PYTHON=/path/to/venv/bin/python`.
+Add `BUILD_BDB=1` for BerkeleyDB bindings; unset or zero omits them. Wheel builds
+use a hardware-popcount CPU baseline, not build-machine-wide native tuning.
+See [Python wheel packaging](docs/python/Build.md#wheel-packaging).
+
 The Python bindings are not part of `make library`. Build them with `BUILD_PYTHON=1`,
 or with `make advance`. `PYTHON_ONLY=1` in `build_linux.sh` builds only the Python
 bindings and their shared-library dependencies.

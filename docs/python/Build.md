@@ -89,30 +89,86 @@ depiction support is not built.
 
 ## Wheel Packaging
 
-The wheel infrastructure lives in `${LILLYMOL_HOME}/python`. It packages
-Bazel-built extension modules and private LillyMol shared libraries; setuptools
-does not compile the C++ code.
+From `${LILLYMOL_HOME}`, use:
+
+```shell
+make wheel PYTHON=/path/to/venv/bin/python
+make wheel PYTHON=/path/to/venv/bin/python BUILD_BDB=1
+```
+
+`PYTHON` defaults to `python3` from PATH. The selected interpreter's version is
+passed to Bazel, and its ABI is checked against the built extensions before the
+wheel is packaged. The corresponding Python toolchain must be available in
+`src/MODULE.bazel`. The packaging frontend is `python -m build`, or `uv build`
+when `build` is unavailable and `uv` is installed. Otherwise install a frontend:
+
+```shell
+uv pip install --python /path/to/venv/bin/python build
+# or: /path/to/venv/bin/python -m pip install build
+```
+
+The target builds only Python extension modules, their C++ dependencies and Python
+protos. It does not build unrelated CLI programs or their tests. BerkeleyDB is
+optional: unset `BUILD_BDB` or use `BUILD_BDB=0` to omit it; `BUILD_BDB=1` builds and
+includes `lillymol_bdb`. The same policy applies to `PYTHON_ONLY=1` and ordinary
+`BUILD_PYTHON=1` builds; Python no longer forces BDB on or off. `make all` and
+`make advance` still explicitly enable BDB. Set `BUILD_SCHRODINGER_2D=1` to also
+include the optional depiction module.
+
+### CPU baseline and portability
+
+A wheel is specific to an operating system, CPU architecture and Python ABI.
+Within that architecture its default CPU baseline **requires hardware population
+count**, since software bit counting would severely degrade fingerprint work.
+On x86-64, `make wheel` explicitly uses `-mpopcnt` for C and C++ compilation; it
+does not enable AVX2, AVX-512 or every instruction available on the build machine.
+On ARM64, the architecture's baseline SIMD population-count support is used,
+without x86 compiler flags. CPUs lacking this hardware baseline are unsupported.
+Runtime-dispatched specialised fingerprint functions may still use additional
+instructions after checking the CPU's capabilities.
+
+Native CPU tuning remains optional:
+
+```shell
+make wheel PYTHON=/path/to/venv/bin/python BUILD_NATIVE=1
+```
+
+Such a wheel may require additional features of the build machine. It should not
+be distributed as a general baseline wheel. The hardware-popcount baseline is
+used for normal wheel builds even though `BUILD_NATIVE` defaults to zero there.
+
+### Packaging and staging
+
+Wheels are written to `${LILLYMOL_HOME}/python/dist`. Wheel staging is isolated
+from the checkout's `lib` directory and includes only selected modules and their
+native dependency closure, avoiding stale BDB binaries. Linux staging requires
+`patchelf` and sets `$ORIGIN`; macOS uses `otool` and `install_name_tool` to refer
+to neighbouring private libraries. System runtime libraries are not bundled.
+The core, GFP server and optional BDB modules share their molecule/protobuf
+runtime so they can be imported together without registering descriptors twice.
+
+Linux distribution compatibility is still a separate concern: a locally built
+wheel is not automatically a manylinux wheel. Build/repair in an appropriate
+environment when distributing across Linux distributions.
+
+For an existing compatible build, the manual packaging route remains available:
 
 ```shell
 cd ${LILLYMOL_HOME}/src
-bazel build -c opt //nanobind:all
 ./copy_shared_libraries.sh ../lib
-
-cd ${LILLYMOL_HOME}/python
-./scripts/stage_wheel_files.sh
-python -m pip install build wheel setuptools
-python -m build --wheel
+cd ../python
+BUILD_BDB=1 PYTHON=/path/to/venv/bin/python ./scripts/stage_wheel_files.sh
+/path/to/venv/bin/python -m build --wheel
 ```
 
-The wheel is written to `${LILLYMOL_HOME}/python/dist`. The generated
-`python/prebuilt`, `python/build`, and `python/dist` directories are build
-artifacts. Commit only the wheel-building infrastructure, not staged binaries or
-generated wheels.
+Pass the same BDB/depiction selection to staging that was used for compilation.
+Packaging checks the ABI, and setuptools removes stale native payloads when
+switching options. Packaging itself does not compile C++ code. The generated
+`python/prebuilt`, `python/build` and `python/dist` directories are build artifacts.
 
-The wheel should install the nanobind-backed `lillymol` module, the
-`lillymol_bdb` BerkeleyDB helper module when BDB support is built, and small
-compatibility modules such as `lillymol_io` and `lillymol_tools` that re-export
-from `lillymol`.
+The base wheel includes `lillymol`, `lillymol_gfp_server`, compatibility shims
+such as `lillymol_io` and `lillymol_tools`, generated Python protos and necessary
+private libraries. See [the wheel README](../../python/README.md).
 
 ## Optional Python dynamic attributes
 

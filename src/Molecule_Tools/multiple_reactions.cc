@@ -5,9 +5,7 @@
 #include <iostream>
 #include <memory>
 #include <optional>
-
-#include "google/protobuf/io/zero_copy_stream.h"
-#include "google/protobuf/io/zero_copy_stream_impl.h"
+#include <string>
 
 #include "Foundational/iwmisc/misc.h"
 #include "Foundational/cmdline/cmdline.h"
@@ -51,20 +49,24 @@ Only in place transformations are applied, so there can be no externally specifi
 
  -C <fname>        textproto containing multiple_reactions.Options proto.
  -R <rxn>          specify one or more reactions.
- -R F:<fname>      file containing multiple reactions.
+ -R F:<fname>      reaction filenames, relative to this list; shell variables expanded.
+                   Blank lines and lines starting with # are ignored.
  -R TFDATA:<fname> file containing serialised ReactionProto::Reaction protos.
  -G <rxn>          one or more old format reactions.
  -r <recursion>    number of recursive invocations (def 0).
  -z i              ignore molecules not matching any queries.
- -z w              write molecules not reacting to output.
+ -z w              write unchanged molecules not matching reactions (also implies -z i).
  -S <fname>        file name stem for output.
  -V <fname>        write products with bad valence to <fname>.
  -V drop           discard products with bad valence - no writing.
  -p                write starting molecule in addition to products.
- -b                perform the substructure search whilever there are matches.
+ -b                repeatedly apply each reaction to its own copy; write the final product.
  -x .              apply all reactions to the starting molecule, generating 1 product. No recursion.
- -x rmat           when applying all reactions, one or more reactions contains atom removals.
-                   if you do not specify this, high probability of incorrect products if any reaction does atom removals.
+ -x rmat           force re-searching after every transformation in cumulative mode.
+                   Atom removals/replacements automatically select re-searching with -x .
+ -a                append reaction names to products.
+ -g ...            chemical standardisation options.
+ -i <type>         input file type (otherwise inferred from the filename).
  -q                do NOT warn about no substructure matches - useful with the `-z w` option.
  -J ...            other options, enter '-J help' for info.
  -c                remove chirality.
@@ -136,6 +138,7 @@ class MultipleReactions {
 
   // We can optionally discard molecules with bad valences.
   int _discard_bad_valence;
+  IWString _bad_valence_fname;
   IWString_and_File_Descriptor _stream_for_bad_valence;
   int _bad_valence_detected;
 
@@ -146,8 +149,8 @@ class MultipleReactions {
   int ReadReactionOldFormat(iwstring_data_source& input, const IWString& fname);
 
   // Read proto forms.
-  int ReadReaction(IWString& fname,
-                          const Sidechain_Match_Conditions& smc);
+  int ReadReaction(IWString& fname, const Sidechain_Match_Conditions& smc,
+                   const IWString& containing_file = IWString());
   int ReadFileOfReactions(IWString& fname,
                           const Sidechain_Match_Conditions& smc);
   int ReadFileOfReactions(const IWString& fname, iwstring_data_source& input,
@@ -155,13 +158,13 @@ class MultipleReactions {
 
   int ReadTfDataReactions(IWString& fname,
                           const Sidechain_Match_Conditions& smc);
-  int ReadTfDataReactions(iw_tf_data_record::TFDataReader& input, const IWString& dirname,
+  int ReadTfDataReactions(iw_tf_data_record::TFDataReader& input, const IWString& reaction_file,
                           const Sidechain_Match_Conditions& smc);
 
   int ReadProtoConfig(IWString& fname,
                           const Sidechain_Match_Conditions& smc);
   int ReadReaction(const multiple_reactions::ReactionAndSidechains& proto,
-                        const Sidechain_Match_Conditions& smc);
+                   const IWString& config_file, const Sidechain_Match_Conditions& smc);
 
   int Process(Molecule& m, Molecule_to_Match& target, IWReaction& rxn,
               resizable_array_p<Molecule>& result);
@@ -171,14 +174,11 @@ class MultipleReactions {
   int ProcessReSearch(Molecule& m, IWReaction& rxn,
                       resizable_array_p<Molecule>& result);
   int ProcessAllReactionsApplied(Molecule& m, resizable_array_p<Molecule>& result);
-  int ProcessAllReactionsAppliedSingleMatch(Molecule& m,
-                        resizable_array_p<Molecule>& result);
+  int ApplyRepeatedly(Molecule& m, IWReaction& rxn);
+  int StoreProduct(std::unique_ptr<Molecule> product,
+                   resizable_array_p<Molecule>& results, bool check_duplicates);
 
   int ViaIterator(Molecule& m, resizable_array_p<Molecule>& results);
-  int ViaIterator(Molecule& m,
-                        int ndx,
-                        Reaction_Iterator* iter,
-                        resizable_array_p<Molecule>& results);
 
   int IsDuplicate(Molecule& m);
   void MaybeAppendRxnName(const IWString& rxnname, Molecule& product);
@@ -191,9 +191,15 @@ class MultipleReactions {
 
   int Preprocess(Molecule& m);
 
+  // Negative: processing failed; zero: no queries matched; positive: number
+  // of matching reactions, even when their products are duplicates or invalid.
   int Process(Molecule& m, resizable_array_p<Molecule>& result);
 
   int Report(std::ostream& output) const;
+  int CheckBadValenceOutput(const Command_Line& cl, const Molecule_Output_Object& output,
+                            const IWString& stem) const;
+  int OpenBadValenceOutput();
+  int CloseBadValenceOutput();
 };
 
 MultipleReactions::MultipleReactions()
@@ -259,7 +265,25 @@ MultipleReactions::Initialise(Command_Line& cl)
     return 0;
   }
 
-  Sidechain_Match_Conditions smc;
+  if (cl.option_present('J')) {
+    const_IWSubstring j;
+    for (int i = 0; cl.value('J', j, i); ++i) {
+      if (j == "noschmsg") {
+        _smc.set_issue_sidechain_no_match_warnings(0);
+        if (_verbose) {
+          cerr << "Will NOT warn about no sidechain query matches\n";
+        }
+      } else if (j == "help") {
+        DisplayDashJQualifiers(0);
+      } else {
+        cerr << "Unrecognised -J qualifier '" << j << "'\n";
+        DisplayDashJQualifiers(1);
+        return 0;
+      }
+    }
+  }
+
+  const Sidechain_Match_Conditions& smc = _smc;
 
   if (cl.option_present('R')) {
     IWString fname;
@@ -297,28 +321,28 @@ MultipleReactions::Initialise(Command_Line& cl)
     }
   }
 
-  for (const IWReaction* r : _rxn) {
-    if (r->number_sidechains() == 0) {
-      continue;
-    }
-
-    for(const Sidechain_Reaction_Site* s : r->sidechains()) {
-      if (s->number_reagents() > 1) {
-        ++_perform_reactions_via_iterator;
-      }
-    }
-  }
-
-  // Always use unique embeddings.
-  for (IWReaction* rxn : _rxn) {
-    rxn->set_find_unique_embeddings_only(1);
-  }
-
   if (cl.option_present('C')) {
     IWString fname = cl.string_value('C');
     if (! ReadProtoConfig(fname, smc)) {
       cerr << "Cannot read proto config file '" << fname << "'\n";
       return 0;
+    }
+  }
+
+  if (_rxn.empty()) {
+    cerr << "No reactions were loaded\n";
+    return 0;
+  }
+  for (IWReaction* rxn : _rxn) {
+    rxn->set_find_unique_embeddings_only(1);
+    for (const Sidechain_Reaction_Site* site : rxn->sidechains()) {
+      if (site->number_reagents() == 0) {
+        cerr << "Reaction '" << rxn->name() << "' has a sidechain without reagents\n";
+        return 0;
+      }
+      if (site->number_reagents() > 1) {
+        _perform_reactions_via_iterator = 1;
+      }
     }
   }
 
@@ -337,10 +361,7 @@ MultipleReactions::Initialise(Command_Line& cl)
       if (! fname.ends_with(".smi")) {
         fname << ".smi";
       }
-      if (! _stream_for_bad_valence.open(fname)) {
-        cerr << "Cannot open stream for bad valence '" << fname << "'\n";
-        return 0;
-      }
+      _bad_valence_fname = fname;
       if (_verbose) {
         cerr << "Will write bad valence molecules to '" << fname << "'\n";
       }
@@ -380,30 +401,42 @@ MultipleReactions::Initialise(Command_Line& cl)
     }
   }
 
-  if (cl.option_present('J')) {
-    const_IWSubstring j;
-    for (int i = 0; cl.value('J', j, i); ++i) {
-      if (j == "noschmsg") {
-        _smc.set_issue_sidechain_no_match_warnings(0);
-        if (_verbose) {
-          cerr << "Will NOT warn about no sidechain query matches\n";
-        }
-      } else if (j == "help") {
-        DisplayDashJQualifiers(0);
-      } else {
-        cerr << "Unrecognised -J qualifier '" << j << "'\n";
-        DisplayDashJQualifiers(0);
-        return 1;
-      }
-    }
+
+  if (_perform_reactions_via_iterator && (_apply_all_reactions || _re_search_each_scaffold_hit)) {
+    cerr << "Multiple sidechain reagents cannot be combined with -x or -b\n";
+    return 0;
+  }
+  int recursion = 0;
+  if (_apply_all_reactions && cl.option_present('r') && cl.value('r', recursion) && recursion > 0) {
+    cerr << "Cumulative mode (-x) cannot be combined with recursion (-r)\n";
+    return 0;
   }
 
   return 1;
 }
 
+std::optional<IWString>
+ReactionFileName(const IWString& name, const IWString& containing_file = IWString()) {
+  auto expanded = name.ExpandEnvironmentVariables();
+  if (!expanded) {
+    cerr << "Cannot expand environment variables in '" << name << "'\n";
+    return std::nullopt;
+  }
+  fs::path path(expanded->null_terminated_chars());
+  if (!path.is_absolute() && !containing_file.empty()) {
+    path = fs::path(std::string(containing_file.data(), containing_file.length())).parent_path() / path;
+  }
+  return IWString(path.lexically_normal().string());
+}
+
 int
 MultipleReactions::ReadFileOfReactions(IWString& fname,
                           const Sidechain_Match_Conditions& smc) {
+  auto resolved = ReactionFileName(fname);
+  if (!resolved) {
+    return 0;
+  }
+  fname = *resolved;
   iwstring_data_source input(fname);
   if (!input.good()) {
     cerr << "MultipleReactions::ReadFileOfReactions:cannot open '" << fname << "'\n";
@@ -416,34 +449,32 @@ MultipleReactions::ReadFileOfReactions(IWString& fname,
 int
 MultipleReactions::ReadFileOfReactions(const IWString& fname, iwstring_data_source& input,
                           const Sidechain_Match_Conditions& smc) {
-  IWString dirname;
-
-  if (fname.contains('/')) {
-    dirname = fname;
-    dirname.truncate_at_last('/');
-  } else {
-    dirname = '.';
-  }
-
-  dirname << '/';
-
   IWString buffer;
   while (input.next_record(buffer)) {
-    IWString fname;
-    fname << dirname << buffer;
-    if (!ReadReaction(fname, smc)) {
-      cerr << "MultipleReactions::ReadFileOfReactions:Cannot read '" << buffer << "'\n";
+    buffer.strip_leading_blanks();
+    buffer.strip_trailing_blanks();
+    if (buffer.empty() || buffer.starts_with('#')) {
+      continue;
+    }
+    IWString reaction_file(buffer);
+    if (!ReadReaction(reaction_file, smc, fname)) {
+      cerr << "Cannot read reaction '" << buffer << "' from " << fname << '\n';
       return 0;
     }
   }
-
-  return _rxn.size();
+  return input.good();
 }
 
 int
 MultipleReactions::ReadReaction(IWString& fname,
-                        const Sidechain_Match_Conditions& smc)
+                        const Sidechain_Match_Conditions& smc,
+                        const IWString& containing_file)
 {
+  auto resolved = ReactionFileName(fname, containing_file);
+  if (!resolved) {
+    return 0;
+  }
+  fname = *resolved;
   std::optional<ReactionProto::Reaction> maybe_rxn =
       iwmisc::ReadTextProto<ReactionProto::Reaction>(fname);
   if (!maybe_rxn) {
@@ -452,8 +483,7 @@ MultipleReactions::ReadReaction(IWString& fname,
   }
 
   std::unique_ptr<IWReaction> r = std::make_unique<IWReaction>();
-  IWString dirname;  // not making allowance for embedding query file names here.
-  if (!r->ConstructFromProto(*maybe_rxn, dirname, smc)) {
+  if (!r->ConstructFromProto(*maybe_rxn, fname, smc)) {
     cerr << "MultipleReactions::ReadReaction:cannot parse '" << maybe_rxn->ShortDebugString()
          << '\n';
     return 0;
@@ -467,6 +497,11 @@ MultipleReactions::ReadReaction(IWString& fname,
 int
 MultipleReactions::ReadReactionOldFormat(IWString& fname)
 {
+  auto resolved = ReactionFileName(fname);
+  if (!resolved) {
+    return 0;
+  }
+  fname = *resolved;
   iwstring_data_source input(fname);
   if (! input.good()) {
     cerr << "MultipleReactions::ReadReactionOldFormat:cannot open '" << fname << "'\n";
@@ -480,14 +515,10 @@ int
 MultipleReactions::ReadReactionOldFormat(iwstring_data_source& input,
                         const IWString& fname) {
 
-  // Currently dirname not being used...
-  IWString dirname(fname);
-  dirname.truncate_at_last('/');
-
   std::unique_ptr<IWReaction> r = std::make_unique<IWReaction>();
   if (r->do_read(input, _smc)) {
     _rxn << r.release();
-    return 1;;
+    return 1;
   }
 
   cerr << "MultipleReactions::ReadReactionOldFormat:cannot read reaction\n";
@@ -497,32 +528,29 @@ MultipleReactions::ReadReactionOldFormat(iwstring_data_source& input,
 int
 MultipleReactions::ReadTfDataReactions(IWString& fname,
                           const Sidechain_Match_Conditions& smc) {
+  auto resolved = ReactionFileName(fname);
+  if (!resolved) {
+    return 0;
+  }
+  fname = *resolved;
   iw_tf_data_record::TFDataReader input(fname);
   if (! input.good()) {
     cerr << "MultipleReactions::ReadTfDataReactions:cannot open '" << fname << "'\n";
     return 0;
   }
 
-  fs::path dir = fs::path(fname.null_terminated_chars());
-  const IWString dirname(dir.parent_path());
-
-  return ReadTfDataReactions(input, dirname, smc);
+  return ReadTfDataReactions(input, fname, smc);
 }
 
 int
 MultipleReactions::ReadTfDataReactions(iw_tf_data_record::TFDataReader& input,
-                          const IWString& dirname,
+                          const IWString& reaction_file,
                           const Sidechain_Match_Conditions& smc) {
   while (true) {
     std::optional<const_IWSubstring> data = input.Next();
     if (! data) {
-      return _rxn.size();
+      return input.good();
     }
-
-    // Thought I would need this, but not so. Keep as an example.
-    // using google::protobuf::io::ZeroCopyInputStream;
-    // using google::protobuf::io::ArrayInputStream;
-    // ArrayInputStream zero_copy_input(data->data(), data->length());
 
     ReactionProto::Reaction proto;
     if (! proto.ParseFromArray(data->data(), data->length())) {
@@ -531,7 +559,7 @@ MultipleReactions::ReadTfDataReactions(iw_tf_data_record::TFDataReader& input,
     }
 
     std::unique_ptr<IWReaction> rxn = std::make_unique<IWReaction>();
-    if (! rxn->ConstructFromProto(proto, dirname, smc)) {
+    if (! rxn->ConstructFromProto(proto, reaction_file, smc)) {
       cerr << "MultipleReactions::ReadTfDataReactions:invalid proto " << 
               proto.ShortDebugString();
       return 0;
@@ -546,6 +574,11 @@ MultipleReactions::ReadTfDataReactions(iw_tf_data_record::TFDataReader& input,
 int
 MultipleReactions::ReadProtoConfig(IWString& fname,
                           const Sidechain_Match_Conditions& smc) {
+  auto resolved = ReactionFileName(fname);
+  if (!resolved) {
+    return 0;
+  }
+  fname = *resolved;
   std::optional<multiple_reactions::Options> proto = 
      iwmisc::ReadTextProto<multiple_reactions::Options>(fname);
   if (! proto) {
@@ -554,7 +587,7 @@ MultipleReactions::ReadProtoConfig(IWString& fname,
   }
 
   for (const auto& rxn : proto->rxn()) {
-    if (! ReadReaction(rxn, smc)) {
+    if (! ReadReaction(rxn, fname, smc)) {
       cerr << "MultipleReactions::ReadProtoConfig:cannot parse " << rxn.ShortDebugString() << '\n';
       return 0;
     }
@@ -568,7 +601,7 @@ MultipleReactions::ReadProtoConfig(IWString& fname,
 
 int
 MultipleReactions::ReadReaction(const multiple_reactions::ReactionAndSidechains& proto,
-                          const Sidechain_Match_Conditions& smc) {
+                          const IWString& config_file, const Sidechain_Match_Conditions& smc) {
   if (proto.has_proto_reaction_file()) {
   } else if (proto.has_legacy_reaction_file()) {
   } else {
@@ -578,7 +611,11 @@ MultipleReactions::ReadReaction(const multiple_reactions::ReactionAndSidechains&
 
   std::unique_ptr<IWReaction> rxn = std::make_unique<IWReaction>();
   if (proto.has_proto_reaction_file()) {
-    IWString fname(proto.proto_reaction_file());
+    auto resolved = ReactionFileName(IWString(proto.proto_reaction_file()), config_file);
+    if (!resolved) {
+      return 0;
+    }
+    IWString fname = *resolved;
     std::unique_ptr<ReactionProto::Reaction> proto = 
                 iwmisc::ReadTextProtoPtr<ReactionProto::Reaction>(fname);
     if (! proto) {
@@ -590,7 +627,11 @@ MultipleReactions::ReadReaction(const multiple_reactions::ReactionAndSidechains&
       return 0;
     }
   } else if (proto.has_legacy_reaction_file()) {
-    IWString fname(proto.legacy_reaction_file());
+    auto resolved = ReactionFileName(IWString(proto.legacy_reaction_file()), config_file);
+    if (!resolved) {
+      return 0;
+    }
+    IWString fname = *resolved;
     if (! rxn->do_read(fname, _smc)) {
       cerr << "MultipleReactions::ReadReaction:cannot read msi file '" << fname << "'\n";
       return 0;
@@ -614,13 +655,21 @@ MultipleReactions::ReadReaction(const multiple_reactions::ReactionAndSidechains&
   for (int i = 0; i < rxn->number_sidechains(); i++) {
     Sidechain_Reaction_Site* s = rxn->sidechain(i);
 
-    if (s->single_reagent_only()) {
+    if (s->number_reagents() > 0) {
       continue;
     }
 
-    IWString fname = proto.sidechain_file(ndx);
+    if (ndx >= proto.sidechain_file_size()) {
+      cerr << "Too few sidechain files for reaction '" << rxn->name() << "'\n";
+      return 0;
+    }
+    auto resolved = ReactionFileName(IWString(proto.sidechain_file(ndx)), config_file);
+    if (!resolved) {
+      return 0;
+    }
+    IWString fname = *resolved;
     ++ndx;
-    if (! s->add_reagents(fname, FILE_TYPE_SMI, _smc)) {
+    if (! s->add_reagents(fname, FILE_TYPE_SMI, smc)) {
       cerr << "MultipleReactions::ReadReaction:cannot read sidechain '" << fname << "'\n";
       return 0;
     }
@@ -659,48 +708,39 @@ MultipleReactions::Preprocess(Molecule& m)
 }
 
 int
-MultipleReactions::Process(Molecule& m, resizable_array_p<Molecule>& results)
-{
+MultipleReactions::Process(Molecule& m, resizable_array_p<Molecule>& results) {
   ++_molecules_read;
-
   _seen.insert(m.unique_smiles());
-
-  if (_perform_reactions_via_iterator) {
-    return ViaIterator(m, results);
-  }
-
-  if (_apply_all_reactions) {
-    return ProcessAllReactionsApplied(m, results);
-  }
-
-  Molecule_to_Match target(&m);
-
+  const int initial_size = results.number_elements();
   int matches = 0;
-  const int nrxn = _rxn.number_elements();
-  for (int i = 0; i < nrxn; ++i) {
-    if (Process(m, target, *_rxn[i], results)) {
-      ++_rxn_matched[i];
-      ++matches;
+  if (_apply_all_reactions) {
+    matches = ProcessAllReactionsApplied(m, results);
+  } else if (_perform_reactions_via_iterator) {
+    matches = ViaIterator(m, results);
+  } else {
+    Molecule_to_Match target(&m);
+    for (int i = 0; i < _rxn.number_elements(); ++i) {
+      const int rc = Process(m, target, *_rxn[i], results);
+      if (rc < 0) {
+        return -1;
+      }
+      if (rc > 0) {
+        ++_rxn_matched[i];
+        ++matches;
+      }
     }
   }
-
+  if (matches < 0) {
+    return -1;
+  }
   ++_reactions_matching[matches];
-
-  // Initially I had the check for zero matches being a failure, but something
-  // can fail if it only generates products that have already been seen.
-  // We could detect that, but too messy.
-  if (matches == 0) {
-    if (_verbose > 1) {
-      cerr << "MultipleReactions::Process:Duplicates or none of " << _rxn.size() << " reactions reacted with '"
-           << m.smiles() << ' ' << m.name() << "'\n";
-      cerr << "Ignored\n";
-      ++_molecules_not_generating_products;
-    }
-
-    return 1;
+  if (results.number_elements() == initial_size) {
+    ++_molecules_not_generating_products;
   }
-
-  return 1;
+  if (matches == 0 && _warn_no_reaction_match) {
+    cerr << "No reactions match '" << m.name() << "'\n";
+  }
+  return matches;
 }
 
 int
@@ -723,9 +763,10 @@ MultipleReactions::Process(Molecule& m, Molecule_to_Match& target, IWReaction& r
 
   int rc = 0;
   for (const Set_of_Atoms* e : sresults.embeddings()) {
-    if (Process(m, *e, rxn, result)) {
-      ++rc;
+    if (Process(m, *e, rxn, result) < 0) {
+      return -1;
     }
+    ++rc;
   }
 
 #ifdef DEBUG_PROCESS
@@ -734,139 +775,118 @@ MultipleReactions::Process(Molecule& m, Molecule_to_Match& target, IWReaction& r
   return rc;
 }
 
-// Apply all reactions to `m`, generating a single product.
+// Re-search after each transformation; never reuse indices after removals.
+int
+MultipleReactions::ApplyRepeatedly(Molecule& m, IWReaction& rxn) {
+  constexpr int kMaxTransformations = 100;
+  IW_STL_Hash_Set visited;
+  visited.insert(m.unique_smiles());
+  for (int count = 0; ; ++count) {
+    Substructure_Results matches;
+    if (!rxn.substructure_search(m, matches)) {
+      return count;
+    }
+    if (count == kMaxTransformations) {
+      cerr << "Reaction '" << rxn.name() << "' exceeded " << kMaxTransformations
+           << " transformations on '" << m.name() << "'\n";
+      return -1;
+    }
+    if (!rxn.in_place_transformation(m, matches.embedding(0))) {
+      cerr << "Reaction '" << rxn.name() << "' failed on '" << m.name() << "'\n";
+      return -1;
+    }
+    if (!visited.insert(m.unique_smiles()).second) {
+      cerr << "Reaction '" << rxn.name() << "' made no progress or cycled on '"
+           << m.name() << "'\n";
+      return -1;
+    }
+  }
+}
+
 int
 MultipleReactions::ProcessAllReactionsApplied(Molecule& m,
-                resizable_array_p<Molecule>& result) {
-  if (_reaction_contains_atom_removals) {
-    return ProcessAllReactionsAppliedSingleMatch(m, result);
-  }
-
-  int got_match = 0;
-
-  std::unique_ptr<Molecule> mcopy = std::make_unique<Molecule>(m);
-  Substructure_Results sresults;
-
+                                             resizable_array_p<Molecule>& results) {
+  auto product = std::make_unique<Molecule>(m);
+  int matched_rules = 0;
   for (int i = 0; i < _rxn.number_elements(); ++i) {
-    const int nhits = _rxn[i]->substructure_search(*mcopy, sresults);
-    if (nhits == 0) {
-      continue;
+    IWReaction& rxn = *_rxn[i];
+    bool rescan = _reaction_contains_atom_removals || _re_search_each_scaffold_hit ||
+                  rxn.will_remove_atoms() || rxn.number_atom_replacements();
+    for (const Sidechain_Reaction_Site* site : rxn.sidechains()) {
+      rescan = rescan || site->will_remove_atoms() || site->number_atom_replacements();
     }
-
-    for (const Set_of_Atoms* e : sresults.embeddings()) {
-      cerr << "Reaction " << i << ' ' << *e << " before " << mcopy->smiles() << '\n';
-      _rxn[i]->in_place_transformation(*mcopy, e);
-      cerr << "         " << mcopy->smiles() << " after\n";
-    }
-
-    ++got_match;
-    ++_rxn_matched[i];
-  }
-
-  if (got_match) {
-    result << mcopy.release();
-    return got_match;
-  }
-
-  if (_warn_no_reaction_match) {
-    cerr << "MultipleReactions::ProcessAllReactionsApplied:no matches " << m.name() << '\n';
-  }
-
-  return 0;
-}
-
-int
-MultipleReactions::ProcessAllReactionsAppliedSingleMatch(Molecule& m,
-                        resizable_array_p<Molecule>& result) {
-  int got_match = 0;
-
-  std::unique_ptr<Molecule> mcopy = std::make_unique<Molecule>(m);
-  Substructure_Results sresults;
-
-  for (int i = 0; i < _rxn.number_elements(); ++i) {
-    do {
-      if (! _rxn[i]->substructure_search(*mcopy, sresults)) {
-        break;
+    int hits = 0;
+    if (rescan) {
+      hits = ApplyRepeatedly(*product, rxn);
+      if (hits < 0) {
+        return -1;
       }
-
-      _rxn[i]->in_place_transformation(*mcopy, sresults.embedding(0));
-
-      ++got_match;
-      ++_rxn_matched[i];  // we are potentially overcounting because we are counting the number of embeddings.
-    } while (true);
+    } else {
+      Substructure_Results matches;
+      hits = rxn.substructure_search(*product, matches);
+      for (const Set_of_Atoms* embedding : matches.embeddings()) {
+        if (!rxn.in_place_transformation(*product, embedding)) {
+          cerr << "Reaction '" << rxn.name() << "' failed on '" << m.name() << "'\n";
+          return -1;
+        }
+      }
+    }
+    if (hits) {
+      ++matched_rules;
+      ++_rxn_matched[i];
+      MaybeAppendRxnName(rxn.name(), *product);
+    }
   }
-
-  if (got_match) {
-    result << mcopy.release();
-    return got_match;
+  // Cumulative mode preserves one record per reacting input, including inputs
+  // that converge to the same product. Ordinary enumeration retains its global
+  // duplicate suppression.
+  if (matched_rules && StoreProduct(std::move(product), results, false) < 0) {
+    return -1;
   }
-
-  if (_warn_no_reaction_match) {
-    cerr << "MultipleReactions::ProcessAllReactionsApplied:no matches " << m.name() << '\n';
-  }
-
-  return 0;
+  return matched_rules;
 }
 
 int
-MultipleReactions::ProcessReSearch(Molecule& m,
-                                   IWReaction& rxn,
-                                   resizable_array_p<Molecule>& result) {
-  // In order to avoid an infinite loop, only look this many times for a motif.
-  constexpr int kMaxTries = 100;
-
-  int rc = 0;
-
-  Substructure_Results sresults;
-  for (int i = 0; i < kMaxTries; ++i) {
-    const int nhits = rxn.substructure_search(&m, sresults);
-    if (nhits == 0) {
-      return 0;
-    }
-
-    if (Process(m, *sresults.embeddings().first(), rxn, result)) {
-      ++rc;
-    }
+MultipleReactions::ProcessReSearch(Molecule& m, IWReaction& rxn,
+                                   resizable_array_p<Molecule>& results) {
+  auto product = std::make_unique<Molecule>(m);
+  const int applied = ApplyRepeatedly(*product, rxn);
+  if (applied <= 0) {
+    return applied;
   }
-
-  return rc;
+  MaybeAppendRxnName(rxn.name(), *product);
+  return StoreProduct(std::move(product), results, true) < 0 ? -1 : applied;
 }
 
 int
 MultipleReactions::Process(Molecule& m, const Set_of_Atoms& embedding, IWReaction& rxn,
-                           resizable_array_p<Molecule>& result)
-{
-  std::unique_ptr<Molecule> prod = std::make_unique<Molecule>(m);
+                           resizable_array_p<Molecule>& results) {
+  auto product = std::make_unique<Molecule>(m);
+  if (!rxn.in_place_transformation(*product, &embedding)) {
+    cerr << "Reaction '" << rxn.name() << "' failed on '" << m.name() << "'\n";
+    return -1;
+  }
+  MaybeAppendRxnName(rxn.name(), *product);
+  return StoreProduct(std::move(product), results, true) < 0 ? -1 : 1;
+}
 
-  if (!rxn.in_place_transformation(*prod.get(), &embedding)) {
-    if (_verbose > 2) {
-      cerr << "in_place_transformation failed\n";
+int
+MultipleReactions::StoreProduct(std::unique_ptr<Molecule> product,
+                                resizable_array_p<Molecule>& results, bool check_duplicates) {
+  if (_discard_bad_valence && !product->valence_ok()) {
+    ++_bad_valence_detected;
+    if (_stream_for_bad_valence.active()) {
+      _stream_for_bad_valence << product->smiles() << ' ' << product->name() << '\n';
+      if (!_stream_for_bad_valence.write_if_buffer_holds_more_than(32768)) {
+        return -1;
+      }
     }
     return 0;
   }
-
-  if (IsDuplicate(*prod.get())) {
-    if (_verbose > 2) {
-      cerr << "Duplicate found\n";
-    }
+  if (check_duplicates && IsDuplicate(*product)) {
     return 0;
   }
-
-  MaybeAppendRxnName(rxn.name(), *prod.get());
-
-  if (! _discard_bad_valence) {
-  } else if (prod->valence_ok()) {
-  } else if (_stream_for_bad_valence.active()) {
-    _stream_for_bad_valence << prod->smiles() << ' ' << prod->name() << '\n';
-    _stream_for_bad_valence.write_if_buffer_holds_more_than(32768);
-    ++_bad_valence_detected;
-    return 1;
-  } else {
-    ++_bad_valence_detected;
-    return 1;
-  }
-
-  result << prod.release();
+  results << product.release();
   return 1;
 }
 
@@ -900,72 +920,44 @@ MultipleReactions::IsDuplicate(Molecule& m)
 
 int
 MultipleReactions::ViaIterator(Molecule& m, resizable_array_p<Molecule>& results) {
-  const int nrxn = _rxn.number_elements();
-
-  std::unique_ptr<Reaction_Iterator[]> iter = std::make_unique<Reaction_Iterator[]>(nrxn);
-
-  for (int i = 0; i < nrxn; ++i) {
-    iter[i].initialise(*_rxn[i]);
-  }
-
   Molecule_to_Match target(&m);
-
-  Substructure_Results sresults;
-
-  for (int i = 0; i < nrxn; ++i) {
-    if (_rxn[i]->substructure_search(target, sresults) == 0) {
-      continue;
-    }
-
-    for (const Set_of_Atoms* embedding : sresults.embeddings()) {
-      for (iter[i].reset(); iter[i].active(); iter[i]++) {
-        std::unique_ptr<Molecule> result = std::make_unique<Molecule>();
-        if (! _rxn[i]->perform_reaction(&m, embedding, iter[i], *result)) {
-          continue;
-        }
-
-        results << result.release();
+  int matched_rules = 0;
+  for (int i = 0; i < _rxn.number_elements(); ++i) {
+    IWReaction& rxn = *_rxn[i];
+    if (rxn.number_sidechains() == 0) {
+      const int rc = Process(m, target, rxn, results);
+      if (rc < 0) {
+        return -1;
       }
-    }
-
-    ViaIterator(m, i, iter.get(), results);
-  }
-
-  return 1;
-}
-
-int
-MultipleReactions::ViaIterator(Molecule& m,
-                        int ndx,
-                        Reaction_Iterator* iter,
-                        resizable_array_p<Molecule>& results) {
-  const int nrxn = _rxn.number_elements();
-
-  Molecule_to_Match target(&m);
-
-  Substructure_Results sresults;
-
-  for (; ndx < nrxn; ++ndx) {
-    if (_rxn[ndx]->substructure_search(target, sresults) == 0) {
+      if (rc) {
+        ++matched_rules;
+        ++_rxn_matched[i];
+      }
       continue;
     }
-
-    for (const Set_of_Atoms* embedding : sresults.embeddings()) {
-      for (iter[ndx].reset(); iter[ndx].active(); iter[ndx]++) {
-        std::unique_ptr<Molecule> result = std::make_unique<Molecule>();
-        if (! _rxn[ndx]->perform_reaction(&m, embedding, iter[ndx], *result)) {
-          continue;
+    Substructure_Results matches;
+    if (!rxn.substructure_search(target, matches)) {
+      continue;
+    }
+    ++matched_rules;
+    ++_rxn_matched[i];
+    Reaction_Iterator iter;
+    iter.initialise(rxn);
+    for (const Set_of_Atoms* embedding : matches.embeddings()) {
+      for (iter.reset(); iter.active(); iter++) {
+        auto product = std::make_unique<Molecule>();
+        if (!rxn.perform_reaction(&m, embedding, iter, *product)) {
+          cerr << "Reaction '" << rxn.name() << "' failed on '" << m.name() << "'\n";
+          return -1;
         }
-
-        if (ndx < (_rxn.number_elements() - 1)) {
-          ViaIterator(*result, ndx + 1, iter, results);
+        MaybeAppendRxnName(rxn.name(), *product);
+        if (StoreProduct(std::move(product), results, true) < 0) {
+          return -1;
         }
-        results << result.release();
       }
     }
   }
-
-  return 1;
+  return matched_rules;
 }
 
 int
@@ -1066,6 +1058,7 @@ Options::Initialise(Command_Line& cl)
       }
       else if (z == 'w') {
         write_molecules_not_reacting = 1;
+        ignore_molecules_not_matching_reactions = 1;
       }
       else {
         cerr << "Options::Initialise:unrecognized -z qualifier '" << z << "'\n";
@@ -1084,14 +1077,14 @@ Options::Initialise(Command_Line& cl)
     }
   }
 
-  if (1 == cl.number_elements() && 0 == strcmp("-", cl[0])) {  //  reading a pipe, assume smiles
+  if (cl.option_present('i')) {
+    if (!process_input_type(cl, _input_type)) {
+      return 0;
+    }
+  } else if (cl.number_elements() == 1 && strcmp("-", cl[0]) == 0) {
     _input_type = FILE_TYPE_SMI;
-  }
-  else if (!all_files_recognised_by_suffix(cl)) {
+  } else if (!all_files_recognised_by_suffix(cl)) {
     cerr << "Cannot discern all file types, use the -i option\n";
-    return 0;
-  }
-  else if (!process_input_type(cl, _input_type)) {
     return 0;
   }
 
@@ -1102,7 +1095,7 @@ int
 Options::Report(std::ostream& output) const
 {
   output << "Options:read " << molecules_read << " molecules\n";
-  output << molecules_not_reacting << " molecules did not produce results\n";
+  output << molecules_not_reacting << " molecules matched no reactions\n";
   for (int i = 0; i < products_generated.number_elements(); ++i) {
     if (products_generated[i]) {
       output << products_generated[i] << " molecules generated " << i << " products\n";
@@ -1112,45 +1105,41 @@ Options::Report(std::ostream& output) const
   return 1;
 }
 
-void
-HandleMoleculesNotMatching(Options& options, Molecule& m,
-                           resizable_array_p<Molecule>& results)
-{
-  ++options.molecules_not_reacting;
-  ++options.products_generated[results.size()];  //  should be zero...
-
-  if (options.write_molecules_not_reacting) {
-    results << new Molecule(m);
-  }
-}
-
 int
 ApplyMultipleReactions(MultipleReactions& many_reactions, Options& options, Molecule& m,
-                       int recursion_depth, resizable_array_p<Molecule>& results)
-{
-  if (many_reactions.Process(m, results) == 0) {
-    HandleMoleculesNotMatching(options, m, results);
-    if (recursion_depth > 0) {
+                       int recursion_depth, resizable_array_p<Molecule>& results) {
+  const int first = results.number_elements();
+  const int matched = many_reactions.Process(m, results);
+  if (matched < 0) {
+    return 0;
+  }
+  const int end = results.number_elements();
+  if (recursion_depth == 0) {
+    if (matched == 0) {
+      ++options.molecules_not_reacting;
+      ++options.products_generated[0];
+      if (!options.ignore_molecules_not_matching_reactions) {
+        cerr << "No reactions matched '" << m.name() << "'; use -z i to skip or -z w to write it\n";
+        return 0;
+      }
+      if (options.write_molecules_not_reacting) {
+        results << new Molecule(m);
+      }
       return 1;
     }
-
-    if (!options.ignore_molecules_not_matching_reactions) {
-      cerr << "Error processing " << m.name() << '\n';
-      return 0;
-    }
-
-    return 1;
   }
-
-  ++options.products_generated[results.size()];
-
   if (recursion_depth < options.recursion_depth) {
-    const int existing = results.number_elements();
-    for (int i = 0; i < existing; ++i) {
-      ApplyMultipleReactions(many_reactions, options, *results[i], recursion_depth + 1, results);
+    // Only visit newly generated products, not the accumulated prefix. Each
+    // child owns its recursive range, so siblings are never visited twice.
+    for (int i = first; i < end; ++i) {
+      if (!ApplyMultipleReactions(many_reactions, options, *results[i], recursion_depth + 1, results)) {
+        return 0;
+      }
     }
   }
-
+  if (recursion_depth == 0) {
+    ++options.products_generated[results.number_elements() - first];
+  }
   return 1;
 }
 
@@ -1160,11 +1149,19 @@ DoOutput(const Options& options, Molecule& m, resizable_array_p<Molecule>& resul
          Molecule_Output_Object& output)
 {
   if (options.write_starting_molecule) {
-    output.write(m);
+    if (!output.write(m)) {
+      return 0;
+    }
   }
 
   for (Molecule* r : results) {
-    output.write(*r);
+    // -p already writes the unchanged parent when -z w also applies.
+    if (options.write_starting_molecule && r->unique_smiles() == m.unique_smiles()) {
+      continue;
+    }
+    if (!output.write(*r)) {
+      return 0;
+    }
   }
 
   return 1;
@@ -1189,10 +1186,12 @@ ApplyMultipleReactions(MultipleReactions& many_reactions, Options& options,
       return 0;
     }
 
-    DoOutput(options, *m, results, output);
+    if (!DoOutput(options, *m, results, output)) {
+      return 0;
+    }
   }
 
-  return 1;
+  return input.good() && !input.stopped_because_of_error();
 }
 
 int
@@ -1216,6 +1215,59 @@ ApplyMultipleReactions(MultipleReactions& many_reactions, Options& options, cons
 
 
   return ApplyMultipleReactions(many_reactions, options, input, output);
+}
+
+int
+MultipleReactions::CheckBadValenceOutput(const Command_Line& cl,
+                                        const Molecule_Output_Object& output,
+                                        const IWString& stem) const {
+  if (_bad_valence_fname.empty()) {
+    return 1;
+  }
+  auto different = [this](const IWString& other) {
+    auto same = iwmisc::SameFile(_bad_valence_fname, other);
+    if (!same || *same) {
+      cerr << "Bad-valence output '" << _bad_valence_fname << "' conflicts with or cannot be compared to '"
+           << other << "'\n";
+      return false;
+    }
+    return true;
+  };
+  for (const char* fname : cl) {
+    if (strcmp(fname, "-") != 0 && !different(IWString(fname))) {
+      return 0;
+    }
+  }
+  if (stem != "-") {
+    for (FileType type : output.output_types()) {
+      IWString fname;
+      create_file_with_appropriate_name(stem, fname, type, 1);
+      if (!different(fname)) {
+        return 0;
+      }
+    }
+  }
+  return 1;
+}
+
+int
+MultipleReactions::OpenBadValenceOutput() {
+  return _bad_valence_fname.empty() || _stream_for_bad_valence.open(_bad_valence_fname);
+}
+
+int
+MultipleReactions::CloseBadValenceOutput() {
+  return !_stream_for_bad_valence.active() || _stream_for_bad_valence.close();
+}
+
+int
+FinishOutput(MultipleReactions& reactions, Molecule_Output_Object& output) {
+  const int good = output.do_close();
+  const int bad_good = reactions.CloseBadValenceOutput();
+  if (!good || !bad_good) {
+    cerr << "Failed writing reaction products\n";
+  }
+  return good && bad_good;
 }
 
 int
@@ -1280,6 +1332,9 @@ Main(int argc, char** argv)
       return 1;
     }
 
+    if (!many_reactions.CheckBadValenceOutput(cl, output, fname)) {
+      return 1;
+    }
     if (!output.new_stem(fname)) {
       cerr << "Cannot open output file (-S) '" << fname << "'\n";
       return 1;
@@ -1290,11 +1345,19 @@ Main(int argc, char** argv)
     }
   }
 
+  if (!many_reactions.OpenBadValenceOutput()) {
+    cerr << "Cannot open bad-valence output\n";
+    return 1;
+  }
   for (const char* fname : cl) {
     if (!ApplyMultipleReactions(many_reactions, options, fname, output)) {
       cerr << "Fatal error processing '" << fname << "'\n";
       return 1;
     }
+  }
+
+  if (!FinishOutput(many_reactions, output)) {
+    return 1;
   }
 
   if (verbose) {

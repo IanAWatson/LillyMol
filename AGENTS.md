@@ -119,6 +119,13 @@ it as starting context and verify details locally before changing behavior.
 - Prefer existing LillyMol types and utilities in older code paths:
   `IWString`, `const_IWSubstring`, `IWString_and_File_Descriptor`,
   `resizable_array`, `resizable_array_p`, `Set_of_Atoms`, and related classes.
+  Before writing new infrastructure (containers, 3D alignment/scoring,
+  result storage, clustering), check
+  [docs/CommonInfrastructure.md](docs/CommonInfrastructure.md) and search
+  the codebase - LillyMol has a lot of this already, and it is easy to
+  accidentally reimplement something that exists (e.g. hash containers keyed
+  by `IWString`, atom typing, molecule alignment, the `nnbr::NearNeighbours`
+  proto for similarity results).
 - Use `rg` for source searches.
 - Preserve command-line compatibility unless the requested change explicitly
   allows breaking behavior.

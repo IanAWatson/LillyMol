@@ -566,6 +566,22 @@ cc_binary(
 )
 
 cc_binary(
+    name = "reagent_shape_similarity",
+    srcs = [
+        "reagent_shape_similarity.cc",
+    ],
+    deps = [
+        ":shape_overlap_lib",
+        "//Foundational/cmdline:iwcmdline",
+        "//Foundational/iwmisc",
+        "//Foundational/iwstring",
+        "//Molecule_Lib:iwmolecule",
+        "//Molecule_Lib:moleculeio",
+        "//Utilities/GFP_Tools:nearneighbours_cc_proto",
+    ],
+)
+
+cc_binary(
     name = "bridgehead_atoms",
     srcs = [
         "bridgehead_atoms.cc",
@@ -4374,10 +4390,35 @@ cc_library(
     hdrs = ["smolvol.h"],
 )
 
+cc_library(
+    name = "shape_overlap_lib",
+    srcs = [
+        "shape_overlap_lib.cc",
+    ],
+    hdrs = [
+        "shape_overlap_lib.h",
+    ],
+    visibility = [
+        "//visibility:public",
+    ],
+)
+
 cc_test(
     name = "smolvol_test",
     srcs = ["smolvol_test.cc"],
     deps = [":smolvol", "@googletest//:gtest_main"],
+)
+
+cc_test(
+    name = "shape_overlap_lib_test",
+    timeout = "short",
+    srcs = [
+        "shape_overlap_lib_test.cc",
+    ],
+    deps = [
+        ":shape_overlap_lib",
+        "@googletest//:gtest_main",
+    ],
 )
 
 cc_test(

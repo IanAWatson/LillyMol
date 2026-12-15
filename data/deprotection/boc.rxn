@@ -1,0 +1,12 @@
+# Remove Boc from neutral N/O carbamates/carbonates.
+# Carboxylic esters must retain their carbonyl; they are not matched here.
+name: "boc - remove Boc from nitrogen or oxygen"
+scaffold {
+  id: 0
+  smarts: "[#7,#8;+0]!@[CD3](=O)-[OD2]-[CD4]([CD1])([CD1])[CD1]"
+  break_bond {
+    a1: 0
+    a2: 1
+  }
+  remove_fragment: 1
+}

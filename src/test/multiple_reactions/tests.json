@@ -1,1 +1,17 @@
-{"executable":"multiple_reactions","test":[{"name":"correctness","shell_script":{"script_name":"run_test.py"}}]}
+{
+  "executable": "multiple_reactions",
+  "test": [
+    {
+      "name": "correctness",
+      "shell_script": {
+        "script_name": "run_test.py"
+      }
+    },
+    {
+      "name": "deprotection_patterns",
+      "shell_script": {
+        "script_name": "run_test.py"
+      }
+    }
+  ]
+}

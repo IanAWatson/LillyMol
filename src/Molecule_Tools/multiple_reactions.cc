@@ -122,6 +122,8 @@ class MultipleReactions {
 
   int _append_reaction_name_to_product;
 
+  IWString _append_if_changed;
+
   // If any of our reactions contain atom removals, we need to re-do
   // the substructure search after every change.
   int _reaction_contains_atom_removals;
@@ -195,6 +197,8 @@ class MultipleReactions {
   // of matching reactions, even when their products are duplicates or invalid.
   int Process(Molecule& m, resizable_array_p<Molecule>& result);
 
+  void MaybeAppendChanged(Molecule& parent, Molecule& product) const;
+
   int Report(std::ostream& output) const;
   int CheckBadValenceOutput(const Command_Line& cl, const Molecule_Output_Object& output,
                             const IWString& stem) const;
@@ -223,6 +227,7 @@ MultipleReactions::MultipleReactions()
 void
 DisplayDashJQualifiers(int rc) {
   std::cerr << R"(The following options are recognisde
+ -J appchanged=<str> append <str> verbatim to changed product names, once at output
  -J noschmsg    do NOT write warning messages about no sidechain substructure matches
   )";
 
@@ -273,6 +278,9 @@ MultipleReactions::Initialise(Command_Line& cl)
         if (_verbose) {
           cerr << "Will NOT warn about no sidechain query matches\n";
         }
+      } else if (j.starts_with("appchanged=")) {
+        j.remove_leading_chars(11);
+        _append_if_changed = j;
       } else if (j == "help") {
         DisplayDashJQualifiers(0);
       } else {
@@ -902,6 +910,17 @@ MultipleReactions::MaybeAppendRxnName(const IWString& rxnname, Molecule& product
   product.set_name(new_name);
 }
 
+// Defer name marking until output so recursive products acquire the suffix once.
+void
+MultipleReactions::MaybeAppendChanged(Molecule& parent, Molecule& product) const {
+  if (_append_if_changed.empty() || parent.unique_smiles() == product.unique_smiles()) {
+    return;
+  }
+  IWString name(product.name());
+  name << _append_if_changed;
+  product.set_name(name);
+}
+
 int
 MultipleReactions::IsDuplicate(Molecule& m)
 {
@@ -1145,7 +1164,7 @@ ApplyMultipleReactions(MultipleReactions& many_reactions, Options& options, Mole
 
 //  Write the results of transformations.
 int
-DoOutput(const Options& options, Molecule& m, resizable_array_p<Molecule>& results,
+DoOutput(const MultipleReactions& reactions, const Options& options, Molecule& m, resizable_array_p<Molecule>& results,
          Molecule_Output_Object& output)
 {
   if (options.write_starting_molecule) {
@@ -1159,6 +1178,7 @@ DoOutput(const Options& options, Molecule& m, resizable_array_p<Molecule>& resul
     if (options.write_starting_molecule && r->unique_smiles() == m.unique_smiles()) {
       continue;
     }
+    reactions.MaybeAppendChanged(m, *r);
     if (!output.write(*r)) {
       return 0;
     }
@@ -1186,7 +1206,7 @@ ApplyMultipleReactions(MultipleReactions& many_reactions, Options& options,
       return 0;
     }
 
-    if (!DoOutput(options, *m, results, output)) {
+    if (!DoOutput(many_reactions, options, *m, results, output)) {
       return 0;
     }
   }
@@ -1273,7 +1293,7 @@ FinishOutput(MultipleReactions& reactions, Molecule_Output_Object& output) {
 int
 Main(int argc, char** argv)
 {
-  Command_Line cl(argc, argv, "vE:A:i:g:lcR:S:az:pr:V:bG:x:J:C:q");
+  Command_Line cl(argc, argv, "vE:A:i:g:lcR:S:o:az:pr:V:bG:x:J:C:q");
   if (cl.unrecognised_options_encountered()) {
     cerr << "unrecognised_options_encountered\n";
     Usage(1);

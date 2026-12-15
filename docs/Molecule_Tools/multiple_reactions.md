@@ -114,6 +114,23 @@ are not generated implicitly. Multiple reagent choices cannot be combined with
 Configuration-loaded reactions receive the same matching and reagent validation
 as directly loaded reactions.
 
+The existing protobuf reader also accepts a `.json` configuration, using
+protobuf JSON field names, without an additional JSON library. For example:
+
+```json
+{
+  "rxn": [
+    {"protoReactionFile": "boc.rxn"},
+    {"protoReactionFile": "fmoc.rxn"}
+  ],
+  "applyAllReactionsToReagent": true
+}
+```
+
+Pass this with `-C configuration.json`; reaction filenames are relative to the
+configuration file. A plain `-R F:list` is sufficient when only an ordered list
+of reactions is needed.
+
 The configuration also accepts `apply_all_reactions_to_reagent: true` for
 cumulative mode and `reaction_contains_atom_removals: true` to force re-searching.
 See [multiple_reactions.proto](../../src/Molecule_Tools/multiple_reactions.proto).
@@ -137,3 +154,12 @@ code before accepting a run as complete.
 
 Regression coverage is under
 [src/test/multiple_reactions](../../src/test/multiple_reactions/).
+
+### Marking changed molecules
+
+`-J 'appchanged= DEPROTECTED'` appends ` DEPROTECTED` to the name of each
+product whose unique SMILES differs from the preprocessed starting molecule.
+The string is appended verbatim, so include any desired separator. It is added
+once at output, including with recursion or cumulative processing. Unchanged
+molecules and starting molecules written with `-p` are not marked. This can be
+combined with `-a` to retain reaction names as well.

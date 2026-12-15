@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise reaction loading, cumulative/repeated processing and failure paths."""
 from pathlib import Path
+import json
 import os
 import subprocess
 import sys
@@ -41,7 +42,7 @@ with tempfile.TemporaryDirectory(prefix='multiple reactions ') as temp:
         rows = [line.split(maxsplit=1) for line in output.read_text().splitlines()] if output.exists() else []
         return result, rows
 
-    _, rows = run(['-R', remove, '-z', 'w'])
+    _, rows = run(['-R', remove, '-z', 'w', '-o', 'usmi'])
     assert len(rows) == 2 and any(row[1] == 'no_sites' for row in rows)
     assert any(row[0] in ('FC', 'CF') for row in rows)
     for flags in [['-b'], ['-x', 'rmat'], ['-x', '.']]:
@@ -52,6 +53,16 @@ with tempfile.TemporaryDirectory(prefix='multiple reactions ') as temp:
     run(['-R', remove], success=False)
     run(['-R', noop, '-x', 'rmat'], success=False)
     run(['-R', noop, '-b'], success=False)
+
+    # Mark changed outputs once, leaving parents and unmatched molecules untouched.
+    for flags in [[], ['-b'], ['-x', '.'], ['-r', '1']]:
+        _, rows = run(['-R', remove, '-z', 'w', '-p', '-J', 'appchanged= CHANGED', *flags])
+        for smiles, name in rows:
+            changed = smiles not in ('FCF', 'CC')
+            assert name.endswith(' CHANGED') == changed, (flags, rows)
+            assert name.count(' CHANGED') <= 1, (flags, rows)
+    _, rows = run(['-R', noop, '-z', 'w', '-J', 'appchanged= CHANGED'])
+    assert all('CHANGED' not in name for _, name in rows)
 
     # Every cumulative input keeps its own record, even if products coincide.
     repeated = write(work / 'repeated.smi', 'FCF first\nFCF second\n')
@@ -98,6 +109,11 @@ sidechain { id: 1 smarts: "[N,O]" reagent: "N" reagent: "O"
   join { a1: 0 a2: 0 btype: SS_SINGLE_BOND } }
 ''')
     config = write(library / 'config.textproto', 'rxn { proto_reaction_file: "join.rxn" }\n')
+    json_config = write(library / 'config.json', json.dumps({
+        'rxn': [{'protoReactionFile': 'nested.rxn'}],
+        'applyAllReactionsToReagent': True}))
+    _, rows = run(['-C', json_config, '-z', 'w', '-q'])
+    assert sorted(row[0] for row in rows) == ['C', 'CC']
     fluoromethane = write(work / 'small.smi', 'CF small\n')
     _, rows = run(['-R', remove, '-C', config, '-a', '-V', 'drop'], fluoromethane)
     assert len(rows) == 3, rows

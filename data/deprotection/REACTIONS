@@ -1,0 +1,4 @@
+# Deprotection reaction files, in application order.
+# Filenames are relative to this directory.
+boc.rxn
+fmoc.rxn

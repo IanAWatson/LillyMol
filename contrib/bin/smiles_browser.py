@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from rdkit import Chem
+from rdkit import Chem, rdBase
 from rdkit.Chem import Draw
 
 import argparse
@@ -10,6 +10,7 @@ import csv
 from contextlib import nullcontext
 import html
 import json
+import random
 import re
 import sys
 from dataclasses import dataclass
@@ -33,7 +34,7 @@ class ColorRule:
 
 def mol_to_svg(smiles: str, sanitize=False, width=250, height=180) -> str:
     mol = Chem.MolFromSmiles(smiles, sanitize=sanitize)
-    if mol is None:
+    if mol is None or mol.GetNumAtoms() == 0:
         return f"<span class='bad'>{html.escape(smiles)} bad</span>"
 
     return Draw.MolsToGridImage(
@@ -106,7 +107,7 @@ def split_smiles_and_extra(tokens: list[str], smiles_columns: list[int], record_
 
 
 def read_smiles_file(fname, separator=None, has_header=False, max_molecules=None, smiles_columns=None,
-                     skip_molecules=0):
+                     skip_molecules=0, diagnostics=None):
     rows = []
     max_extra = 0
     headers = None
@@ -130,6 +131,9 @@ def read_smiles_file(fname, separator=None, has_header=False, max_molecules=None
                 if not tokens:
                     continue
 
+                if diagnostics is not None and "first_record" not in diagnostics:
+                    diagnostics["first_record"] = [value.strip() for value in tokens]
+
                 if has_header and headers is None:
                     _, headers, display_headers = split_smiles_and_extra(tokens, smiles_columns, record_number)
                     continue
@@ -137,6 +141,12 @@ def read_smiles_file(fname, separator=None, has_header=False, max_molecules=None
                 smiles, extra, fields = split_smiles_and_extra(tokens, smiles_columns, record_number)
 
                 if not any(smiles):
+                    # Preserve a bounded fallback sample even when every selected
+                    # cell is empty and the usual reader omits these records.
+                    if diagnostics is not None:
+                        empty_rows = diagnostics.setdefault("empty_rows", [])
+                        if len(empty_rows) < 20:
+                            empty_rows.append((record_number, smiles, extra, fields))
                     continue
 
                 if skip_molecules:
@@ -156,6 +166,9 @@ def read_smiles_file(fname, separator=None, has_header=False, max_molecules=None
                     continue
 
                 tokens = line.split()
+
+                if diagnostics is not None and "first_record" not in diagnostics:
+                    diagnostics["first_record"] = [value.strip() for value in tokens]
 
                 if has_header and headers is None:
                     _, headers, display_headers = split_smiles_and_extra(tokens, smiles_columns, record_number)
@@ -196,6 +209,62 @@ def read_smiles_file(fname, separator=None, has_header=False, max_molecules=None
         headers.extend(f"Field {i + 1}" for i in range(len(headers), max_extra))
 
     return rows, display_headers, headers
+
+
+def diagnose_no_structures(rows, first_record, smiles_columns, sanitize=False,
+                           has_header=False, stream=None):
+    """Inspect retained input only after depiction produced no structures."""
+    stream = stream if stream is not None else sys.stderr
+    columns = ", ".join(str(column + 1) for column in smiles_columns)
+    print(f"Warning: no structures were rendered from SMILES column(s) {columns}.", file=stream)
+    if not rows:
+        print("No data records were available; check the input, header, and skip options.", file=stream)
+        return
+
+    # Keep diagnosis bounded and deterministic without changing global RNG state.
+    sample = random.Random(1729).sample(rows, min(20, len(rows)))
+    header_names = {"smiles", "smi", "canonicalsmiles", "isomericsmiles", "canonical"}
+    named = {i for i, value in enumerate(first_record or [])
+             if re.sub(r"[^a-z0-9]", "", value.lower()) in header_names}
+
+    def evidence(column):
+        count = 0
+        for number, _, _, fields in sample:
+            # An undeclared header may itself be among the retained data rows.
+            if not has_header and named and fields == first_record and number == rows[0][0]:
+                continue
+            if column >= len(fields):
+                return 0
+            value = fields[column]
+            if not value:
+                return 0
+            with rdBase.BlockLogs():
+                mol = Chem.MolFromSmiles(value, sanitize=sanitize)
+            if mol is None or mol.GetNumAtoms() == 0:
+                return 0
+            count += 1
+        return count
+
+    candidates = [(column, evidence(column)) for column in sorted(named)]
+    candidates = [(column, count) for column, count in candidates if count]
+    if not candidates:
+        candidates = [(column, evidence(column))
+                      for column in range(max(len(row[3]) for row in sample))]
+        candidates = [(column, count) for column, count in candidates if count]
+    for column, count in candidates:
+        label = f" ({first_record[column]!r})" if column in named else ""
+        print(f"Column {column + 1}{label} contains valid SMILES in all {count} sampled records.",
+              file=stream)
+    if len(candidates) == 1:
+        column = candidates[0][0]
+        header = " --header" if column in named and not has_header else ""
+        print(f"Retry with --smiles_column {column + 1}{header}.", file=stream)
+    elif candidates:
+        choices = ", ".join(str(column + 1) for column, _ in candidates)
+        print(f"Several columns qualify ({choices}); choose with --smiles_column COLUMN.", file=stream)
+    else:
+        print("No consistent SMILES column found in the sample; check --separator, --header, "
+              "and --smiles_column (1-based).", file=stream)
 
 
 def column_from_string(column: str, headers: list[str], option_name: str) -> int:
@@ -393,6 +462,7 @@ def write_html(rows, display_headers, headers, output, smiles_columns=None, link
     smiles_columns = smiles_columns or [0]
     smiles_set = set(smiles_columns)
 
+    rendered = 0
     export_rows_json = json.dumps(normalised_rows_for_export(rows, headers))
     export_filename_json = json.dumps(write_smiles_filename or "selected.smi")
 
@@ -496,7 +566,10 @@ th:first-child {
             for input_column in range(len(display_headers)):
                 value = fields[input_column] if input_column < len(fields) else ""
                 if input_column in smiles_set:
-                    out.write(f"<td class='mol'>{mol_to_svg(value, sanitize)}</td>\n")
+                    depiction = mol_to_svg(value, sanitize)
+                    if "<svg" in depiction:
+                        rendered += 1
+                    out.write(f"<td class='mol'>{depiction}</td>\n")
                 else:
                     out.write(f"<td>{cell_value(value, extra_column, link_specs, image_columns, image_width)}</td>\n")
                     extra_column += 1
@@ -629,6 +702,8 @@ $(document).ready(function () {
 </html>
 ''')
 
+    return rendered
+
 
 def main():
     parser = argparse.ArgumentParser()
@@ -644,7 +719,8 @@ def main():
                         help="First record contains column titles.")
     parser.add_argument("--smiles_column", action="append", default=None, metavar="COLUMN[,COLUMN...]",
                         help=("1-based input column(s) containing SMILES. Use a comma-separated list "
-                              "or repeat the option. Default is 1."))
+                              "or repeat the option. Default is 1. If no structures render, "
+                              "a diagnostic checks a sample for alternative columns."))
     parser.add_argument("--link-column", action="append", default=[], metavar="COLUMN=URL_TEMPLATE",
                         help=("Make a data column a hyperlink. COLUMN is a 1-based field number "
                               "after the structure column, or a header name. The URL template "
@@ -684,6 +760,7 @@ def main():
 
     separator = separator_from_args(args)
     smiles_columns = parse_smiles_columns(args.smiles_column)
+    diagnostics = {}
     rows, display_headers, headers = read_smiles_file(
         args.input,
         separator=separator,
@@ -691,6 +768,7 @@ def main():
         max_molecules=args.n,
         smiles_columns=smiles_columns,
         skip_molecules=args.f,
+        diagnostics=diagnostics,
     )
 
     link_specs = parse_link_columns(args.link_column, headers)
@@ -706,7 +784,7 @@ def main():
     elif args.color_rule:
         sys.exit("--color-rule requires --color-column")
 
-    write_html(
+    rendered = write_html(
         rows,
         display_headers,
         headers,
@@ -721,6 +799,12 @@ def main():
         sanitize=args.sanitize,
         write_smiles_filename=args.write_smiles,
     )
+
+    if rendered == 0:
+        diagnose_no_structures(rows or diagnostics.get("empty_rows", []),
+                               diagnostics.get("first_record"), smiles_columns,
+                               sanitize=args.sanitize,
+                               has_header=args.header or separator == ",")
 
 
 if __name__ == "__main__":

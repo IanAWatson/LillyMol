@@ -15,4 +15,4 @@ fi
 
 exe=${LILLYMOL_HOME}/bin/$(uname)/medchemwizard
 
-exec ${exe} -R "${rxn_dir}/REACTIONS" $@
+exec ${exe} -R "${rxn_dir}/REACTIONS" "$@"

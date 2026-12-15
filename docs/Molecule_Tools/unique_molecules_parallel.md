@@ -79,8 +79,12 @@ a worse case usage would be three copies of the input
 The last step can be avoided with the `-nj` option, which does *not* join
 the step 2 intermediate files. With `-nj` they are left in the tmpdir, not the
 working directory, as `<tmpdir>/<basename of -S>0.smi`, `<tmpdir>/<basename of -S>1.smi`
-and so on, and no `<S>.smi` is written. The step 1 chunks, named
-`<tmpdir>/D<basename of -S>0.smi` and so on, are not removed in either mode.
+and so on, and no `<S>.smi` is written. Sorting and worker intermediates use a
+private directory for each invocation and are removed on exit. The joined output
+is published by rename only after all workers succeed. Sorter and worker failures
+produce a nonzero exit status; empty partitions are allowed. Paths and forwarded
+arguments are passed without shell tokenisation. A `-p` previous-molecule file is
+supported without being mistaken for another positional input.
 
 The sorting in msort_parallel is not necessarily ordered, so you cannot
 depend on input ordering being preserved. msort_parallel could be made

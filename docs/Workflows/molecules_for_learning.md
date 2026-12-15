@@ -14,6 +14,11 @@ document were measured on an Intel Xeon Platinum 8488C server with 32 logical
 CPUs and 61 GB of memory. They depend on the input, the options and the hardware,
 so treat them as indicative only.
 
+To run several generators as one workflow, use
+[`generate_molecules.sh`](generate_molecules.md). It provides common cleanup,
+optional staged distance filters, provenance, parallel deduplication, local
+concurrent jobs, and prepare/collect modes for cluster execution.
+
 ## Choosing a Generator
 
 Several LillyMol tools can generate new molecules from a starting set. They use

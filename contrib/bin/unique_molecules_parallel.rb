@@ -2,6 +2,9 @@
 
 require_relative "lib/iwcmdline_v2.rb"
 require_relative "lib/parallel_support.rb"
+require "tmpdir"
+require "fileutils"
+require "shellwords"
 
 $expert = false
 
@@ -66,11 +69,23 @@ def unique_molecules_parallel
     Dir.mkdir(tmpdir) unless (FileTest.directory?(tmpdir))
   end
 
-  PSupport::looks_like_multiple_files(ARGV) && exit
+  # -p is an input resource, not an additional positional molecule file.
+  positional_check = []
+  skip_previous = false
+  ARGV.each do |arg|
+    if skip_previous
+      skip_previous = false
+      next
+    end
+    if arg == '-p'
+      skip_previous = true
+      next
+    end
+    positional_check << arg
+  end
+  PSupport::looks_like_multiple_files(positional_check) && exit(1)
 
   input_file = ARGV.pop
-
-  offset = PSupport::get_offsets(input_file, nthreads, verbose)
 
   sfile = cl.value('S')
 
@@ -80,9 +95,10 @@ def unique_molecules_parallel
              true
            end
 
-  stem = File.join(tmpdir, "#{File.basename(sfile)}")
-
-  dstem = File.join(tmpdir, "D#{File.basename(sfile)}")
+  workdir = Dir.mktmpdir("unique_molecules_", tmpdir)
+  at_exit { FileUtils.remove_entry(workdir) if File.directory?(workdir) }
+  stem = File.join(workdir, "unique")
+  dstem = File.join(workdir, "sorted")
 
   # First task is to sort the file
   msort_options = if cl.option_present('msort')
@@ -90,22 +106,23 @@ def unique_molecules_parallel
                  else
                    ""
                  end
-  cmd = "msort_parallel #{msort_options} -h #{nthreads} -p -D #{dstem} -M nc=#{nthreads} -k formula #{input_file}"
-  $stderr << "Executing #{cmd}\n" if verbose
-  system(cmd)
+  cmd = ["msort_parallel", *Shellwords.split(msort_options), "-h", nthreads.to_s,
+         "-p", "-D", dstem, "-M", "nc=#{nthreads}", "-k", "formula", input_file]
+  $stderr << "Executing #{cmd.shelljoin}\n" if verbose
+  exit 1 unless system(*cmd)
 
   dfiles = []
   (0...nthreads).each do |i|
     fname = "#{dstem}#{i}.smi"
-    unless File.size?(fname)
+    unless File.file?(fname)
       $stderr << "msort did not create #{fname}\n"
-      return 1;
+      exit 1;
     end
 
     dfiles << fname
   end
 
-  common_args = PSupport::quote_special_characters(ARGV)
+  common_args = ARGV.dup
 
   log_stem = if cl.option_present('log')
               cl.value('log')
@@ -125,23 +142,29 @@ def unique_molecules_parallel
   pids = Array.new
 
   (0...nthreads).each do |i|
-    cmd = "#{unique_molecules} #{common_args} -S #{smiles_files[i]} #{dfiles[i]}"
-    cmd << ' -v' if keeplog
-
-    cmd << " 2> #{log_files[i]}" if log_stem
-
-    $stderr << "Executing '#{cmd}'\n" if verbose
-
+    if File.zero?(dfiles[i])
+      File.write("#{smiles_files[i]}.smi", "")
+      next
+    end
+    cmd = [unique_molecules, *common_args, "-S", smiles_files[i], dfiles[i]]
+    cmd << "-v" if keeplog
+    $stderr << "Executing #{cmd.shelljoin}\n" if verbose
     p = fork {
-      exec(cmd)
+      if log_stem
+        $stderr.reopen(log_files[i], "w")
+      end
+      exec(*cmd)
     }
 
     pids.push(p)
   end
 
+  succeeded = true
   pids.each do |p|
-    Process.wait(p)
+    _, status = Process.wait2(p)
+    succeeded = false unless status.success?
   end
+  exit 1 unless succeeded
 
   # Append suffixes to chunk files.
   smiles_files = smiles_files.map { |fname| "#{fname}.smi" }
@@ -150,12 +173,22 @@ def unique_molecules_parallel
 
   PSupport::remove_files(log_files) unless keeplog
 
-  exit 0 unless rejoin
+  unless rejoin
+    # Preserve the documented unjoined files outside the temporary directory.
+    smiles_files.each_with_index { |path, i| FileUtils.mv(path, File.join(tmpdir, "#{File.basename(sfile)}#{i}.smi")) }
+    exit 0
+  end
 
-  cmd = "cat " << smiles_files.join(' ') << " > #{sfile}.smi"
-
-  $stderr << "Executing #{cmd}\n" if verbose
-  system(cmd)
+  destination = "#{sfile}.smi"
+  tmp = "#{destination}.tmp.#{$$}"
+  begin
+    File.open(tmp, "wb") do |output|
+      smiles_files.each { |path| File.open(path, "rb") { |input| IO.copy_stream(input, output) } }
+    end
+    File.rename(tmp, destination)
+  ensure
+    File.unlink(tmp) if File.exist?(tmp)
+  end
 
   PSupport::remove_files(smiles_files)
 end

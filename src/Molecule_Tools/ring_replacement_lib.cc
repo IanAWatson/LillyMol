@@ -816,6 +816,20 @@ RingReplacement::Initialise(Command_Line& cl) {
     }
   }
 
+  // Guard against everything being rejected.
+  bool replacements_read = false;
+  for (int i = 0; i < _nreplacements; ++i) {
+    if (_rings[i].size() > 0) {
+      replacements_read = true;
+      break;
+    }
+  }
+
+  if (! replacements_read) {
+    cerr << "No replacement rings read, perhaps everything rejected by query or support requirements\n";
+    return 0;
+  }
+
   if (cl.option_present('I')) {
     const_IWSubstring i = cl.string_value('I');
     if (i == '.') {
@@ -989,8 +1003,12 @@ RingReplacement::ReadReplacementRings(iwstring_data_source& input, int ndx) {
   int rejected_by_query_requirements = 0;
   int rejected_by_support_requirements = 0;
 
+  int items_read = 0;
+
   const_IWSubstring line;
   while (input.next_record(line)) {
+    ++items_read;
+
     google::protobuf::io::ArrayInputStream zero_copy_array(line.data(), line.nchars());
     RplRing::ReplacementRing proto;
     if (!google::protobuf::TextFormat::Parse(&zero_copy_array, &proto)) {
@@ -1022,11 +1040,18 @@ RingReplacement::ReadReplacementRings(iwstring_data_source& input, int ndx) {
   }
 
 
+  if (items_read == 0) {
+    cerr << "RingReplacement::ReadReplacementRings:nothing read - possible empty file " <<
+            input.fname() << '\n';
+    return 1;
+  }
+
   if (_rings[ndx].empty()) {
     cerr << "RingReplacement::ReadReplacementRings:no replacement rings\n";
     cerr << rejected_by_query_requirements << " rejected by query requirements\n";
-    cerr << rejected_by_support_requirements << " rejected bu support requirements\n";
-    return 0;
+    cerr << rejected_by_support_requirements << " rejected by support requirements\n";
+    // If everything is rejected by support requirements that is OK.
+    return 1;
   }
 
   if (_sort_output_by_precedent) {

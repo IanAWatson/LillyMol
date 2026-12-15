@@ -1,27 +1,33 @@
 # Building LillyMol
 
+Most users can follow the quick start and use `make`. The development sections
+are for people changing C++ code or running Bazel repeatedly.
+
 ## Table of Contents
 
-* [Quick Start (Ubuntu)](#quick-start-ubuntu)
-* [Minimal Builds](#minimal-builds)
-* [System Requirements](#system-requirements)
+- [Quick Start (Ubuntu)](#quick-start-ubuntu)
+- [System Requirements](#system-requirements)
+  - [macOS](#macos)
+  - [Python](#python)
+  - [Ruby](#ruby)
+- [Minimal Builds](#minimal-builds)
+- [Detailed Instructions](#detailed-instructions)
+  - [C++ Dependencies](#c-dependencies)
+- [Build](#build)
+- [Development builds](#development-builds)
+  - [Configuring for Bazel](#configuring-for-bazel)
+  - [Build metadata and repeated compilation](#build-metadata-and-repeated-compilation)
+- [Bazel cache location and recovery](#bazel-cache-location-and-recovery)
+  - [Automatic cache selection](#automatic-cache-selection)
+  - [Inside Lilly: scratch cleanup can damage the cache](#inside-lilly-scratch-cleanup-can-damage-the-cache)
+  - [After an OS or compiler upgrade](#after-an-os-or-compiler-upgrade)
+- [Building with Clang on Linux](#building-with-clang-on-linux)
+- [Troubleshooting](#troubleshooting)
+  - [Bazel](#bazel)
+  - [Protocol Buffers](#protocol-buffers)
+  - [cmake](#cmake)
 
-  * [macOS](#macos)
-  * [Python](#python)
-  * [Ruby](#ruby)
-* [Detailed Instructions](#detailed-instructions)
-
-  * [Configuring for Bazel](#configuring-for-bazel)
-  * [C++ Dependencies](#c-dependencies)
-* [Build](#build)
-* [Troubleshooting](#troubleshooting)
-
-  * [Bazel](#bazel)
-  * [Protocol Buffers](#protocol-buffers)
-  * [cmake](#cmake)
-
-
-# Quick Start (Ubuntu)
+## Quick Start (Ubuntu)
 
 ```bash
 sudo apt install git gcc-12 g++-12 wget unzip xz-utils zlib1g-dev npm
@@ -32,6 +38,8 @@ cd LillyMol
 
 make
 ```
+LillyMol compiles with versions of gcc up to and including version 15.2.
+
 A successful build should result in executables appearing in `LillyMol/bin/Linux`.
 
 A typical build may take 15 minutes, more if optional functionality is enabled.
@@ -39,9 +47,16 @@ The first build may take longer because Bazel downloads and compiles several
 third-party dependencies.
 A full build with third-party dependencies may require 5-10GB of free disk space.
 
-> WARNING
-> Bazel performs poorly or may fail entirely when its cache is located on NFS.
-> If needed, configure `--output_user_root` to use local disk storage. See below
+The build scripts select the Bazel cache automatically. Most users do not need
+to configure Bazel or edit the scripts. See
+[Bazel cache location and recovery](#bazel-cache-location-and-recovery) to choose
+a particular local directory.
+
+> **Inside Lilly:** the available local scratch storage is periodically cleaned.
+> This can leave a partially deleted Bazel cache and cause misleading build
+> failures. There is currently no reliable storage workaround. Start with a fresh
+> cache before investigating the build itself; see
+> [the Lilly scratch warning and recovery instructions](#inside-lilly-scratch-cleanup-can-damage-the-cache).
 
 The following platforms are supported
 
@@ -54,7 +69,7 @@ The following platforms are supported
 
 In addition LillyMol can build in [Docker](/Dockerfile).
 
-## System Requirements.
+## System Requirements
 
 The primary build system used for LillyMol is [Bazel](https://bazel.build/).
 You might also choose to use [Bazelisk](https://github.com/bazelbuild/bazelisk)
@@ -89,11 +104,10 @@ Other system components that are needed
 * libz-dev
 * xz
 
-If you update your O/S version you will almost certainly need to discard the
-bazel cache
-```
-bazel clean --expunge
-```
+After an OS or compiler upgrade, unexpected build failures may be resolved by
+purging the existing cache. See
+[After an OS or compiler upgrade](#after-an-os-or-compiler-upgrade) for the command
+that uses the same cache as the build scripts.
 
 ## macOS
 LillyMol runs under [macOS](docs/macOS.md).
@@ -106,10 +120,11 @@ python bindings will be built. See [python](docs/python/Build.md).
 Many scripts in the contrib directory are written in ruby. When protocol
 buffers are involved there may be extra complications. See [ruby](docs/ruby/Build.md).
 
-# Minimal Builds
+## Minimal Builds
 
-A full `make` builds every tool and every third-party dependency. For most uses you
-need only part of that. Two targets build a smaller set:
+The default `make` builds the standard command-line tools; optional components
+such as Python bindings and BerkeleyDB tools are not included unless requested.
+For a smaller build, use one of these targets:
 
 ```
 git clone https://github.com/EliLillyCo/LillyMol
@@ -162,46 +177,42 @@ The Python bindings are not part of `make library`. Build them with `BUILD_PYTHO
 or with `make advance`. `PYTHON_ONLY=1` in `build_linux.sh` builds only the Python
 bindings and their shared-library dependencies.
 
-# Detailed Instructions
+## Detailed Instructions
 
-If you have Bazelisk and gcc installed, there is a reasonable possibility that
-issuing `make` in the top level directory will work (but see note above
-about NFS filesystems).
+For normal use, run `make` from the repository root. Inside Lilly, use the private
+repository if required by your environment:
 
-```
-# Inside Lilly use the private repo
+```bash
+# Inside Lilly, if using the private repository:
 git clone https://github.com/EliLillyCo/LillyMolPrivate
-
-cd /path/to/LillyMol
+cd LillyMolPrivate
 make
 ```
-Executables will be in `bin/$(uname)` and libraries in `lib`. More details
-below. There is no concept of installation prefix, everything remains
-in the repo, although the 'install.sh' script will copy binaries to
-${LILLYMOL_HOME}/bin/Linux.
 
-*Note* by default neither Python bindings nor Berkeley DB dependencies
-are built. To build them, use
-```
-make advance
-```
-(BerkeleyDB and Python bindings) or
-```
-make all
-```
-(everything, including Vendor and Go targets).
+Build outputs remain in the checkout: executables in `bin/$(uname)` and shared
+libraries in `lib`. There is no separate installation prefix.
 
-If you look at [Makefile](Makefile) you will see that most targets invoke
-src/build_linux.sh with different shell variables set. The `library` and `tools`
-targets are described in [Minimal Builds](#minimal-builds).
+| Command | Builds |
+| --- | --- |
+| `make` | Standard command-line tools, without Python bindings or BerkeleyDB tools by default |
+| `make advance` | Standard tools plus BerkeleyDB and Python bindings |
+| `make all` | Broad optional build, including Vendor, Go, XGBoost and depiction targets; some require additional resources |
+| `make library` / `make tools TOOLS="..."` | Selected components; see [Minimal Builds](#minimal-builds) |
+| `make wheel PYTHON=/path/to/python` | Python wheel; see [Python build instructions](docs/python/Build.md) |
 
-### Configuring for Bazel
-Within the src directory, the file `MODULE.bazel` configures the build environment
-for `Bazel`. If you are building python bindings, see [BUILD](docs/python/Build.md),
-[MODULE.bazel](src/MODULE.bazel) and 
-[.bazelrc](src/.bazelrc) for information about configuring different versions of python.
+The [Makefile](Makefile) invokes [src/build_linux.sh](src/build_linux.sh) for most
+builds, with variables selecting optional features. To limit build parallelism,
+set `THREADS` rather than editing the script:
 
-### C++ Dependencies.
+```bash
+THREADS=8 make
+```
+
+Otherwise the scripts choose a thread count using
+[compute_build_threads.sh](src/compute_build_threads.sh). Direct Bazel builds and
+cache recovery are described below for developers.
+
+### C++ Dependencies
 The preferred way of using third party software is via the Bazel
 Module system. Most of the external dependencies needed are handled
 via that mechanism. Today that includes
@@ -250,96 +261,160 @@ supported as a system install.
 
 Running `build_linux.sh` may be a lengthy process. 
 
-# Build
-Once third party dependencies are built, the install_linux.sh script will
-begin compiling LillyMol with Bazel. The first phase usually involves building
-the dependencies specified in MODULE.bazel.
+## Build
 
-Bazel needs to be able to store its cache on a local disk, *not* NFS. When building
-inside Lilly, I have used `--output_user_root=/node/scratch/${USER}` to
-use local scratch storage for Bazel's cache. Note that if there is a
-recycling policy in place for the cache, you may see unexpected outcomes.
-Purge the cache completely to start afresh. Shell variable OUTPUT_USER_ROOT
-can also be used to designate the location of bazel's cache - this is
-detected by the script `output_user_root.sh` in the src directory. Inside
-Lilly, a common operation is
-```
-export OUTPUT_USER_ROOT=/node/scratch/${USER}/bazel<some number>
-bazelisk $(output_user_root.sh) ...
-```
-where 'some number' is adjusted once per day.
+For a normal full build, [build_linux.sh](src/build_linux.sh) orchestrates the
+requested third-party dependencies, Bazel compilation and installation. `make`
+runs it for you. Depending on the selected features, it:
 
+1. builds required third-party dependencies and Bazel-managed dependencies;
+2. runs the C++ unit tests and builds the selected executables;
+3. installs executables in `bin/$(uname)`;
+4. uncompresses/installs runtime resources;
+5. builds and tests Python bindings, and stages their shared libraries and
+   compiled Python protos in `lib`, **if Python was requested**.
 
-If outside Lilly, the 'build_linux.sh' script will check to
-see if your HOME directory is on an NFS mounted file system, and if so, will
-specify /tmp for Bazel's cache. This is almost certainly not what you want,
-so edit 'build_linux.sh' to specify a local directory for
-`--output_user_root`. Again, only needed if you are on an NFS file system.
-You can also enter this value in Bazel's configuration file `.bazelrc`.
+Python library staging uses
+[copy_shared_libraries.sh](src/copy_shared_libraries.sh). Reduced builds such as
+`make library`, `make tools` and `make wheel` perform only their relevant steps.
 
-If you have a custom location where you wish to store the bazel cache
-see the script output_user_root.sh which can be used as
-```
-bazelisk $(./output_user_root.sh) build ...
-```
-See the script for details.
+## Development builds
 
-By default, Bazel will use all cores available on the local machine.
-If needed, limit the number of cores with the `--jobs` option inside
-'build_linux.sh'
+For repeated edits, build the affected target directly rather than rebuilding
+and installing every tool. Run manual Bazel commands from `src`, using the same
+cache-selection helper as the build scripts:
 
-That script also attempts to determine how many cores are available for
-building. In most cases, that should be sufficient.
-
-Optionally set shell variables BUILD_BDB, BUILD_XGBOOST and BUILD_PYTHON to enable
-building of optional features, or just use `make all`.
-
-Once the Bazel preconditions are set, do the build, test and installs
-```
-cd src                 # you might already be here
-./build_linux.sh       # takes a while
+```bash
+cd src
+bazelisk $(./output_user_root.sh) build -c opt --config=native \
+  //Molecule_Tools:fileconv
+bazelisk $(./output_user_root.sh) test -c opt --config=native \
+  //Molecule_Lib:element_test --test_output=errors
 ```
 
-The script will
+Direct builds put executables under `src/bazel-bin`, for example
+`src/bazel-bin/Molecule_Tools/fileconv`; they do not copy them into `bin/$(uname)`.
+Use that binary explicitly for testing, or use `make tools TOOLS="fileconv"` to
+build and install it.
 
-1. run the C++ unit tests,
-2. build all executables
-3. build the python bindings
-4. install executables into the `/path/to/LillyMol/bin/$(uname)` directory
-5. copy python related shared libraries to /path/to/LillyMol/lib (if BUILD_PYTHON)
-6. copy compiled protocol buffers to required locations
-7. run python unit tests (if BUILD_PYTHON)
+Use `-c opt` for executable regression tests: their expected outputs were generated
+with optimised builds, and other modes can differ in the last printed digit.
+`--config=native` is appropriate for binaries used on the build machine; omit it
+when portability across CPU generations is needed. Add `--jobs=8` after `build`
+or `test` to limit a manual build's parallelism.
 
-Step 5 is done via the [copy_shared_libraries.sh](/src/copy_shared_libraries.sh)
-script. It also copies some python compiled protos. Adjust as needed.
+Inside Lilly, read the [scratch-cleanup warning](#inside-lilly-scratch-cleanup-can-damage-the-cache)
+before investigating unexpected Bazel failures.
 
-The script [output_user_root.sh](/src/output_user_root.sh) prints the
-`--output_user_root` option appropriate for the current host (empty if the
-default is fine), and is what `build_linux.sh` uses. For hand-run Bazel commands
-from `src` you can use it directly, for example
-`bazelisk $(./output_user_root.sh) build -c opt Molecule_Tools:all`.
+### Configuring for Bazel
+Within the src directory, the file `MODULE.bazel` configures the build environment
+for `Bazel`. If you are building python bindings, see [BUILD](docs/python/Build.md),
+[MODULE.bazel](src/MODULE.bazel) and
+[.bazelrc](src/.bazelrc) for information about configuring different versions of python.
 
-For anyone interested in doing their own development, a typical build
-inside Lilly might be (change the path for test_env)
+### Build metadata and repeated compilation
 
+The full build script supplies `GIT_HASH` and `TODAY` compiler definitions so
+executables can report their source revision and build date. They are useful for
+installed/release builds. Changing either definition changes compilation options
+and can trigger recompilation across many targets; the date changes each day.
+
+For incremental development, the focused commands above omit these definitions.
+Keep compilation options and the cache location consistent between repeated
+builds when possible. Switching between full-script builds and manual commands
+with different options can also cause recompilation, even with the same cache.
+
+## Bazel cache location and recovery
+
+Bazel needs local disk storage for its cache; NFS can be slow or fail entirely.
+The [output_user_root.sh](src/output_user_root.sh) helper is the single place that
+selects the location. `make` uses it through the build scripts. There is no need
+to edit `build_linux.sh` to change the cache directory.
+
+### Automatic cache selection
+
+The helper checks these choices in order:
+
+1. If `OUTPUT_USER_ROOT` is set, use that directory.
+2. On a Lilly host with `/node/scratch`, use `/node/scratch/${USER}/bazel`.
+3. If `/projects` exists and is writable, use `/projects/${USER}/bazel`.
+4. On Linux, if HOME is on NFS, use `/tmp/bazel_${USER}` and print a warning.
+5. Otherwise leave Bazel's default location unchanged.
+
+To select another local directory, set the variable before invoking `make`:
+
+```bash
+export OUTPUT_USER_ROOT=/path/on/local/disk/lillymol-bazel
+make
 ```
-bazelisk --output_user_root=/node/scratch/${USER}
-         build
-         --jobs=8
-         -c opt
-         --config=native
-         --cxxopt=-DGIT_HASH=\"$(git rev-parse --short --verify HEAD)\"
-         --cxxopt=-DTODAY=\"$(date +%Y-%b-%d)\"
-         Molecule_Tools:all     <-  or some other target
+
+For manual commands from `src`, use
+`bazelisk $(./output_user_root.sh) build ...`, as in the development examples.
+The helper prints `--output_user_root=<directory>`, or nothing if the default is
+appropriate. This is a Bazel **startup option**, so it must precede `build`,
+`test` or `clean`. Bazel itself does not interpret `OUTPUT_USER_ROOT`; the helper
+translates that shell variable into the option.
+
+### Inside Lilly: scratch cleanup can damage the cache
+
+> **Important for developers and coding agents:** local scratch inside Lilly is
+> periodically cleaned by infrastructure. This can remove part of Bazel's cache
+> while leaving other parts behind. The resulting errors can look like build,
+> dependency, sandbox or filesystem bugs. **Do not spend time trying to repair or
+> debug the partially deleted cache. Switch to a fresh cache first.** There is
+> currently no known reliable local-storage location that avoids this problem.
+
+The automatic scratch location is therefore a convenience, not a guarantee that
+the cache will remain intact. A dated directory is a practical convention for
+Lilly development sessions:
+
+```bash
+# From the repository root, before the day's builds:
+export OUTPUT_USER_ROOT="/node/scratch/${USER}/bazel-$(date +%Y-%m-%d)"
+make
 ```
 
-Most will want to put this in a small shell script, and/or add to .bazelrc where
-possible.
+If that directory has already been affected, choose a new timestamped directory
+and restart the build:
 
-When building for release, it is convenient to include the git hash and
-the date of the build in the executables. That is not necessary, omit those if not needed.
-Note that because the date is included with cxxopt, this _will_ cause a daily
-recompile. While this is hardly desirable, the benefits are many.
+```bash
+export OUTPUT_USER_ROOT="/node/scratch/${USER}/bazel-$(date +%Y%m%d-%H%M%S)"
+make
+```
+
+Use the same exported value for all builds/tests in that session, including
+manual commands through the helper. Changing it starts a separate cache and
+requires rebuilding. A dated directory avoids reusing an already damaged cache;
+it cannot prevent cleanup during a build. Recreate the build in another fresh
+location if cleanup happens again. NFS is not a suitable alternative.
+
+On systems with persistent local storage, retain a stable cache for incremental
+builds; daily rotation is a workaround for the Lilly scratch policy. Old dated
+caches may remain until infrastructure removes them, so account for their disk
+usage.
+
+### After an OS or compiler upgrade
+
+An existing cache can cause build failures after an OS or compiler upgrade. A
+cache purge is a reasonable first recovery step, rather than spending time
+investigating stale build state. A recent Ubuntu upgrade was resolved this way;
+fresh C++ compilation on the maintainer's development machine takes only a few
+minutes. Initial dependency downloads and larger optional builds can take longer.
+
+From the repository root, purge the current workspace's Bazel build state using
+the same cache selection as the build:
+
+```bash
+cd src
+bazelisk $(./output_user_root.sh) clean --expunge
+cd ..
+make
+```
+
+This removes cached build outputs, not the source checkout. If the cache is too
+damaged for the clean command to work, choose a fresh `OUTPUT_USER_ROOT` directory
+as above. If the failure persists with a fresh cache, then investigate compiler,
+dependency or source changes.
 
 ## Building with Clang on Linux
 
@@ -394,6 +469,13 @@ for the tested workloads, results and reproduction instructions.
 ## Troubleshooting
 
 ### Bazel
+
+For missing-cache/sandbox files, scratch-storage cleanup, or failures after an
+OS/compiler upgrade, first follow
+[Bazel cache location and recovery](#bazel-cache-location-and-recovery). In
+particular, Lilly scratch cleanup can damage an otherwise working cache; a fresh
+cache is the first recovery step, not an attempt to patch Bazel or dependencies.
+
 Bazel is updated regularly. LillyMol attempts to follow the Google philosophy
 of "live at head", staying as close as possible to new versions. Bazel
 introduces breaking changes which can cause problems for LillyMol. You can

@@ -163,3 +163,27 @@ The string is appended verbatim, so include any desired separator. It is added
 once at output, including with recursion or cumulative processing. Unchanged
 molecules and starting molecules written with `-p` are not marked. This can be
 combined with `-a` to retain reaction names as well.
+
+### Common deprotections
+
+The distributed [deprotection catalogue](../../data/deprotection/README.md)
+contains Boc, Fmoc, Cbz, tert-butyl ester, benzyl ester, benzyl ether, and
+triorganosilyl ether removal reactions. For example:
+
+```bash
+multiple_reactions -R F:"${LILLYMOL_HOME}/data/deprotection/REACTIONS" \
+  -x . -z w -q -V drop -J 'appchanged= DEPROTECTED' -S deprotected input.smi
+```
+
+The `deprotect.sh` wrapper supplies these defaults and writes SMILES to stdout:
+
+```bash
+deprotect.sh --help
+deprotect.sh input.smi > deprotected.smi
+deprotect.sh --disable cbz --disable benzyl_ether -S products input.smi
+```
+
+Help and `--list` discover the reaction identifiers and descriptions from the
+catalogue. `--disable` accepts repeated options or comma-separated identifiers.
+Other arguments pass through to `multiple_reactions`. See the catalogue for
+matching scope and limitations.

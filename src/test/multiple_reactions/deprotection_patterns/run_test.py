@@ -69,6 +69,82 @@ with tempfile.TemporaryDirectory(prefix='deprotection patterns ') as temp:
             actual = mapping(stem.with_suffix('.smi').read_text())
             assert len(actual) == len(cases), (short, version, actual)
             assert actual == canonical, (short, version, actual, canonical)
+    # Individual rules must leave other protecting groups and ordinary motifs intact.
+    extra = {
+        'cbz': [
+            ('CNC(=O)OCc1ccccc1', 'CN'),
+            ('COC(=O)OCc1ccccc1', 'CO'),
+            ('CC(=O)OCc1ccccc1', None),
+            ('COCc1ccccc1', None),
+            ('C[17NH]C(=O)OCc1ccccc1', 'C[17NH2]'),
+        ],
+        'tert_butyl_ester': [
+            ('CC(=O)OC(C)(C)C', 'CC(=O)O'),
+            ('O=COC(C)(C)C', 'O=CO'),
+            ('CC(C)(C)OC(=O)[C@H](N)C', 'O=C(O)[C@H](N)C'),
+            ('CNC(=O)OC(C)(C)C', None),
+            ('COC(=O)OC(C)(C)C', None),
+            ('COC(C)(C)C', None),
+            ('CC(=O)OC(C)C', None),
+        ],
+        'benzyl_ester': [
+            ('CC(=O)OCc1ccccc1', 'CC(=O)O'),
+            ('O=COCc1ccccc1', 'O=CO'),
+            ('CNC(=O)OCc1ccccc1', None),
+            ('COC(=O)OCc1ccccc1', None),
+            ('COCc1ccccc1', None),
+            ('CC(=O)OCCc1ccccc1', None),
+        ],
+        'benzyl_ether': [
+            ('COCc1ccccc1', 'CO'),
+            ('c1ccccc1OCc1ccccc1', 'Oc1ccccc1'),
+            ('[13CH3]OCc1ccccc1', '[13CH3]O'),
+            ('CC(=O)OCc1ccccc1', None),
+            ('CNC(=O)OCc1ccccc1', None),
+            ('CNCc1ccccc1', None),
+            ('COCCc1ccccc1', None),
+            ('COC(C)c1ccccc1', None),
+        ],
+        'silyl_ether': [
+            ('CO[Si](C)(C)C', 'CO'),
+            ('CO[Si](C)(C)C(C)(C)C', 'CO'),
+            ('CO[Si](C(C)C)(C(C)C)C(C)C', 'CO'),
+            ('CO[Si](c1ccccc1)(c1ccccc1)C(C)(C)C', 'CO'),
+            ('c1ccccc1O[Si](C)(C)C', 'Oc1ccccc1'),
+            ('CN[Si](C)(C)C', None),
+            ('CC(=O)O[Si](C)(C)C', None),
+            ('CO[Si](OC)(OC)OC', None),
+            ('C[Si](C)(C)C', None),
+        ],
+    }
+    for short, cases in extra.items():
+        source.write_text(''.join(f'{smi} case{i}\n' for i, (smi, _) in enumerate(cases)))
+        expected.write_text(''.join(f'{product or smi} case{i}\n'
+                                    for i, (smi, product) in enumerate(cases)))
+        stem = root / short
+        run([exe, '-R', home / 'data/deprotection' / f'{short}.rxn', '-x', '.',
+             '-z', 'w', '-q', '-V', 'drop', '-o', 'usmi', '-S', stem, source])
+        assert mapping(stem.with_suffix('.smi').read_text()) == mapping(
+            run([fileconv, '-V', '-o', 'usmi', '-S', '-', expected])), short
+
+    # Exercise all new schemes through the catalogue, including repeated sites
+    # and different protecting groups on the same molecule.
+    combined = [(smi, product) for cases in extra.values() for smi, product in cases
+                if product is not None]
+    combined.extend([
+        ('O=C(OC(C)(C)C)C(NC(=O)OCc1ccccc1)CO[Si](C)(C)C', 'O=C(O)C(N)CO'),
+        ('c1ccccc1COCCOCc1ccccc1', 'OCCO'),
+        ('C[Si](C)(C)OCCO[Si](C)(C)C', 'OCCO'),
+        ('O=C(OCc1ccccc1)CCC(=O)OC(C)(C)C', 'O=C(O)CCC(=O)O'),
+    ])
+    source.write_text(''.join(f'{smi} case{i}\n' for i, (smi, _) in enumerate(combined)))
+    expected.write_text(''.join(f'{product} case{i}\n' for i, (_, product) in enumerate(combined)))
+    stem = root / 'catalogue'
+    run([exe, '-R', f'F:{home}/data/deprotection/REACTIONS', '-x', '.', '-z', 'w', '-q',
+         '-V', 'drop', '-o', 'usmi', '-S', stem, source])
+    assert mapping(stem.with_suffix('.smi').read_text()) == mapping(
+        run([fileconv, '-V', '-o', 'usmi', '-S', '-', expected]))
+
     source.write_text('CC(C)(C)OC(=O)NCCNC(=O)O' + fluorene + ' mixed\n')
     stem = root / 'mixed'
     run([exe, '-R', f'F:{home}/data/deprotection/REACTIONS', '-x', '.', '-z', 'w', '-q',
@@ -76,4 +152,4 @@ with tempfile.TemporaryDirectory(prefix='deprotection patterns ') as temp:
     expected.write_text('NCCN mixed\n')
     assert mapping(stem.with_suffix('.smi').read_text()) == mapping(
         run([fileconv, '-V', '-o', 'usmi', '-S', '-', expected]))
-print('Boc/Fmoc patterns preserve esters, isotope policy and stereochemistry')
+print('Deprotection patterns preserve specificity, isotope policy and stereochemistry')

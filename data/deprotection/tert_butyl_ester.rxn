@@ -1,0 +1,7 @@
+name: "tert_butyl_ester - convert tert-butyl carboxylic esters to acids"
+scaffold {
+  id: 0
+  smarts: "[CX3H1,$([CX3]-[#6])](=O)-[OD2+0]!@[CD4]([CH3D1])([CH3D1])[CH3D1]"
+  break_bond { a1: 2 a2: 3 }
+  remove_fragment: 3
+}

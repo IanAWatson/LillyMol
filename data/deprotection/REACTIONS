@@ -2,3 +2,8 @@
 # Filenames are relative to this directory.
 boc.rxn
 fmoc.rxn
+cbz.rxn
+tert_butyl_ester.rxn
+benzyl_ester.rxn
+benzyl_ether.rxn
+silyl_ether.rxn

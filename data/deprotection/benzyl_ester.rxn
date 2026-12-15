@@ -1,0 +1,7 @@
+name: "benzyl_ester - convert benzyl carboxylic esters to acids"
+scaffold {
+  id: 0
+  smarts: "[CX3H1,$([CX3]-[#6])](=O)-[OD2+0]!@[CH2D2]-c1ccccc1"
+  break_bond { a1: 2 a2: 3 }
+  remove_fragment: 3
+}

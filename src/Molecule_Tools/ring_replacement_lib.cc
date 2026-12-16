@@ -1286,8 +1286,8 @@ RingReplacement::Process(Molecule& m) {
     result.push_back(std::move(*generated[i]));
   }
 
-  generated.resize_no_delete(0);
-
+  // `generated` still owns the source Molecule objects. Moving their values
+  // into `result` does not transfer ownership of those heap allocations.
   return result;
 }
 

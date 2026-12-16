@@ -326,5 +326,90 @@ class DriverTest(unittest.TestCase):
         self.assertEqual((self.root / 'minor_changes/accepted.smi').stat().st_size, 0)
 
 
+class RingListPreparationTest(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix='ring library preparation ')
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.home = self.root / 'installation with spaces'
+        self.bindir = self.home / 'bin'
+        self.bindir.mkdir(parents=True)
+        for name in ('fileconv', 'unique_molecules', 'common_names',
+                     'unique_molecules_parallel.sh', 'msort_parallel',
+                     'ring_replacement', 'ring_replacement_inexact'):
+            tool = self.bindir / name
+            tool.write_text('#!/bin/sh\nexit 0\n')
+            tool.chmod(0o755)
+        for relative in ('contrib/bin/unique_molecules_parallel.rb',
+                         'contrib/bin/lib/iwcmdline_v2.rb',
+                         'contrib/bin/lib/parallel_support.rb'):
+            path = self.home / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('# test resource\n')
+        folder = self.home / 'data/ring_replacement'
+        folder.mkdir(parents=True)
+        self.rings = [folder / 'rings_5a.smi', folder / 'rings_6a.smi']
+        for path in self.rings:
+            path.write_text('test ring data\n')
+        self.source = self.root / 'input.smi'
+        self.source.write_text('CC parent\n')
+
+    def prepare(self, config, label):
+        from argparse import Namespace
+        filename = self.root / (label + '.json')
+        filename.write_text(json.dumps(config))
+        args = Namespace(config=filename, home=self.home, bindir=self.bindir,
+                         input=self.source, run_dir=self.root / label)
+
+        def clean(commands, directory, output, manifest, **kwargs):
+            (directory / output).write_text(self.source.read_text())
+
+        with patch.object(driver, 'pipeline', side_effect=clean), contextlib.redirect_stdout(io.StringIO()):
+            return driver.prepare(args)
+
+    def test_default_and_explicit_ring_files_use_one_pooled_stage(self):
+        for explicit in (False, True):
+            with self.subTest(explicit=explicit):
+                config = {'generators': ['ring_replacement', 'ring_replacement_inexact']}
+                expected = self.rings
+                if explicit:
+                    expected = list(reversed(self.rings))
+                    config['ring_files'] = [str(path.relative_to(self.root)) for path in expected]
+                root = self.prepare(config, 'explicit' if explicit else 'default')
+                listing = root / 'ring_files.list'
+                self.assertEqual(listing.read_text().splitlines(), list(map(str, expected)))
+                manifest = json.loads((root / 'manifest.json').read_text())
+                for name, spec in manifest['jobs'].items():
+                    self.assertEqual(spec['argv'].count('-R'), 1)
+                    self.assertEqual(spec['argv'][spec['argv'].index('-R') + 1], 'F:../ring_files.list')
+                    self.assertEqual(spec['argv'][spec['argv'].index('-n') + 1], '10')
+                    self.assertEqual(json.loads((root / name / 'command.json').read_text()), spec)
+                self.assertIn('ring_files.list', manifest['run_resources'])
+                self.assertTrue(all(str(path) in manifest['resources'] for path in expected))
+                driver.verify(manifest, root)
+                listing.write_text(listing.read_text() + '# changed\n')
+                with self.assertRaisesRegex(RuntimeError, 'Run resource changed: ring_files.list'):
+                    driver.verify(manifest, root)
+
+    def test_extra_ring_options_cannot_restore_sequential_stages(self):
+        for name in ('ring_replacement', 'ring_replacement_inexact'):
+            with self.assertRaisesRegex(ValueError, 'use ring_files instead of -R'):
+                self.prepare({'generators': [name], 'options': {name: '-R other.smi'}}, name)
+
+    def test_ring_files_must_be_filename_array(self):
+        for value in ('rings.smi', [7], [''], []):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                self.prepare({'generators': ['ring_replacement'], 'ring_files': value}, 'invalid')
+
+    def test_existing_ring_list_is_not_overwritten(self):
+        root = self.root / 'existing'
+        root.mkdir()
+        listing = root / 'ring_files.list'
+        listing.write_text('my existing data\n')
+        with self.assertRaisesRegex(ValueError, 'ring_files.list'), driver.prepare_directory(root):
+            self.fail('existing run resource must not be overwritten')
+        self.assertEqual(listing.read_text(), 'my existing data\n')
+
+
 if __name__ == '__main__':
     unittest.main()

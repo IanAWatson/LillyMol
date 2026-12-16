@@ -159,9 +159,27 @@ all defaults. These are the complete set of accepted top-level keys:
 | `include_start` | Boolean | `false` | Include the prepared starting molecules in the final set. Otherwise exclude them, even if a generator rediscovers them. |
 | `dedup_threads` | Integer greater than zero | `8` | Worker count for final parallel grouping/deduplication. Set to `1` for serial grouping. This is independent of local generator-job concurrency. |
 | `parallel_min_records` | Integer greater than zero | `10000` | Minimum number of combined records before using parallel final grouping. Parallel grouping also requires at least twice `dedup_threads` records. This counts records before final deduplication, including provenance/acceptance records. |
-| `ring_files` | Array of filename strings, or `null` | All installed `data/ring_replacement/rings_*.smi` files | Replacement-ring files shared by both ring generators. An explicit list replaces the installed collection. `null` also selects the installed collection; an empty list is an error when a ring generator is enabled. |
+| `ring_files` | Array of filename strings, or `null` | All installed `data/ring_replacement/rings_*.smi` files | Replacement-ring files pooled into one library shared by both ring generators. An explicit list replaces the installed collection. `null` also selects the installed collection; an empty list is an error when a ring generator is enabled. |
 | `substituent_database` | Filename string, or `null` | Build from the prepared starting set | Existing BerkeleyDB library for `substituent_identification`. `--substituent-database` takes precedence. See [Substituent databases](#substituent-databases). Used only when that generator is enabled. |
 | `safe_libraries` | Array of filename strings | `[]` | Additional SAFE-compatible fragment libraries. The library built from the starting set is always supplied as well. Used only when `safe_generate` is enabled. |
+
+When a ring generator is enabled, preparation writes a checksummed
+`ring_files.list` in the run directory. Both ring generators receive one
+`-R F:../ring_files.list` option. A preinstalled list file is not required: the
+list is built from `ring_files` or the installed `rings_*.smi` files.
+
+This distinction matters for exact `ring_replacement`: repeated `-R` options
+are sequential stages, with later stages also processing earlier products.
+Passing the whole collection that way can produce combinatorial growth and
+retain many intermediate molecules. One `-R F:` option pools the collection
+into a single stage, applying alternatives to the starting molecule. Do not
+add `-R` through `options`; select libraries through `ring_files` instead.
+The support floor remains `-n 10` (minimum examples supporting a replacement,
+not a product-count limit). Larger support floors can be set through the
+existing generator option strings.
+
+Previously prepared runs retain their saved driver and commands. Prepare a new
+run directory to use this pooled-library behaviour.
 
 Resource filename fields use the path-expansion rules at the start of this
 section. Each `options.<generator>`, `filters[].make` and

@@ -443,7 +443,7 @@ def prepare_directory(root):
     try:
         reserved = ('manifest.json', 'manifest.json.tmp', 'driver.py', 'clean_start.smi',
                     'prepared_start.smi', 'parents.json', 'parents.json.tmp', 'prepare.log',
-                    'collect.lock', 'final', *GENERATORS)
+                    'collect.lock', 'ring_files.list', 'final', *GENERATORS)
         conflicts = {name for name in reserved
                      if (root / name).exists() or (root / name).is_symlink()}
         conflicts.update(path.name for path in root.glob('reference_*.gfp'))
@@ -536,6 +536,7 @@ def prepare(args):
             raise ValueError(f'Missing resource: {path}')
         manifest['resources'][str(path)] = checksum(path)
         return str(path)
+    ring_paths = []
     for name in enabled:
         argv = []
         pre = []
@@ -571,13 +572,23 @@ def prepare(args):
                        resource(database) if database else None, lookup_options)
             argv += ['-d', filename]
         if name in RING:
-            files = config.get('ring_files')
-            if files is None:
-                files = [str(p) for p in sorted((home / 'data/ring_replacement').glob('rings_*.smi'))]
-            if not files:
-                raise ValueError('No installed ring files; install the ring collection or set ring_files')
-            for path in files:
-                argv += ['-R', resource(path)]
+            if any(arg.startswith('-R') for arg in options.get(name, [])):
+                raise ValueError(f'{name}: the driver owns ring-library selection; '
+                                 'use ring_files instead of -R in options')
+            if not ring_paths:
+                files = config.get('ring_files')
+                if files is None:
+                    files = [str(p) for p in sorted((home / 'data/ring_replacement').glob('rings_*.smi'))]
+                if not isinstance(files, list) or any(not isinstance(path, str) or not path for path in files):
+                    raise ValueError('ring_files must be an array of nonempty filename strings or null')
+                if not files:
+                    raise ValueError('No installed ring files; install the ring collection or set ring_files')
+                ring_paths = [resource(path) for path in files]
+                if any('\n' in path or '\r' in path for path in ring_paths):
+                    raise ValueError('Ring filenames cannot contain newlines in ring_files.list')
+            # Repeated -R means sequential replacement stages in the exact tool.
+            # A single file-list option pools all libraries into one stage.
+            argv += ['-R', 'F:../ring_files.list']
         if name == 'safe_generate':
             pre = [dict(argv=[locate('mol2SAFE'), '-I', '1', '-z', '-S', 'start.lib.textproto',
                               '../prepared_start.smi'], stdout='start.safe.smi')]
@@ -617,6 +628,8 @@ def prepare(args):
     root = args.run_dir.resolve()
     with prepare_directory(root):
         shutil.copyfile(Path(__file__), root / 'driver.py')
+        if ring_paths:
+            (root / 'ring_files.list').write_text(''.join(path + '\n' for path in ring_paths))
         manifest['input'] = dict(path=str(args.input.resolve()), checksum=input_digest)
         pipeline([[tool(manifest, 'fileconv'), *CLEAN, '-S', '-', str(args.input.resolve())],
                   [tool(manifest, 'unique_molecules'), '-i', 'smi', '-S', '-', '-']],
@@ -643,6 +656,8 @@ def prepare(args):
                      *(root / f'reference_{i}.gfp' for i in range(len(manifest['filters'])))]:
             manifest['run_resources'] = manifest.get('run_resources', {})
             manifest['run_resources'][path.name] = checksum(path)
+        if ring_paths:
+            manifest['run_resources']['ring_files.list'] = checksum(root / 'ring_files.list')
         save(root / 'manifest.json', manifest)
         for name, spec in manifest['jobs'].items():
             directory = root / name

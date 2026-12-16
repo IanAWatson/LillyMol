@@ -4426,3 +4426,13 @@ cc_test(
     srcs = ["surface_area_molvol_test.cc"],
     deps = [":surface_area_molvol", "//Molecule_Lib:moleculeio", "@googletest//:gtest_main"],
 )
+
+cc_test(
+    name = "ring_replacement_lib_test",
+    srcs = ["ring_replacement_lib_test.cc"],
+    deps = [
+        ":ring_replacement_lib",
+        "//Molecule_Lib:iwmolecule",
+        "@googletest//:gtest_main",
+    ],
+)

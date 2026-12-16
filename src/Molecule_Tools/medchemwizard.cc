@@ -37,6 +37,7 @@ usage(int rc) {
   -U ...        uniqueness. Either 'all' or 'each'
   -m <natoms>   discard products having fewer than <natoms> atoms
   -M <natoms>   discard products having more  than <natoms> atoms
+  -f <n>        maximum formula difference from starting molecule (nonnegative, includes recursion)
   -c            remove chirality from all input molecules
   -W <sep>      append reaction names to products
   -q <query>    atoms matching query must not be changed
@@ -98,7 +99,7 @@ MedchemWizard(medchemwizard::MedchemWizard& wizard, const char* fname,
 
 static int
 MedchemWizard(int argc, char** argv) {
-  Command_Line cl(argc, argv, "vA:E:i:g:lR:D:x:U:yV:cm:M:W:q:s:z:");
+  Command_Line cl(argc, argv, "vA:E:i:g:lR:D:x:U:yV:cm:M:W:q:s:z:f:");
 
   if (cl.unrecognised_options_encountered()) {
     cerr << "Unrecognised options encountered\n";
@@ -168,6 +169,18 @@ MedchemWizard(int argc, char** argv) {
 
     if (verbose) {
       cerr << "Will discard products having fewer than " << options.min_atoms << " atoms\n";
+    }
+  }
+
+  if (cl.option_present('f')) {
+    uint32_t difference;
+    if (!cl.value('f', difference)) {
+      cerr << "The maximum formula difference (-f) must be a nonnegative whole number\n";
+      usage(1);
+    }
+    options.max_formula_difference = difference;
+    if (verbose) {
+      cerr << "Maximum formula difference from starting molecule " << difference << '\n';
     }
   }
 
@@ -360,6 +373,9 @@ MedchemWizard(int argc, char** argv) {
            << ' ' << f << '\n';
     }
     cerr << stats.bad_valences_discarded << " products with bad valences discarded\n";
+    if (stats.discarded_for_formula_difference) {
+      cerr << stats.discarded_for_formula_difference << " products discarded for formula difference\n";
+    }
     if (stats.discarded_for_too_many_atoms) {
       cerr << stats.discarded_for_too_many_atoms << " discarded_for_too_many_atoms\n";
     }

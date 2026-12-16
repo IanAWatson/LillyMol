@@ -3106,6 +3106,7 @@ cc_library(
     ],
     visibility = ["//visibility:public"],
     deps = [
+        ":mformula",
         "//Foundational/data_source:iwstring_data_source",
         "//Foundational/iwmisc",
         "//Foundational/iwstring",

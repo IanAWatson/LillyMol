@@ -894,3 +894,28 @@ products = wizard.process(mol)
 `duplicate_molecules_suppressed`, `bad_valences_discarded`,
 `molecules_not_matching_do_not_change_queries`, and
 `embeddings_rejected_for_changing_protected_atoms`.
+
+## Limiting molecular formula changes
+
+Use `-f <n>` to keep products whose formula difference from the starting molecule
+is at most the nonnegative integer `n`. With no `-f`, this filter is disabled.
+
+```shell
+medchemwizard -R REACTIONS -f 4 -U each input.smi > products.smi
+```
+
+This uses the same `MFormula::Diff` measure as `ring_replacement`: the sum of
+absolute differences between count categories. Aromatic and aliphatic elements
+are separate categories; ring-atom counts and counts of atoms bearing hydrogen
+(carbon, aromatic carbon, and heteroatoms) also contribute. It is not simply the
+change in molecular weight, total atom count, or elemental formula, and does not
+measure structural similarity. Isomeric products can have zero difference.
+Unlike ring replacement's option validation, values of 1 are accepted here.
+
+The reference is the input after preprocessing (`-g`, `-l`, `-c`). Products are
+compared after any requested `-y` postprocessing. With recursion (`-D`), every
+product is compared to the original preprocessed input, not its immediate parent.
+Products that exceed the limit are neither emitted nor used for further recursion.
+For example, converting one hydroxyl oxygen to sulphur has difference 2;
+converting two has difference 4. `-f 0` permits only unchanged count categories.
+Verbose output reports the number of products rejected by this filter.

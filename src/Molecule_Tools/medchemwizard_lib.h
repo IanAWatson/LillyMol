@@ -5,6 +5,7 @@
 #include <functional>
 #include <limits>
 #include <memory>
+#include <optional>
 
 #include "Foundational/iwstring/iw_stl_hash_set.h"
 #include "Foundational/iwstring/iwstring.h"
@@ -14,6 +15,7 @@
 #include "Molecule_Lib/molecule.h"
 #include "Molecule_Lib/standardise.h"
 #include "Molecule_Lib/substructure.h"
+#include "Molecule_Tools/mformula.h"
 
 namespace medchemwizard {
 
@@ -35,6 +37,8 @@ struct Options {
   int discard_bad_valences = 0;
   int max_atoms = std::numeric_limits<int>::max();
   int min_atoms = 1;
+  // Relative to the preprocessed starting molecule, including recursive products.
+  std::optional<uint32_t> max_formula_difference;
   int remove_all_chiral_centres = 0;
   int append_names = 0;
   int ignore_do_not_change_queries_not_matching = 0;
@@ -50,6 +54,7 @@ struct Stats {
   uint64_t bad_valences_discarded = 0;
   uint64_t discarded_for_too_many_atoms = 0;
   uint64_t discarded_for_too_few_atoms = 0;
+  uint64_t discarded_for_formula_difference = 0;
   uint64_t molecules_not_matching_do_not_change_queries = 0;
   uint64_t embeddings_rejected_for_changing_protected_atoms = 0;
 };
@@ -67,9 +72,11 @@ class MedchemWizard {
   void Preprocess(Molecule& m);
   int IdentifyAtomsThatMustNotChange(Molecule& m, std::unique_ptr<int[]>& do_not_change);
   int MaybeTruncateNhits(int nhits, IWReaction& reaction, Molecule& m);
-  int CheckUniqueness(Molecule& m, int query_just_run, IW_STL_Hash_Set& smiles_hash);
+  int CheckUniqueness(Molecule& m, int query_just_run, IW_STL_Hash_Set& smiles_hash,
+                      const mformula::MFormula* starting_formula);
   int GenerateProducts(Molecule& m, const IWString& mname, int depth, const int* do_not_change,
-                       IW_STL_Hash_Set& smiles_hash, ProductCallback& callback);
+                       IW_STL_Hash_Set& smiles_hash, ProductCallback& callback,
+                       const mformula::MFormula* starting_formula);
 
  public:
   MedchemWizard();

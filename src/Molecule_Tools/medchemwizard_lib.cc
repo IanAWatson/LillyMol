@@ -253,7 +253,8 @@ MedchemWizard::IdentifyAtomsThatMustNotChange(Molecule& m,
 
 int
 MedchemWizard::CheckUniqueness(Molecule& m, int query_just_run,
-                               IW_STL_Hash_Set& smiles_hash) {
+                               IW_STL_Hash_Set& smiles_hash,
+                               const mformula::MFormula* starting_formula) {
   if (_options.postprocess_molecules_produced) {
     Preprocess(m);
   }
@@ -283,6 +284,15 @@ MedchemWizard::CheckUniqueness(Molecule& m, int query_just_run,
   if (matoms < _options.min_atoms) {
     _stats.discarded_for_too_few_atoms++;
     return 0;
+  }
+
+  if (starting_formula != nullptr) {
+    mformula::MFormula formula;
+    formula.Build(m);
+    if (formula.Diff(*starting_formula) > *_options.max_formula_difference) {
+      ++_stats.discarded_for_formula_difference;
+      return 0;
+    }
   }
 
   if (0 == _options.unique_across_all_molecules && 0 == _options.unique_within_molecule) {
@@ -319,7 +329,7 @@ MedchemWizard::MaybeTruncateNhits(int nhits, IWReaction& reaction, Molecule& m) 
 int
 MedchemWizard::GenerateProducts(Molecule& m, const IWString& mname, int depth,
                        const int* do_not_change, IW_STL_Hash_Set& smiles_hash,
-                       ProductCallback& callback) {
+                       ProductCallback& callback, const mformula::MFormula* starting_formula) {
   Molecule_to_Match target(&m);
 
   const int n = _rxn.number_elements();
@@ -356,7 +366,7 @@ MedchemWizard::GenerateProducts(Molecule& m, const IWString& mname, int depth,
 
       _stats.molecules_produced++;
 
-      if (!CheckUniqueness(*product, i, smiles_hash)) {
+      if (!CheckUniqueness(*product, i, smiles_hash, starting_formula)) {
         continue;
       }
 
@@ -373,7 +383,7 @@ MedchemWizard::GenerateProducts(Molecule& m, const IWString& mname, int depth,
 
       if (depth < _options.max_depth) {
         if (! GenerateProducts(*product_ptr, product_molecule_name, depth + 1, do_not_change,
-                              smiles_hash, callback)) {
+                              smiles_hash, callback, starting_formula)) {
           return 0;
         }
       }
@@ -409,7 +419,12 @@ MedchemWizard::Process(Molecule& m, ProductCallback callback) {
       _options.unique_within_molecule ? within_molecule_hash : _smiles_hash;
 
   IWString mname(m.name());
-  return GenerateProducts(m, mname, 0, do_not_change.get(), smiles_hash, callback);
+  mformula::MFormula starting_formula;
+  if (_options.max_formula_difference) {
+    starting_formula.Build(m);
+  }
+  return GenerateProducts(m, mname, 0, do_not_change.get(), smiles_hash, callback,
+                          _options.max_formula_difference ? &starting_formula : nullptr);
 }
 
 int

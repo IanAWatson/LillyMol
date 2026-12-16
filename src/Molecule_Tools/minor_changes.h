@@ -20,6 +20,7 @@
 #include "Molecule_Lib/molecule.h"
 #include "Molecule_Lib/standardise.h"
 #include "Molecule_Lib/substructure.h"
+#include "Molecule_Tools/mformula.h"
 
 #ifdef BUILD_BAZEL
 #include "Molecule_Tools/dicer_fragments.pb.h"
@@ -167,6 +168,10 @@ class Options {
     uint64_t _molecules_generated;
 
     uint64_t _invalid_valence;
+
+    // Rebuilt once per input, only when the formula limit is enabled.
+    mformula::MFormula _starting_formula;
+    uint64_t _discarded_for_formula_difference = 0;
 
     // Known fragments can be added.
     resizable_array_p<Fragment> _fragment;

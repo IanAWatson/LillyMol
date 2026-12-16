@@ -42,6 +42,7 @@ Usage(int rc) {
  -x            remove isotopes from product molecules.
  -u <support>  support level for inclusion from fragment libraries.
  -M <max>      soft product limit per starting molecule (may be exceeded; 0 is unlimited).
+ -f <n>        maximum formula difference from starting molecule (nonnegative).
  -p            write the parent molecule.
  -c            remove chirality.
  -l            strip to largest fragment (already the default; -l has no further effect).
@@ -253,7 +254,7 @@ MinorChanges(LocalOptions& local_options,
 
 int
 Main(int argc, char** argv) {
-  Command_Line cl(argc, argv, "vE:T:A:lcg:i:P:F:pC:B:xu:M:s:q:n:");
+  Command_Line cl(argc, argv, "vE:T:A:lcg:i:P:F:pC:B:xu:M:s:q:n:f:");
 
   if (cl.unrecognised_options_encountered()) {
     cerr << "Unrecognised options encountered\n";

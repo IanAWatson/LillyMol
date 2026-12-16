@@ -135,4 +135,8 @@ message MinorChangesData {
 
   // A file containing the file names of multiple textproto reactions.
   repeated string file_of_reactions = 34;
+  // Maximum MFormula::Diff from the preprocessed starting molecule.
+  // Includes aromaticity, ring atoms and hydrogen-bearing atom counts.
+  // Absent means no limit; zero permits only unchanged count categories.
+  optional uint32 max_formula_difference = 35;
 }

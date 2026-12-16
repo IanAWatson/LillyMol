@@ -617,6 +617,18 @@ Options::Initialise(Command_Line& cl) {
     }
   }
 
+  if (cl.option_present('f')) {
+    uint32_t difference;
+    if (!cl.value('f', difference)) {
+      cerr << "The maximum formula difference (-f) must be a nonnegative whole number\n";
+      return 0;
+    }
+    _config.set_max_formula_difference(difference);
+    if (_verbose) {
+      cerr << "Maximum formula difference from starting molecule " << difference << '\n';
+    }
+  }
+
   if (cl.option_present('P')) {
     const_IWSubstring p = cl.string_value('P');
     if (! _atom_typing.build(p)) {
@@ -1243,6 +1255,15 @@ Options::AddToResultsIfNew(std::unique_ptr<Molecule>& m,
     return 0;
   }
 
+  if (_config.has_max_formula_difference()) {
+    mformula::MFormula formula;
+    formula.Build(*m);
+    if (formula.Diff(_starting_formula) > _config.max_formula_difference()) {
+      ++_discarded_for_formula_difference;
+      return 0;
+    }
+  }
+
   if (Seen(*m)) {
     return 0;
   }
@@ -1256,6 +1277,9 @@ int
 Options::Report(std::ostream& output) const {
   output << "Read " << _molecules_read << " molecules, generated " << _molecules_generated << '\n';
   output << _invalid_valence << " molecules with invalid valence discarded\n";
+  if (_discarded_for_formula_difference) {
+    output << _discarded_for_formula_difference << " products discarded for formula difference\n";
+  }
   // Other information about what has happened.
 
   Accumulator_Int<uint32_t> acc;
@@ -1371,6 +1395,10 @@ Options::Process(Molecule& m,
   results.reserve(1000);  // arbitrary guess.
 
   ++_molecules_read;
+
+  if (_config.has_max_formula_difference()) {
+    _starting_formula.Build(m);
+  }
 
   MoleculeData molecule_data(m);
   molecule_data.StoreLoseFragment(_config);

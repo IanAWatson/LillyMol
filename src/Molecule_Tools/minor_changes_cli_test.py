@@ -35,6 +35,27 @@ class MinorChangesCli(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         return [line.split()[0] for line in result.stdout.splitlines()]
 
+    def test_formula_difference(self):
+        config = 'reaction: "alcohol.rxn"'
+        self.assertEqual(self.products(self.run_tool(config, '-f', '0')), [])
+        self.assertEqual(self.products(self.run_tool(config, '-f', '1')), [])
+        self.assertEqual(self.products(self.run_tool(config, '-f', '2')), ['NCC'])
+        self.assertEqual(self.products(self.run_tool(config + ' max_formula_difference: 1')), [])
+        # Command line overrides the config, including an explicit zero.
+        self.assertEqual(self.products(self.run_tool(
+            config + ' max_formula_difference: 0', '-f', '2')), ['NCC'])
+        self.assertEqual(self.products(self.run_tool(
+            config + ' max_formula_difference: 2', '-f', '0')), [])
+        # Each input gets its own reference, even when product identities persist.
+        self.assertEqual(len(self.products(self.run_tool(
+            config, '-f', '2', smiles='CCO first\nCCCCCO second\n'))), 2)
+        # Formula-identical changes remain possible at zero.
+        self.assertTrue(self.products(self.run_tool(
+            'single_to_double_bond: true', '-f', '0', smiles='CCCC parent\n')))
+        for value in ('-1', 'bad', '1.5'):
+            with self.subTest(value=value):
+                self.assertNotEqual(self.run_tool(config, '-f', value).returncode, 0)
+
     def test_existing_absolute_reaction_path(self):
         self.assertEqual(self.products(self.run_tool(f'reaction: "{self.root}/alcohol.rxn"')), ["NCC"])
 

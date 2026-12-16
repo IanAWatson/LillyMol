@@ -502,3 +502,26 @@ handling is in the binding; the C++ backend continues to return status codes.
 Use generator instances sequentially. This initial binding keeps the Python GIL
 during generation and does not expose mutable configuration or concurrent
 processing on a generator.
+
+## Limiting molecular formula changes
+
+Use `-f <n>` to reject products whose formula difference from the preprocessed
+starting molecule exceeds the nonnegative integer `n`:
+
+```shell
+minor_changes -C config.textproto -f 4 input.smi > products.smi
+```
+
+The equivalent config field is `max_formula_difference: 4`; command-line `-f`
+overrides that field. Omitting both leaves the filter disabled. The config field
+also applies when using the Python binding.
+
+This uses the same `MFormula::Diff` measure as `ring_replacement` and
+`medchemwizard`: the sum of absolute differences in count categories, including
+aromatic versus aliphatic elements, ring atoms and counts of atoms bearing
+hydrogen. It is not simply a difference in molecular weight or total atom count.
+A value of zero permits unchanged count categories, including isomeric changes;
+values of one are also accepted. The reference is reset for each starting molecule.
+Products are checked after valence validation and before duplicate registration,
+so rejected products do not enter the molecule cache. Verbose output reports how
+many products were discarded for formula difference.

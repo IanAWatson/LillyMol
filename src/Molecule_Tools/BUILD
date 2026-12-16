@@ -3523,6 +3523,7 @@ cc_library(
         "minor_changes.h",
     ],
     deps = [
+        ":mformula",
         ":dicer_fragments_cc_proto",
         ":minor_changes_cc_proto",
         "//Foundational/accumulator",

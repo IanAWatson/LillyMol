@@ -21,22 +21,13 @@ A BerkeleyDB `install_docs` error in the log is expected and can be ignored.
 
 ## Python environment
 
-The Python bindings are built with a Python that Bazel downloads (3.12 by default,
-set `BUILD_PYTHON_VERSION=3.13` to change it), so the build does not use your own Python.
-To *run* the bindings, and the Python scripts in `contrib/bin`, you need a virtual
-environment whose Python matches `lib/lillymol.so.soabi` (`cpython-312-darwin` means 3.12).
-`run_python.sh` reports a "Python ABI mismatch" if it does not.
-
-```shell
-uv venv --python 3.12 ~/venvs/lillymol
-uv pip install --python ~/venvs/lillymol/bin/python numpy protobuf absl-py rdkit pandas
-source ~/venvs/lillymol/bin/activate
-```
-
-`rdkit` is needed by many scripts in `contrib/bin`, for example `smiles_browser.sh`.
-The QSAR scripts also need `scipy scikit-learn xgboost matplotlib optuna joblib`.
-Shell wrappers such as `smiles_browser.sh` use the first `python3` on your PATH, so
-activate the environment first, or set `PYTHON=~/venvs/lillymol/bin/python`.
+To run the Python bindings, and the Python scripts in `contrib/bin`, use a virtual
+environment whose Python matches `lib/lillymol.so.soabi` (`cpython-312-darwin` means
+3.12, the default). `run_python.sh` reports a "Python ABI mismatch" if it does not.
+Package and environment setup is described in [python/Build.md](python/Build.md); for
+example `uv venv --python 3.12 ~/venvs/lillymol`. Many scripts in `contrib/bin`, such as
+`smiles_browser.sh`, also need `rdkit`. Activate the environment before running them,
+or set `PYTHON` to its interpreter.
 
 bash is needed because the default system bash is too old, but the
 version installed by brew is new enough.

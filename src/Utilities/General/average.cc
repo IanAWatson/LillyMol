@@ -14,8 +14,9 @@
 #include "Foundational/accumulator/accumulator.h"
 #include "Foundational/cmdline/cmdline.h"
 #include "Foundational/data_source/iwstring_data_source.h"
-#include "Foundational/iwmisc/misc.h"
 #include "Foundational/iwmisc/iwre2.h"
+#include "Foundational/iwmisc/misc.h"
+#include "Foundational/iwstring/csv.h"
 
 #include "iwtokeniser.h"
 
@@ -80,7 +81,61 @@ static int prevalence_column = -1;
 static IWString prevalence_column_name;
 static double prevalence_multiplier = 1.0;
 
-static char input_separator = ' ';
+static bool strict_csv = false;
+
+static bool
+CsvMode() {
+  return strict_csv || word_delimeter == ',' || (quoted_tokens && word_delimeter != ' ');
+}
+
+// All consumers use the same token semantics. CSV views borrow the record;
+// the scratch string is used only for a field containing escaped quotes.
+class ColumnTokens {
+ private:
+  const const_IWSubstring& _record;
+  int _offset = 0;
+  IWTokeniser _legacy;
+  iwstring::CsvCursor _csv;
+  IWString _decoded;
+
+ public:
+  explicit ColumnTokens(const const_IWSubstring& record)
+      : _record(record), _legacy(record), _csv(record, word_delimeter) {
+    _legacy.set_sep(word_delimeter);
+    _legacy.set_empty_fields_valid(word_delimeter != ' ');
+    _legacy.set_quoted_tokens(quoted_tokens);
+  }
+
+  bool
+  Next(const_IWSubstring& token, bool decode = true) {
+    if (!CsvMode()) {
+      return quoted_tokens ? _legacy.next_token(token)
+                           : _record.NextWord(token, _offset, word_delimeter);
+    }
+    std::string_view field;
+    if (!_csv.Next(field)) {
+      return false;
+    }
+    if (!decode || field.find('"') == std::string_view::npos) {
+      token.set(field.data(), field.size());
+    } else {
+      _decoded.resize_keep_storage(0);
+      iwstring::AppendDecodedCsvField(field, _decoded);
+      token = _decoded;
+    }
+    return true;
+  }
+
+  bool
+  Good() const {
+    if (!CsvMode() || _csv.status() == iwstring::CsvParseResult::kSuccess) {
+      return true;
+    }
+    cerr << "average: CSV error: " << iwstring::CsvParseError(_csv.status())
+         << "; multiline records are not supported\n";
+    return false;
+  }
+};
 
 static void
 usage(int rc) {
@@ -119,6 +174,7 @@ usage(int rc) {
           "multiplier to convert to int\n";
   cerr << "                named prevalence columns require a header (-j, -d or -s)\n";
   cerr << " -q             header record may contain quoted variable names\n";
+  cerr << " -Q             strict CSV; comma unless -i/-y/-t specifies a delimiter\n";
   cerr << " -y <sting>     used delimiter in the file ie. tab, space\n";
   cerr << " -v             verbose output\n";
 
@@ -437,10 +493,10 @@ ResetFileScopeStaticParams() {
 static int
 fetch_prevalence_value(const const_IWSubstring& buffer, const int prevalence_column,
                        int& prevalence) {
-  int i = 0;
   const_IWSubstring token;
 
-  for (int col = 0; buffer.NextWord(token, i, input_separator); ++col) {
+  ColumnTokens tokens(buffer);
+  for (int col = 0; tokens.Next(token, col == prevalence_column); ++col) {
     if (col != prevalence_column) {
       continue;
     }
@@ -468,6 +524,9 @@ fetch_prevalence_value(const const_IWSubstring& buffer, const int prevalence_col
     return 1;
   }
 
+  if (!tokens.Good()) {
+    return 0;
+  }
   cerr << "Never found prevalence column " << prevalence_column << '\n';
 
   return 0;
@@ -475,7 +534,6 @@ fetch_prevalence_value(const const_IWSubstring& buffer, const int prevalence_col
 
 static int
 average(const const_IWSubstring& buffer) {
-  int i = 0;
   const_IWSubstring token;
 
   int col = 0;
@@ -495,10 +553,11 @@ average(const const_IWSubstring& buffer) {
     }
   }
 
-  while (buffer.NextWord(token, i, input_separator)) {
+  ColumnTokens tokens(buffer);
+  while (tokens.Next(token, column_rx != nullptr || columns_to_process[col])) {
     if (column_rx) {
       if (iwre2::RE2PartialMatch(token, *column_rx)) {
-        if (buffer.NextWord(token, i, input_separator)) {
+        if (tokens.Next(token)) {
           if (!acolumn[0].extra(token, prevalence)) {
             return 0;
           }
@@ -525,6 +584,9 @@ average(const const_IWSubstring& buffer) {
     col++;
   }
 
+  if (!tokens.Good()) {
+    return 0;
+  }
   if (!found_match_this_record) {
     cerr << "Did not find any matching columns!!\n";
     return ok_no_matching_columns;
@@ -539,7 +601,15 @@ determine_descriptors_to_process(const const_IWSubstring& buffer) {
   int col = 0;
 
   int nw;
-  if (' ' == word_delimeter) {
+  if (CsvMode()) {
+    std::vector<std::string_view> fields;
+    const auto status = iwstring::ParseCsvRecord(buffer, word_delimeter, fields);
+    if (status != iwstring::CsvParseResult::kSuccess) {
+      cerr << "average: invalid CSV header: " << iwstring::CsvParseError(status) << '\n';
+      return 0;
+    }
+    nw = fields.size();
+  } else if (' ' == word_delimeter) {
     nw = buffer.nwords();
   } else {
     nw = buffer.nwords_single_delimiter(word_delimeter);
@@ -566,13 +636,9 @@ determine_descriptors_to_process(const const_IWSubstring& buffer) {
 
   resizable_array_p<IWString> d;
 
-  IWTokeniser iwtokeniser(buffer);
-  iwtokeniser.set_sep(word_delimeter);
-  if (quoted_tokens) {
-    iwtokeniser.set_quoted_tokens(1);
-  }
+  ColumnTokens tokens(buffer);
 
-  while (iwtokeniser.next_token(token)) {
+  while (tokens.Next(token)) {
     if (iwre2::RE2PartialMatch(token, *descriptor_rx))
     //  cerr << "Examining header token '" << token << "'\n";
     {
@@ -591,6 +657,9 @@ determine_descriptors_to_process(const const_IWSubstring& buffer) {
     col++;
   }
 
+  if (!tokens.Good()) {
+    return 0;
+  }
   if (0 == matches_found) {
     cerr << "No descriptor names match '" << descriptor_rx->pattern() << "'\n";
     return 0;
@@ -600,71 +669,26 @@ determine_descriptors_to_process(const const_IWSubstring& buffer) {
 }
 
 static int
-assign_column_names_csv(extending_resizable_array<int>& columns_to_process,
-                        const const_IWSubstring& buffer) {
-  bool in_quote = false;
-  int col = 0;
-  IWString token;
-
-  const int n = buffer.length();
-
-  for (int i = 0; i < n; ++i) {
-    const char c = buffer[i];
-
-    if ('"' == c) {
-      in_quote = !in_quote;
-      continue;
-    }
-
-    if (in_quote) {
-      token += c;
-      continue;
-    }
-
-    if (',' == c) {
-      if (columns_to_process[col]) {
-        acolumn[col].set_name(token);
-      }
-      token.resize_keep_storage(0);
-      col++;
-      continue;
-    }
-  }
-
-  return 1;
-}
-
-static int
 assign_column_names(extending_resizable_array<int>& columns_to_process,
                     const const_IWSubstring& buffer) {
-  if (',' == word_delimeter && buffer.contains('"')) {
-    return assign_column_names_csv(columns_to_process, buffer);
-  }
-
-  int col = 0;
+  ColumnTokens tokens(buffer);
   const_IWSubstring token;
-
-  for (int i = 0;
-       buffer.NextWord(token, i, input_separator) && col < columns_to_process.number_elements();
-       col++) {
-    if (columns_to_process[col]) {
+  for (int col = 0; tokens.Next(token); ++col) {
+    if (col < number_columns && columns_to_process[col]) {
       acolumn[col].set_name(token);
     }
   }
-
-  return 1;
+  return tokens.Good();
 }
 
 // Resolve the requested name independently for each input header. Numerical
 // column specifications and the multiplier remain unchanged between files.
 static bool
 ResolvePrevalenceColumn(const const_IWSubstring& header) {
-  IWTokeniser tokens(header);
-  tokens.set_sep(word_delimeter);
-  tokens.set_quoted_tokens(quoted_tokens);
+  ColumnTokens tokens(header);
   const_IWSubstring token;
   int col = 0;
-  while (tokens.next_token(token)) {
+  while (tokens.Next(token)) {
     if (token == prevalence_column_name) {
       if (prevalence_column >= 0) {
         cerr << "Ambiguous prevalence column '" << prevalence_column_name << "'\n";
@@ -673,6 +697,9 @@ ResolvePrevalenceColumn(const const_IWSubstring& header) {
       prevalence_column = col;
     }
     ++col;
+  }
+  if (!tokens.Good()) {
+    return false;
   }
   if (prevalence_column < 0) {
     cerr << "No prevalence column named '" << prevalence_column_name << "' in header\n";
@@ -699,6 +726,9 @@ average(const char* fname, iwstring_data_source& input, std::ostream& output) {
       return 0;
     }
 
+    if (CsvMode() && input.lines_read() == 1 && buffer.starts_with("\xef\xbb\xbf")) {
+      buffer.remove_leading_chars(3);
+    }
     if (i == 0 && !prevalence_column_name.empty() && !ResolvePrevalenceColumn(buffer)) {
       cerr << "In '" << fname << "'\n";
       return 0;
@@ -710,7 +740,9 @@ average(const char* fname, iwstring_data_source& input, std::ostream& output) {
         return 0;
       }
     } else if (is_descriptor_file) {
-      assign_column_names(columns_to_process, buffer);
+      if (!assign_column_names(columns_to_process, buffer)) {
+        return 0;
+      }
     }
   }
 
@@ -725,6 +757,9 @@ average(const char* fname, iwstring_data_source& input, std::ostream& output) {
   int rc = 1;
 
   while (input.next_record(buffer)) {
+    if (CsvMode() && input.lines_read() == 1 && buffer.starts_with("\xef\xbb\xbf")) {
+      buffer.remove_leading_chars(3);
+    }
     lines_read++;
 
     if (!average(buffer)) {
@@ -961,7 +996,7 @@ get_percentiles(resizable_array<percentile_t>& percentiles, const const_IWSubstr
 
 static int
 average(int argc, char** argv) {
-  Command_Line cl(argc, argv, "vc:R:M:s:kd:y:wp:mjbutafr:e:gh:i:q");
+  Command_Line cl(argc, argv, "Qvc:R:M:s:kd:y:wp:mjbutafr:e:gh:i:q");
 
   if (cl.unrecognised_options_encountered()) {
     cerr << "Unrecognised options encountered\n";
@@ -1178,6 +1213,19 @@ average(int argc, char** argv) {
     if (verbose) {
       cerr << "Input assumed tab delimited\n";
     }
+  }
+
+  if (cl.option_present('Q')) {
+    strict_csv = true;
+    if (!cl.option_present('i') && !cl.option_present('y') && !cl.option_present('t')) {
+      word_delimeter = ',';
+    }
+  }
+
+  if (CsvMode() && iwstring::CsvCursor("", word_delimeter).status() !=
+                       iwstring::CsvParseResult::kSuccess) {
+    cerr << "CSV delimiters cannot be quote, CR, LF or NUL\n";
+    return 1;
   }
 
   if (cl.option_present('a')) {

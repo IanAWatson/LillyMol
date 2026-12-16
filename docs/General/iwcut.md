@@ -48,4 +48,36 @@ There are limits to what iwcut can do - it is a fundamentally simple tool.
 Using a data analysis package like Julia or Python provides more robust
 handling for DataFrame type operations.
 
+## CSV input and output
 
+`-Q` enables strict CSV parsing and escaped CSV output. Input and output default
+to comma; `-i` and `-o` override the respective delimiters. Column numbers remain
+1-based and output follows the requested order:
+
+```shell
+iwcut -Q -f 3,2 input.csv > reordered.csv
+iwcut -Q -b -d SMILES input.csv > structures.csv
+```
+
+Headers, descriptor-list files (`-D`), regular-expression selection (`-R`),
+negative columns, random columns, and inverted selections use the shared CSV
+field definitions. Quoted delimiters, doubled quotes, empty final fields, CRLF,
+and an initial UTF-8 BOM are handled. CSV output is escaped for its output
+delimiter. Quote, CR, LF, and NUL are invalid CSV delimiters. Malformed inspected
+records cause failure; multiline quoted records are unsupported.
+
+For decoded text output, such as a SMILES file, use the existing `-q rm` mode:
+
+```shell
+iwcut -i comma -q rm -f 3,2 input.csv > structures.smi
+```
+
+With a non-space input delimiter, `-q rm` now uses CSV parsing and decodes
+`"a""b"` to `a"b`. `-q k` preserves the outer quotes and escaped quotes of
+selected quoted fields. These modes retain their existing output delimiter
+(default space); `-Q` instead produces properly escaped output fields. Use either
+`-Q` or `-q`, not both. Generic whitespace tokenisation remains available without
+CSV options.
+
+A descriptor name containing a comma cannot use the comma-separated `-d` list.
+Put it in a CSV-quoted field in a `-D` descriptor-list file instead.

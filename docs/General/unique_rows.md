@@ -124,3 +124,30 @@ unique_rows -column '1,n=2' -column '2,n=3' -trunc . input.txt
 
 Here `12.5` and `12.8` compare as `12`. A value such as `.5` is left intact with
 a warning, preserving the existing truncation convention.
+
+## CSV field comparisons
+
+`-csv` now enables the shared CSV parser, including quoted commas, doubled
+quotes and empty final fields. `-comma` remains the delimiter-only alternative;
+combining `-q` with a non-space delimiter enables CSV-aware field comparisons.
+
+```shell
+unique_rows -csv -c 2 input.csv
+unique_rows -csv -c -1 input.csv
+unique_rows -csv -column '2,n=3' input.csv
+```
+
+Selected fields are decoded before forming keys, so `alpha` and `"alpha"` are
+equivalent. Original retained records are written, preserving their quoting.
+A leading UTF-8 BOM is treated as file metadata. Empty values can form keys;
+empty and quoted-empty fields compare equal. Composite keys preserve field
+boundaries, so `"a b",c` and `a,"b c"` do not collide. `-c all` in CSV mode also
+compares decoded fields rather than raw quoting. Reported composite keys may
+therefore contain canonical CSV escaping.
+
+Positive/negative column selection, descriptor names, and independent `-column`
+limits use the same field definitions. Views into the original record avoid
+allocating every field. Malformed inspected CSV fields cause a nonzero exit;
+unused trailing fields can be left uninspected for selective comparisons.
+Multiline quoted records are unsupported. Generic whitespace mode and its
+existing comparison rules remain available without CSV options.

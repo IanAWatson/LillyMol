@@ -14,6 +14,7 @@
 #include "Foundational/data_source/iwstring_data_source.h"
 #include "Foundational/iwmisc/iwre2.h"
 #include "Foundational/iwmisc/misc.h"
+#include "Foundational/iwstring/csv.h"
 
 using std::cerr;
 
@@ -47,7 +48,8 @@ usage(int rc) {
  -c               ignore case when comparing descriptor names.
  -i <char>        input  token separator (default ' '). Note that things like '-i tab' are recognised.
  -t               input is tab separated.
- -q <k|rm>        input may contain quoted tokens, keep or remove the quotes.
+ -q <k|rm>        input may contain quoted tokens, keep or remove/decode the quotes.
+ -Q               strict CSV; comma input/output unless -i/-o specifies otherwise.
  -o <char>        output token separator (default ' '). Note that character names are recognised.
  -z <string>      pad missing descriptors/columns with <string>.
  -u               consecutive delimiters mean empty words in between.
@@ -105,6 +107,12 @@ static std::unique_ptr<RE2> token_regexp;
 static int consecutive_delimiters_mean_empty_words_between = 0;
 
 static int input_is_quoted_tokens = 0;
+static bool strict_csv = false;
+
+static bool
+CsvMode() {
+  return strict_csv || (input_is_quoted_tokens && input_token_separator != ' ');
+}
 
 static extending_resizable_array<int> columns_that_must_not_be_empty;
 static int all_fields_must_have_content = 0;
@@ -164,7 +172,18 @@ parse_dash_D_option_multiple_lines(iwstring_data_source& input,
   const_IWSubstring buffer;
 
   while (input.next_record(buffer)) {
-    if (buffer.contains(input_token_separator)) {
+    IWString decoded;
+    if (CsvMode()) {
+      iwstring::CsvCursor cursor(buffer, input_token_separator);
+      std::string_view field;
+      if (!cursor.Next(field)) {
+        cerr << "iwcut: invalid CSV descriptor list: "
+             << iwstring::CsvParseError(cursor.status()) << '\n';
+        return 0;
+      }
+      iwstring::AppendDecodedCsvField(field, decoded);
+      buffer = decoded;
+    } else if (buffer.contains(input_token_separator)) {
       buffer.truncate_at_first(input_token_separator);
     }
 
@@ -183,6 +202,21 @@ parse_dash_D_option_multiple_lines(iwstring_data_source& input,
 static int
 parse_dash_D_option_one_line(const const_IWSubstring& buffer,
                              resizable_array_p<IWString>& descriptors_to_get) {
+  if (CsvMode()) {
+    iwstring::CsvCursor cursor(buffer, input_token_separator);
+    std::string_view field;
+    while (cursor.Next(field)) {
+      auto name = std::make_unique<IWString>();
+      iwstring::AppendDecodedCsvField(field, *name);
+      descriptors_to_get.add(name.release());
+    }
+    if (cursor.status() != iwstring::CsvParseResult::kSuccess) {
+      cerr << "iwcut: invalid CSV descriptor list: "
+           << iwstring::CsvParseError(cursor.status()) << '\n';
+      return 0;
+    }
+    return 1;
+  }
   int i = 0;
   const_IWSubstring dname;
 
@@ -524,9 +558,128 @@ append_possible_translated(const const_IWSubstring& token, const char rep,
 }
 
 static int
+CsvFields(const const_IWSubstring& buffer, std::vector<std::string_view>& fields) {
+  const auto status = iwstring::ParseCsvRecord(buffer, input_token_separator, fields);
+  if (status == iwstring::CsvParseResult::kSuccess) {
+    return 1;
+  }
+  cerr << "iwcut: CSV error: " << iwstring::CsvParseError(status)
+       << "; multiline records are not supported\n";
+  return 0;
+}
+
+static int
+CsvFieldCount(const const_IWSubstring& buffer) {
+  iwstring::CsvCursor cursor(buffer, input_token_separator);
+  std::string_view field;
+  int count = 0;
+  while (cursor.Next(field)) {
+    ++count;
+  }
+  if (cursor.status() != iwstring::CsvParseResult::kSuccess) {
+    cerr << "iwcut: CSV error: " << iwstring::CsvParseError(cursor.status()) << '\n';
+    return -1;
+  }
+  return count;
+}
+
+static int
+CutCsv(const const_IWSubstring& buffer, const resizable_array<int>& columns_requested,
+       IWString_and_File_Descriptor& output) {
+  std::vector<std::string_view> fields;
+  if (!CsvFields(buffer, fields)) {
+    return 0;
+  }
+  const int initial_size = output.length();
+  bool first = true;
+  IWString decoded;
+  // 0 is failure, 1 emitted a field, 2 discarded this record for an empty field.
+  const auto emit = [&](int column) -> int {
+    decoded.resize_keep_storage(0);
+    std::string_view field;
+    bool quoted = false;
+    if (column < 0 || column >= static_cast<int>(fields.size())) {
+      if (missing_column_fill.empty()) {
+        cerr << "iwcut: requested column is outside the " << fields.size()
+             << " fields in this record\n";
+        return 0;
+      }
+      decoded = missing_column_fill;
+    } else {
+      field = fields[column];
+      if (field.empty() &&
+          (all_fields_must_have_content || columns_that_must_not_be_empty[column])) {
+        output.resize_keep_storage(initial_size);
+        ++records_discarded_for_zero_field;
+        return 2;
+      }
+      quoted = field.data() > buffer.rawchars() && field.data()[-1] == '"';
+      iwstring::AppendDecodedCsvField(field, decoded);
+    }
+    if (gsub_spaces_in_tokens != ' ') {
+      for (int i = 0; i < decoded.length(); ++i) {
+        if (std::isspace(static_cast<unsigned char>(decoded[i]))) {
+          decoded[i] = gsub_spaces_in_tokens;
+        }
+      }
+    }
+    if (!first) {
+      output << output_token_separator;
+    }
+    first = false;
+    if (strict_csv) {
+      iwstring::AppendCsvField(decoded, output_token_separator, output);
+    } else if (input_is_quoted_tokens == 1 && quoted) {
+      output << '"';
+      for (int i = 0; i < decoded.length(); ++i) {
+        if (decoded[i] == '"') {
+          output << '"';
+        }
+        output << decoded[i];
+      }
+      output << '"';
+    } else {
+      output << decoded;
+    }
+    return 1;
+  };
+  if (token_regexp) {
+    IWString token;
+    for (int column = 0; column < static_cast<int>(fields.size()); ++column) {
+      token.resize_keep_storage(0);
+      iwstring::AppendDecodedCsvField(fields[column], token);
+      bool selected = columns_requested.contains(column) ||
+                      iwre2::RE2PartialMatch(token, *token_regexp);
+      if (suppress_selected_columns) {
+        selected = !selected;
+      }
+      if (selected) {
+        if (int rc = emit(column); rc != 1) {
+          return rc == 2;
+        }
+      }
+    }
+  } else {
+    for (int column : columns_requested) {
+      if (column < 0) {
+        column += fields.size();
+      }
+      if (int rc = emit(column); rc != 1) {
+        return rc == 2;
+      }
+    }
+  }
+  output << extra_stuff_each_record << '\n';
+  return 1;
+}
+
+static int
 iwcut_token_regexp(const const_IWSubstring& buffer,
                    const resizable_array<int>& columns_requested,
                    IWString_and_File_Descriptor& output) {
+  if (CsvMode()) {
+    return CutCsv(buffer, columns_requested, output);
+  }
   int i = 0;
   const_IWSubstring token;
 
@@ -639,6 +792,9 @@ iwcut_token_regexp(iwstring_data_source& input,
                    IWString_and_File_Descriptor& output) {
   const_IWSubstring buffer;
   while (input.next_record(buffer)) {
+    if (CsvMode() && input.lines_read() == 1 && buffer.starts_with("\xef\xbb\xbf")) {
+      buffer.remove_leading_chars(3);
+    }
     if (!iwcut_token_regexp(buffer, columns_requested, output)) {
       return 0;
     }
@@ -775,6 +931,9 @@ locate_quoted_tokens_word_beginnings(const const_IWSubstring& buffer,
 static int
 iwcut(const const_IWSubstring& buffer, const resizable_array<int>& columns_requested,
       IWString_and_File_Descriptor& output) {
+  if (CsvMode()) {
+    return CutCsv(buffer, columns_requested, output);
+  }
   static int columns_in_input = 0;
 
   resizable_array<int> word_beginnings;
@@ -822,7 +981,12 @@ static int
 identify_random_columns(const const_IWSubstring& buffer,
                         resizable_array<int>& columns_requested) {
   int nw;
-  if (' ' == input_token_separator) {
+  if (CsvMode()) {
+    nw = CsvFieldCount(buffer);
+    if (nw < 0) {
+      return 0;
+    }
+  } else if (' ' == input_token_separator) {
     nw = buffer.nwords();
   } else {
     nw = buffer.nwords_single_delimiter(input_token_separator);
@@ -886,12 +1050,6 @@ find_column_number(const IWString& descriptor,
                    const resizable_array_p<const_IWSubstring>& header,
                    resizable_array<int>& columns_requested) {
   int n = header.number_elements();
-
-  const_IWSubstring noquotes;
-  if (',' == input_token_separator && noquotes.starts_with('"') &&
-      descriptor.ends_with('"')) {
-    descriptor.from_to(1, descriptor.length() - 2, noquotes);
-  }
 
   for (int i = 0; i < n; i++) {
     const const_IWSubstring& d = *(header[i]);
@@ -1038,7 +1196,19 @@ determine_descriptors_to_be_output(const const_IWSubstring& buffer,
                                    resizable_array<int>& columns_requested) {
   resizable_array_p<const_IWSubstring> header;
 
-  if (input_is_quoted_tokens) {
+  std::vector<IWString> decoded_header;
+  if (CsvMode()) {
+    std::vector<std::string_view> fields;
+    if (!CsvFields(buffer, fields)) {
+      return 0;
+    }
+    decoded_header.reserve(fields.size());
+    for (std::string_view field : fields) {
+      decoded_header.emplace_back();
+      iwstring::AppendDecodedCsvField(field, decoded_header.back());
+      header.add(new const_IWSubstring(decoded_header.back()));
+    }
+  } else if (input_is_quoted_tokens) {
     do_split(buffer, input_token_separator, header);
   } else {
     buffer.split(header, input_token_separator);
@@ -1095,8 +1265,21 @@ determine_descriptors_to_be_output(const const_IWSubstring& buffer,
     // swapped after the first record in the main loop
 
     if (missing_column_fill.length()) {
-      extra_stuff_each_record << output_token_separator << d;
-      extra_stuff_header_record << missing_column_fill;
+      extra_stuff_each_record << output_token_separator;
+      if (strict_csv) {
+        iwstring::AppendCsvField(d, output_token_separator, extra_stuff_each_record);
+      } else {
+        extra_stuff_each_record << d;
+      }
+      if (CsvMode()) {
+        extra_stuff_header_record << output_token_separator;
+      }
+      if (strict_csv) {
+        iwstring::AppendCsvField(missing_column_fill, output_token_separator,
+                                 extra_stuff_header_record);
+      } else {
+        extra_stuff_header_record << missing_column_fill;
+      }
       continue;
     }
 
@@ -1134,6 +1317,9 @@ iwcut(iwstring_data_source& input, resizable_array<int>& columns_requested,
 
   while (input.next_record(buffer)) {
     int first_record_this_file = (1 == input.lines_read());
+    if (CsvMode() && first_record_this_file && buffer.starts_with("\xef\xbb\xbf")) {
+      buffer.remove_leading_chars(3);
+    }
 
     if (first_record_this_file && descriptors_requested.number_elements()) {
       if (1 == ignore_case) {
@@ -1163,7 +1349,14 @@ iwcut(iwstring_data_source& input, resizable_array<int>& columns_requested,
 
     if (suppress_selected_columns && first_record_this_file &&
         columns_requested.size()) {
-      if (' ' == input_token_separator) {
+      if (CsvMode()) {
+        const int ncol = CsvFieldCount(buffer);
+        if (ncol < 0) {
+          return 0;
+        }
+        invert_selections(columns_requested, ncol,
+                          descriptors_requested.number_elements());
+      } else if (' ' == input_token_separator) {
         invert_selections(columns_requested, buffer.nwords(),
                           descriptors_requested.number_elements());
       } else {
@@ -1213,7 +1406,7 @@ iwcut(const char* fname, resizable_array<int>& columns_requested,
 
 static int
 iwcut(int argc, char** argv) {
-  Command_Line cl(argc, argv, "vf:F:d:D:mxcrz:R:i:o:K:utq:a:E:bg:k:");
+  Command_Line cl(argc, argv, "Qvf:F:d:D:mxcrz:R:i:o:K:utq:a:E:bg:k:");
 
   if (cl.unrecognised_options_encountered()) {
     cerr << "Unrecognised options encountered\n";
@@ -1304,6 +1497,29 @@ iwcut(int argc, char** argv) {
     if (verbose) {
       cerr << "Output token separator '" << output_token_separator << "'\n";
     }
+  }
+
+  if (cl.option_present('Q')) {
+    strict_csv = true;
+    if (cl.option_present('q')) {
+      cerr << "Use either -Q for CSV output or -q for explicit quote handling\n";
+      return 1;
+    }
+    if (!cl.option_present('i') && !cl.option_present('t')) {
+      input_token_separator = ',';
+    }
+    if (!cl.option_present('o')) {
+      output_token_separator = ',';
+    }
+  }
+
+  if (CsvMode() &&
+      (iwstring::CsvCursor("", input_token_separator).status() !=
+           iwstring::CsvParseResult::kSuccess ||
+       (strict_csv && iwstring::CsvCursor("", output_token_separator).status() !=
+                          iwstring::CsvParseResult::kSuccess))) {
+    cerr << "CSV delimiters cannot be quote, CR, LF or NUL\n";
+    return 1;
   }
 
   if (cl.option_present('u')) {
@@ -1526,7 +1742,9 @@ iwcut(int argc, char** argv) {
       cerr << "Missing column(s) filled with '" << missing_column_fill << "'\n";
     }
 
-    missing_column_fill.insert_before(0, output_token_separator);
+    if (!CsvMode()) {
+      missing_column_fill.insert_before(0, output_token_separator);
+    }
   }
 
   if (cl.empty()) {

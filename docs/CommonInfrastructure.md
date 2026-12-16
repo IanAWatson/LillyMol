@@ -50,7 +50,8 @@ message, or assemble records if multiline input is required.
 `Molecule_Lib/csv.cc` rejects multiline fields encountered before it has the
 required columns. A blank string has one empty field; callers decide whether to
 skip blank records. UTF-8 BOM removal is a caller responsibility at the beginning
-of a file. See `Foundational/iwstring/csv_test.cc` for examples. The older
+of a file. See `Foundational/iwstring/csv_test.cc` for examples. The cursor and record APIs are also used by
+`tcount`, `iwcut`, `average`, and `unique_rows` in `src/Utilities/General`. The older
 `TokeniseWithQuotes` supplies token boundaries but does not unescape CSV.
 
 ## Hash-based containers keyed by `IWString`

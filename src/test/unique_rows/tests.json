@@ -1,6 +1,7 @@
 {
   "executable": "unique_rows",
     "test": [
+    {"name": "csv", "shell_script": {"script_name": "run_test.py"}},
         {
           "name": "case_1",
           "args": [ "-c 1 -c 2 #{indir}/t10.dat" ]

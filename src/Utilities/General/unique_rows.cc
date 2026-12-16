@@ -11,6 +11,7 @@
 #include "Foundational/cmdline_v2/cmdline_v2.h"
 #include "Foundational/data_source/iwstring_data_source.h"
 #include "Foundational/iwmisc/misc.h"
+#include "Foundational/iwstring/csv.h"
 
 #include "re2/re2.h"
 #define RESIZABLE_ARRAY_IWQSORT_IMPLEMENTATION
@@ -57,6 +58,68 @@ static std::uniform_real_distribution<double> distribution(0.0, 1.0);
 static std::mt19937_64 rng;
 
 static int input_is_quoted_tokens = 0;
+static bool csv_mode = false;
+
+static bool
+CsvMode() {
+  return csv_mode || (input_is_quoted_tokens && token_separator != ' ');
+}
+
+class RowTokens {
+ private:
+  IWTokeniser _legacy;
+  iwstring::CsvCursor _csv;
+  IWString _decoded;
+  std::string_view _field;
+  bool _current_decoded = false;
+
+ public:
+  explicit RowTokens(const const_IWSubstring& record)
+      : _legacy(record), _csv(record, token_separator) {
+    _legacy.set_sep(token_separator);
+    _legacy.set_empty_fields_valid(token_separator != ' ');
+    _legacy.set_quoted_tokens(input_is_quoted_tokens);
+  }
+
+  bool
+  Next(const_IWSubstring& token, bool decode = true) {
+    if (!CsvMode()) {
+      return _legacy.next_token(token);
+    }
+    if (!_csv.Next(_field)) {
+      return false;
+    }
+    _current_decoded = false;
+    token.set(_field.data(), _field.size());
+    if (decode) {
+      DecodeCurrent(token);
+    }
+    return true;
+  }
+
+  void
+  DecodeCurrent(const_IWSubstring& token) {
+    if (!CsvMode() || _current_decoded) {
+      return;
+    }
+    _current_decoded = true;
+    if (_field.find('"') != std::string_view::npos) {
+      _decoded.resize_keep_storage(0);
+      iwstring::AppendDecodedCsvField(_field, _decoded);
+      token = _decoded;
+    }
+  }
+
+  bool
+  Good() const {
+    if (!CsvMode() || _csv.status() == iwstring::CsvParseResult::kSuccess) {
+      return true;
+    }
+    cerr << "unique_rows: CSV error: " << iwstring::CsvParseError(_csv.status())
+         << "; multiline records are not supported\n";
+    return false;
+  }
+};
 
 static resizable_array_p<IWString> descriptors_to_process;
 
@@ -107,7 +170,7 @@ usage(int rc) {
  -r <number>    number of instances of each unique item to write (default 1)
  -p <prob>      discard duplicate records with probability <prob>
  -trunc <char>  truncate fields at first <char> - useful for truncating decimals
- -tab,-csv      deal with differently formatted files
+ -tab,-csv      tab-separated or strict CSV input; -comma selects only a delimiter
  -i <...>       input column separator - note that names are recognised '-i tab'. Default 'space'.
  -nwz           No Warnings about Zero length text comparisons
  -subset        regexp specifying which part of the column to consider '(..*)...' would be all except last 3 chars
@@ -283,6 +346,15 @@ fill_my_columns_to_check(const const_IWSubstring& buffer,
                          const resizable_array<int>& columns_to_process,
                          extending_resizable_array<int>& my_columns_to_process) {
   int ncol = buffer.nwords();
+  if (CsvMode()) {
+    std::vector<std::string_view> fields;
+    const auto status = iwstring::ParseCsvRecord(buffer, token_separator, fields);
+    if (status != iwstring::CsvParseResult::kSuccess) {
+      cerr << "unique_rows: CSV error: " << iwstring::CsvParseError(status) << '\n';
+      return -1;
+    }
+    ncol = fields.size();
+  }
 
   int n = columns_to_process.number_elements();
 
@@ -315,81 +387,6 @@ fill_my_columns_to_check(const const_IWSubstring& buffer,
 }
 
 static int
-nextword_quoted_tokens(const const_IWSubstring& buffer, const_IWSubstring& token, int& i,
-                       const char token_separator) {
-#ifdef DEBUG_NEXTWORD_QUOTED_TOKENS
-  cerr << "Ftch from '" << buffer << "', i = " << i << '\n';
-#endif
-
-  const char dquote = '"';
-
-  const int n = buffer.length();
-
-  if (i >= n) {
-    return 0;
-  }
-
-#ifdef DEBUG_NEXTWORD_QUOTED_TOKENS
-  cerr << "nextword_quoted_tokens begin at " << i << " char '" << buffer[i] << "'\n";
-#endif
-
-  int in_quote;
-  if (dquote == buffer[i]) {
-    in_quote = 1;
-    i++;
-  } else {
-    in_quote = 0;
-  }
-
-  const int istart = i;
-
-  for (; i < n; ++i) {
-    //  cerr << "Checking '" << buffer[i] << "' quote " << in_quote << '\n';
-    if (dquote == buffer[i]) {
-      in_quote = !in_quote;
-    } else if (in_quote) {
-      ;
-    } else if (token_separator == buffer[i]) {
-      token.set(buffer.rawchars() + istart, i - istart);
-      if (token.ends_with(dquote)) {
-        token.chop();
-      }
-
-#ifdef DEBUG_NEXTWORD_QUOTED_TOKENS
-      cerr << "Found '" << token << "', i = " << i << ", just examined '" << buffer[i]
-           << "'\n";
-#endif
-      i++;
-      return 1;
-    }
-  }
-
-  token.set(buffer.rawchars() + istart, n - istart);
-#ifdef DEBUG_NEXTWORD_QUOTED_TOKENS
-  cerr << "Final token '" << token << "'\n";
-#endif
-  if (token.ends_with(dquote)) {
-    token.chop();
-  }
-
-  return 1;
-}
-
-static int
-get_next_token(const const_IWSubstring& buffer, const_IWSubstring& token, int& i,
-               char token_separator) {
-  if (' ' == token_separator) {
-    return buffer.nextword(token, i);
-  }
-
-  if (input_is_quoted_tokens) {
-    return nextword_quoted_tokens(buffer, token, i, token_separator);
-  }
-
-  return buffer.nextword_single_delimiter(token, i, token_separator);
-}
-
-static int
 IndependentColumns(const const_IWSubstring& buffer,
                    IWString_and_File_Descriptor& output) {
   // Descriptor headers are output without consuming any column allowances.
@@ -401,29 +398,42 @@ IndependentColumns(const const_IWSubstring& buffer,
     return output.good();
   }
 
-  IWTokeniser tokeniser(buffer);
-  tokeniser.set_sep(token_separator);
-  tokeniser.set_empty_fields_valid(token_separator != ' ');
-  tokeniser.set_quoted_tokens(input_is_quoted_tokens);
+  std::vector<std::string_view> csv_fields;
   std::vector<const_IWSubstring> tokens;
-  const_IWSubstring token;
-  while (tokeniser.next_token(token)) {
-    tokens.push_back(token);
+  if (CsvMode()) {
+    const auto status = iwstring::ParseCsvRecord(buffer, token_separator, csv_fields);
+    if (status != iwstring::CsvParseResult::kSuccess) {
+      cerr << "unique_rows: CSV error: " << iwstring::CsvParseError(status) << '\n';
+      return 0;
+    }
+  } else {
+    IWTokeniser tokeniser(buffer);
+    tokeniser.set_sep(token_separator);
+    tokeniser.set_empty_fields_valid(token_separator != ' ');
+    tokeniser.set_quoted_tokens(input_is_quoted_tokens);
+    const_IWSubstring token;
+    while (tokeniser.next_token(token)) {
+      tokens.push_back(token);
+    }
   }
+  const int ncolumns = CsvMode() ? csv_fields.size() : tokens.size();
 
   std::vector<IWString> keys(column_rules.size());
   bool retain = true;
   for (size_t i = 0; i < column_rules.size(); ++i) {
     const ColumnRule& rule = column_rules[i];
-    const int column = rule._column > 0 ? rule._column - 1
-                                        : static_cast<int>(tokens.size()) + rule._column;
-    if (column < 0 || column >= static_cast<int>(tokens.size())) {
-      cerr << "Record " << lines_read << " has " << tokens.size()
+    const int column = rule._column > 0 ? rule._column - 1 : ncolumns + rule._column;
+    if (column < 0 || column >= ncolumns) {
+      cerr << "Record " << lines_read << " has " << ncolumns
            << " columns, cannot fetch column " << rule._column << '\n';
       return 0;
     }
     IWString& key = keys[i];
-    key = tokens[column];
+    if (CsvMode()) {
+      iwstring::AppendDecodedCsvField(csv_fields[column], key);
+    } else {
+      key = tokens[column];
+    }
     if (strip_leading_zeros) {
       key.remove_leading_chars('0');
     }
@@ -487,27 +497,23 @@ unique_rows(const const_IWSubstring& buffer, const int record_number,
   }
 #endif
 
-  IWTokeniser iwt(buffer);
-  iwt.set_sep(token_separator);
-  if (' ' != token_separator) {
-    iwt.set_empty_fields_valid(1);
-  }
-  if (input_is_quoted_tokens) {
-    iwt.set_quoted_tokens(1);
-  }
-
+  RowTokens tokens(buffer);
   const_IWSubstring token;
 
   // cerr << "Line " << __LINE__ << '\n';
 
-  if (process_all_columns) {
+  bool first_csv_key = true;
+  if (process_all_columns && !CsvMode()) {
     comparison_text = buffer;
   } else {
-    for (int col = 0; iwt.next_token(token); col++) {
+    for (int col = 0; tokens.Next(token, false); col++) {
       //    cerr << " col " << col << " token '" << token << "'\n";
       int append_token = 0;  // if this column will be part of the matching
 
-      if (column_rx) {
+      if (process_all_columns) {
+        append_token = 1;
+      } else if (column_rx) {
+        tokens.DecodeCurrent(token);
         re2::StringPiece tmp(token.data(), token.length());
         if (RE2::PartialMatch(tmp, *column_rx)) {
           append_token = 1;
@@ -528,18 +534,35 @@ unique_rows(const const_IWSubstring& buffer, const int record_number,
         continue;
       }
 
+      tokens.DecodeCurrent(token);
       if (strip_leading_zeros) {
         token.remove_leading_chars('0');
       }
 
-      comparison_text.append_with_spacer(token);
+      if (CsvMode()) {
+        if (!first_csv_key) {
+          comparison_text << ',';
+        }
+        first_csv_key = false;
+        if (token.empty()) {
+          comparison_text << "\"\"";
+        } else {
+          iwstring::AppendCsvField(token, ',', comparison_text);
+        }
+      } else {
+        comparison_text.append_with_spacer(token);
+      }
 
-      if (highest_column_number_to_check > 0 && col >= highest_column_number_to_check) {
+      if (!process_all_columns && highest_column_number_to_check > 0 &&
+          col >= highest_column_number_to_check) {
         break;
       }
     }
   }
 
+  if (!tokens.Good()) {
+    return 0;
+  }
   if (0 == comparison_text.length()) {
     if (warn_zero_length_comparisons) {
       cerr << "Warning, zero length comparison text\n";
@@ -639,8 +662,8 @@ determine_columns_to_process(const const_IWSubstring& buffer,
   std::unique_ptr<int[]> free_dfound(dfound);
 
   const_IWSubstring token;
-  int i = 0;
-  for (int col = 0; get_next_token(buffer, token, i, token_separator); ++col) {
+  RowTokens tokens(buffer);
+  for (int col = 0; tokens.Next(token); ++col) {
     for (int j = 0; j < nd; ++j) {
       if (token == *descriptors_to_process[j]) {
         columns_to_process[col] = 1;
@@ -659,6 +682,9 @@ determine_columns_to_process(const const_IWSubstring& buffer,
     }
   }
 
+  if (!tokens.Good()) {
+    return 0;
+  }
   int rc = 1;
   for (int i = 0; i < nd; ++i) {
     if (!dfound[i]) {
@@ -684,6 +710,9 @@ unique_rows(iwstring_data_source& input, IWString_and_File_Descriptor& output) {
   }
 
   while (input.next_record(buffer)) {
+    if (CsvMode() && input.lines_read() == 1 && buffer.starts_with("\xef\xbb\xbf")) {
+      buffer.remove_leading_chars(3);
+    }
     if (0 == lines_read && descriptors_to_process.number_elements() > 0) {
       if (!determine_columns_to_process(buffer, descriptors_to_process,
                                         columns_to_process)) {
@@ -1072,7 +1101,8 @@ unique_rows(int argc, char** argv) {
     usage(6);
   }
 
-  if (cl.option_present("csv") || cl.option_present("comma")) {
+  csv_mode = cl.option_present("csv");
+  if (csv_mode || cl.option_present("comma")) {
     token_separator = ',';
     if (verbose) {
       cerr << "Will treat as comma separated\n";
@@ -1271,8 +1301,8 @@ unique_rows(int argc, char** argv) {
   }
 
   if (!cl.option_present("whash")) {
-    // Preserve legacy exit behaviour, but report failures in the new mode.
-    _exit(column_rules.empty() ? 0 : rc);
+    // Preserve legacy exit behaviour, but report failures in CSV/quota modes.
+    _exit(column_rules.empty() && !CsvMode() ? 0 : rc);
   }
 
   return rc;

@@ -96,3 +96,24 @@ status. Output files must differ from all input files and from one another;
 checks include relative/absolute aliases, symlinks and hard links.
 When processing multiple inputs, an input-file failure does not prevent later
 files from being examined, but the final exit status remains nonzero.
+
+## Strict CSV
+
+Use `-Q` to count CSV fields with the shared LillyMol CSV parser:
+
+```shell
+tcount -Q input.csv
+tcount -Q -d tab input.tsv
+tcount -Q -C counts.txt input.csv
+```
+
+`-Q` defaults to a comma delimiter; `-d` overrides it. Quoted delimiters,
+doubled quotes, and leading/trailing empty fields are recognised. Malformed
+quoting is an error with a nonzero exit status. Empty physical records retain
+tcount's convention of zero tokens. A leading UTF-8 BOM is ignored.
+
+The existing `-q` mode remains tolerant and retains its unmatched-quote warning.
+Its backslash extension (`-k`) is not CSV and cannot be combined with `-Q`.
+When `-o` changes delimiters in `-T` output, CSV fields are decoded and escaped
+for the new delimiter, including quoting a new delimiter that occurs within a
+field. Multiline quoted records are unsupported.

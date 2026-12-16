@@ -64,3 +64,30 @@ values (N must be at least 10). Only percentiles use the sample; the other
 statistics use all observations. Sampled percentiles are approximate and can vary
 between runs. Combining `-r` with `-h` is rejected; omit `-r` for exact weighted
 percentiles.
+
+## CSV statistics
+
+Use `-Q` for CSV, or `-i comma`/`-y comma`. Comma-delimited input now uses the
+shared CSV parser for header names, numeric fields, descriptor matching and
+prevalence columns. `-Q` defaults to comma; explicit `-i`, `-y` or `-t` selects
+another delimiter.
+
+```shell
+average -Q -j -c 2,3 input.csv
+average -Q -d activity input.csv
+average -Q -j -c 2 -h count input.csv
+```
+
+Quoted numeric fields are accepted. Quoted delimiters and doubled quotes in
+column headings are decoded, unquoted headings are retained, and the final
+heading is assigned. Header names are resolved for each file. A leading UTF-8
+BOM is ignored. Empty numeric fields remain subject to the existing missing-value
+options; CSV parsing does not silently turn them into zero. Malformed fields
+encountered before completing the requested calculation cause a nonzero exit.
+Multiline quoted records are unsupported.
+
+The `-i`/`-y` delimiter now governs data parsing as well as headers, correcting
+the earlier discrepancy between the two. Ordinary whitespace and tab-separated
+input keep their existing interfaces. With `-q` and a non-space delimiter,
+quoted fields also use CSV parsing. This changes formerly inconsistent or
+unsuccessful CSV cases; ordinary unquoted numeric files retain their results.

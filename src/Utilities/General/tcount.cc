@@ -16,8 +16,9 @@ static int verbose = 0;
 #include "Foundational/accumulator/accumulator.h"
 #include "Foundational/cmdline/cmdline.h"
 #include "Foundational/data_source/iwstring_data_source.h"
-#include "Foundational/iwstring/iwstring.h"
 #include "Foundational/iwmisc/misc.h"
+#include "Foundational/iwstring/csv.h"
+#include "Foundational/iwstring/iwstring.h"
 #include "Foundational/iwstring/string_with_commas.h"
 
 #include "tokens_in_quoted_string.h"
@@ -78,6 +79,7 @@ static int report_non_rectangular_files = 0;
 static uint64_t non_rectangular_files_found = 0;
 
 static int data_is_quoted_tokens = 0;
+static bool strict_csv = false;
 
 static std::ofstream stream_for_count;
 
@@ -133,7 +135,24 @@ process_to_streams(const const_IWSubstring& buffer, int ntokens) {
       *stream << buffer << '\n';
     } else {
       IWString translated;
-      CountDelimitedTokens(buffer, token_options, 0, &translated, output_token_delimiter);
+      if (strict_csv) {
+        iwstring::CsvCursor cursor(buffer, token_delimiter);
+        std::string_view field;
+        IWString decoded;
+        bool first = true;
+        while (cursor.Next(field)) {
+          if (!first) {
+            translated << output_token_delimiter;
+          }
+          decoded.resize_keep_storage(0);
+          iwstring::AppendDecodedCsvField(field, decoded);
+          iwstring::AppendCsvField(decoded, output_token_delimiter, translated);
+          first = false;
+        }
+      } else {
+        CountDelimitedTokens(buffer, token_options, 0, &translated,
+                             output_token_delimiter);
+      }
       *stream << translated << '\n';
     }
     if (!stream->good()) {
@@ -190,6 +209,7 @@ usage(int rc) {
   cerr << "  -c <delim>        record delimiter: newline/linux/DOS or a character (see -c help)\n";
   cerr << "  -u                consecutive delimiters mean empty words in between\n";
   cerr << "  -g                report non rectangular files\n";
+  cerr << "  -Q                strict CSV (comma unless -d specifies another delimiter)\n";
   cerr << "  -q                quoted fields; delimiters inside quotes are data\n";
   cerr << "  -k                backslash escapes the next character (combines with -q/-u)\n";
   cerr << "  -h                human readable output, 1000000 written as 1,000,000\n";
@@ -238,6 +258,23 @@ header_record_has_only_different_token_count(
 
 static int
 CountTokens(const const_IWSubstring& buffer, uint64_t line_number) {
+  if (strict_csv) {
+    if (buffer.empty()) {
+      return 0;  // tcount's longstanding blank-record convention.
+    }
+    iwstring::CsvCursor cursor(buffer, token_delimiter);
+    std::string_view field;
+    int count = 0;
+    while (cursor.Next(field)) {
+      ++count;
+    }
+    if (cursor.status() != iwstring::CsvParseResult::kSuccess) {
+      cerr << "tcount: CSV error on line " << line_number << ": "
+           << iwstring::CsvParseError(cursor.status()) << '\n';
+      return -1;
+    }
+    return count;
+  }
   // Keep the ordinary counting paths as simple as before.
   if (data_is_quoted_tokens || contains_backslashed_separators) {
     return CountDelimitedTokens(buffer, token_options, line_number);
@@ -254,7 +291,13 @@ ProcessInput(iwstring_data_source& input, FileStatistics& stats) {
   while ((records_to_process == 0 || stats._records < records_to_process) &&
          input.next_record(buffer)) {
     ++stats._records;
+    if (strict_csv && input.lines_read() == 1 && buffer.starts_with("\xef\xbb\xbf")) {
+      buffer.remove_leading_chars(3);
+    }
     const int tokens = CountTokens(buffer, stats._records);
+    if (tokens < 0) {
+      return false;
+    }
     ++stats._token_counts[tokens];
     if (verbose) {
       stats._record_length.extra(buffer.length());
@@ -494,7 +537,7 @@ FinishOutputs(const Command_Line& cl) {
 
 static int
 tcount(int argc, char **argv) {
-  Command_Line cl(argc, argv, "c:d:wt:T:U:R:fbrvn:e:guqC:o:kh");
+  Command_Line cl(argc, argv, "Qc:d:wt:T:U:R:fbrvn:e:guqC:o:kh");
 
   if (cl.unrecognised_options_encountered()) {
     usage(2);
@@ -625,6 +668,16 @@ tcount(int argc, char **argv) {
     }
   }
 
+  if (cl.option_present('Q')) {
+    strict_csv = true;
+    if (contains_backslashed_separators) {
+      cerr << "-Q CSV mode cannot be combined with backslash escaping (-k)\n";
+      return 1;
+    }
+    if (!cl.option_present('d')) {
+      token_delimiter = ',';
+    }
+  }
   if (cl.empty()) {
     usage(1);
   }
@@ -691,6 +744,14 @@ tcount(int argc, char **argv) {
       usage(1);
     }
     output_token_delimiter = o[0];
+  }
+
+  if (strict_csv && (iwstring::CsvCursor("", token_delimiter).status() !=
+                         iwstring::CsvParseResult::kSuccess ||
+                     iwstring::CsvCursor("", output_token_delimiter).status() !=
+                         iwstring::CsvParseResult::kSuccess)) {
+    cerr << "CSV delimiters cannot be quote, CR, LF or NUL\n";
+    return 1;
   }
 
   int nt = cl.option_count('t');

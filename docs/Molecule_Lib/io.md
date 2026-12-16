@@ -492,19 +492,67 @@ Ignore TDT's that do not contain a smiles. The next valid
 TDT will be processed.
 
 ## CSV files.
-Support for csv files is new and should be made more complete.
+
+CSV input has a header record. By default, SMILES is in column 1 and identifiers
+are in column 2. Select columns by their 1-based number or exact, case-sensitive
+header name:
+
+```bash
+fileconv -i csvsminam=SMILES -i csvidnam=NAME -o smi -S - molecules.csv
+fileconv -i csvsmicol=3 -i csvidcol=2 -o smi -S converted molecules.csv
+```
+
+Headers and data use the same CSV parser. Quoted fields can contain commas and
+doubled quotes (`""` represents one literal quote). Empty fields, including a
+trailing empty field, are retained. Whitespace within fields is preserved.
+CRLF files and a UTF-8 byte-order mark before the header are accepted; blank
+physical records are skipped. Quotes must enclose the whole field: characters
+outside a closing quote are an error in fields that are inspected. The reader
+stops after finding the SMILES and identifier columns; unused trailing columns
+are neither parsed nor validated. `csvallcol` scans the entire record, and
+headers are always checked in full. Multiline quoted fields are **not
+supported** by the molecule reader and produce an error when encountered during
+that scan. CSV output quotes
+names containing commas, quotes, CR or LF; an output name containing CR/LF needs
+a CSV consumer that supports multiline records.
+
+Requested header names must exist and be unambiguous in every input file.
+Explicitly selected columns must be present in each record; an empty identifier
+is allowed. A table containing only SMILES can be read without specifying an ID
+column. The selected identifier is assigned after SMILES parsing, so a suffix in
+the SMILES field cannot replace it.
 
 ### -i csvsmicol=\<col\>
-when reading csv files, smiles is in column number \<col\>.
+Read SMILES from input column \<col\> (1-based).
 
-### -i csvsminam=\<col\>
-when reading csv files, smiles is in column name \<col\>.
+### -i csvsminam=\<name\>
+Read SMILES from the column named \<name\>.
 
 ### -i csvidcol=\<col\>
-when reading csv files, identifier is in column number \<col\>.
+Read the identifier from input column \<col\> (1-based).
 
-### -i csvidnam=\<col\>
-when reading csv files, identifier is in column ame \<col\>.
+### -i csvidnam=\<name\>
+Read the identifier from the column named \<name\>.
+
+### -i csvallcol
+Concatenate all decoded columns except SMILES, in input order and separated by
+the CSV delimiter, into the molecule name. This retains empty fields but is not
+itself an encoding of the original CSV record. CSV output quotes that combined
+name as a single field.
+
+### ChemAxon annotations in CSV
+
+A SMILES field such as `"C[C@H](F)Cl |&1:1,2|"` is read as base SMILES plus
+opaque source metadata. The complete trailing `|...|` string is retained in the
+molecule's `_text_info` via `add_extra_text_info`; the base SMILES is parsed and
+the identifier comes from the selected CSV column. No `-i chemaxon` or
+`-i squoted` is required for CSV quoting or annotation preservation.
+
+These annotations are not interpreted as enhanced stereochemistry or other
+molecular properties. Their atom references describe the original input atom
+order and can become invalid after editing or reordering. They are therefore
+not automatically attached to output SMILES/CSV. Preserving metadata does not
+provide a semantic CXSMILES round trip.
 
 ## Chemaxon files.
 

@@ -17,6 +17,7 @@ cc_library(
     srcs = [
         "IWString_class.cc",
         "append_number.cc",
+        "csv.cc",
         "hexprint.cc",
         "iw_stl_hash_map.cc",
         "iwgetline.cc",
@@ -35,6 +36,7 @@ cc_library(
         "unhtml.cc",
     ],
     hdrs = [
+        "csv.h",
         "iw_stl_hash_map.h",
         "iw_stl_hash_multimap.h",
         "iw_stl_hash_set.h",
@@ -124,4 +126,10 @@ cc_test(
         "@googletest//:gtest",
         "@googletest//:gtest_main",
     ],
+)
+
+cc_test(
+    name = "csv_test",
+    srcs = ["csv_test.cc"],
+    deps = [":iwstring", "@googletest//:gtest_main"],
 )

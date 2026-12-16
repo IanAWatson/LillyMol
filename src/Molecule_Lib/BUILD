@@ -1474,3 +1474,14 @@ cc_test(
     srcs = ["atom_chiral_tags_test.cc"],
     deps = [":iwmolecule", ":moleculeio", "@googletest//:gtest_main"],
 )
+
+cc_test(
+    name = "csv_test",
+    srcs = ["csv_test.cc"],
+    deps = [
+        ":iwmolecule",
+        ":moleculeio",
+        "//Foundational/iwstring",
+        "@googletest//:gtest_main",
+    ],
+)

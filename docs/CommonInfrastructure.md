@@ -8,6 +8,51 @@ file(s) and their tests before writing new infrastructure in the same area.
 This list grows as gaps are found; add to it rather than letting the
 knowledge live only in a chat transcript.
 
+## CSV fields
+
+`Foundational/iwstring/csv.h` provides `iwstring::CsvCursor` for scanning one
+field at a time without allocating field storage. `Next(std::string_view&)`
+returns false at end or on error; inspect `status()` for the `CsvParseResult`.
+Callers can stop after the columns they need. Unvisited trailing columns are not
+validated. `ParseCsvRecord` scans and validates the whole record and collects
+`std::vector<std::string_view>` fields; errors clear that vector.
+
+Both APIs exclude surrounding quotes from field views and leave doubled quotes
+escaped. **The source record must remain alive and unchanged while any view or
+cursor is used.** `AppendDecodedCsvField` appends a validated field's decoded
+contents into an `IWString`, replacing doubled quotes. Only decode fields that
+are actually needed. For example:
+
+```cpp
+iwstring::CsvCursor cursor(record, ',');
+std::string_view field;
+IWString selected;
+for (int column = 0; cursor.Next(field); ++column) {
+  if (column == desired_column) {
+    iwstring::AppendDecodedCsvField(field, selected);
+    break;
+  }
+}
+if (cursor.status() != iwstring::CsvParseResult::kSuccess) {
+  // Report iwstring::CsvParseError(cursor.status()).
+}
+```
+
+The parser handles quoted separators, doubled quotes, empty fields and a trailing
+CR. Whitespace is data, and quotes must enclose the whole field.
+`AppendCsvField` performs output escaping; delimiters and record terminators are
+supplied by the caller.
+
+Both APIs consume one complete logical record, without reading a stream. They
+can scan embedded newlines inside quoted fields when supplied with a complete
+record. Line-oriented callers should reject `kUnclosedQuote` with a clear
+message, or assemble records if multiline input is required.
+`Molecule_Lib/csv.cc` rejects multiline fields encountered before it has the
+required columns. A blank string has one empty field; callers decide whether to
+skip blank records. UTF-8 BOM removal is a caller responsibility at the beginning
+of a file. See `Foundational/iwstring/csv_test.cc` for examples. The older
+`TokeniseWithQuotes` supplies token boundaries but does not unescape CSV.
+
 ## Hash-based containers keyed by `IWString`
 
 `IWString` is directly usable as a hash key - no need to convert to

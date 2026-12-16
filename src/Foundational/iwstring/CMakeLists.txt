@@ -4,6 +4,7 @@ set(srcs
   ${CMAKE_CURRENT_SOURCE_DIR}/append_number.cc
   ${CMAKE_CURRENT_SOURCE_DIR}/hexprint.cc
   ${CMAKE_CURRENT_SOURCE_DIR}/iwgetline.cc
+  ${CMAKE_CURRENT_SOURCE_DIR}/csv.cc
   ${CMAKE_CURRENT_SOURCE_DIR}/iwstring.cc
   ${CMAKE_CURRENT_SOURCE_DIR}/IWString_class.cc
   ${CMAKE_CURRENT_SOURCE_DIR}/iwstring_and_file_descriptor.cc

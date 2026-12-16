@@ -18,6 +18,9 @@ class data_source_and_type : public iwstring_data_source {
   FileType _input_type;
   IWString _fname;
   int _valid;
+
+  // Header errors cannot be recovered by skipping individual structures.
+  bool _fatal_input_error;
   uint64_t _molecules_read;
   uint64_t _connection_table_errors_encountered;
   uint64_t _connection_table_errors_allowed;
@@ -108,7 +111,8 @@ class data_source_and_type : public iwstring_data_source {
 
   int
   stopped_because_of_error() const {
-    return _connection_table_errors_encountered > _connection_table_errors_allowed;
+    return _fatal_input_error ||
+           _connection_table_errors_encountered > _connection_table_errors_allowed;
   }
 
   int estimate_molecules_in_file();
@@ -140,6 +144,7 @@ template <typename T>
 int
 data_source_and_type<T>::_default_values(FileType input_type) {
   _valid = 0;
+  _fatal_input_error = false;
 
   _molecules_read = 0;
   _verbose = 0;
@@ -166,8 +171,6 @@ data_source_and_type<T>::_default_values(FileType input_type) {
     set_skip_blank_lines(1);
   }
 
-  set_strip_trailing_blanks(1);
-
   _offset_for_most_recent_molecule = static_cast<off_t>(0);
 
   return 1;
@@ -190,6 +193,10 @@ data_source_and_type<T>::_file_opened_ok(const IWString& fname) {
   _fname = fname;
 
   _valid = 1;
+  _fatal_input_error = false;
+  // Set this at open time too: do_open can change the file type of a source.
+  // CSV whitespace is field data, including at the end of a record.
+  set_strip_trailing_blanks(_input_type != FILE_TYPE_CSV);
 
   iwstring_data_source::set_record_delimiter(moleculeio::input_file_delimiter());
 
@@ -347,7 +354,7 @@ data_source_and_type<T>::do_open(const char* fname, FileType input_type) {
 
   _do_skip_first();
 
-  return 1;
+  return !_fatal_input_error;
 }
 
 template <typename T>
@@ -666,6 +673,11 @@ data_source_and_type<T>::_do_skip_first() {
   assert(_valid);
   if (FILE_TYPE_CSV == _input_type) {
     if (!_skip_csv_header_record()) {
+      _valid = 0;
+      // A malformed header is fatal, regardless of the allowance for bad
+      // individual structures. Surface the error via stopped_because_of_error().
+      _fatal_input_error = true;
+      ++_connection_table_errors_encountered;
       return;
     }
   }
@@ -702,7 +714,13 @@ template <typename T>
 int
 data_source_and_type<T>::_skip_csv_header_record() {
   const_IWSubstring buffer;
-  if (!next_record(buffer)) {
+  while (next_record(buffer)) {
+    if (!buffer.empty() && buffer != "\r") {
+      break;
+    }
+  }
+  if (buffer.empty() || buffer == "\r") {
+    std::cerr << "CSV: missing header record\n";
     return 0;
   }
 

@@ -17,22 +17,6 @@ cc_library(
 )
 
 cc_binary(
-    name = "enough_inventory_bdb",
-    srcs = [
-        "enough_inventory_bdb.cc",
-    ],
-    tags = ["berkeleydb"],
-    deps = [
-        "//Foundational/accumulator",
-        "//Foundational/cmdline:iwcmdline",
-        "//Foundational/data_source:iwstring_data_source",
-        "//Foundational/iw_tdt",
-        "//Foundational/iwmisc",
-        "@third_party//:berkeley_static",
-    ],
-)
-
-cc_binary(
     name = "iwbdb_cat",
     srcs = [
         "iwbdb_cat.cc",
@@ -156,23 +140,6 @@ cc_binary(
         "//Foundational/data_source:iwstring_data_source",
         "//Foundational/iwmisc",
         "@third_party//:berkeley_static",
-    ],
-)
-
-cc_binary(
-    name = "iwbdb_merge_into_tdt",
-    srcs = [
-        "iwbdb_merge_into_tdt.cc",
-    ],
-    tags = ["berkeleydb"],
-    deps = [
-        "//Foundational/accumulator",
-        "//Foundational/cmdline:iwcmdline",
-        "//Foundational/data_source:iwstring_data_source",
-        "//Foundational/iw_tdt",
-        "//Foundational/iwmisc",
-        "@third_party//:berkeley_static",
-        "@re2",
     ],
 )
 

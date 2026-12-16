@@ -124,9 +124,6 @@ Read a substructure query and write it. Mostly useful for debugging.
 ## echorxn
 Read a reaction file and write it. Mostly useful for debugging.
 
-## enough_inventory_bdb
-Special purpose BerkeleyDB tool for eading Lilly inventory data.
-
 ## exon_correlated
 Tool for computing correlations under conditions or quite large data,
 where reading into R/python might be prohibitive.
@@ -314,7 +311,6 @@ Early implementation of Isolation Forest. The version in sklearn is better today
 ## iwbdb_from_tdt
 ## iwbdb_list
 ## iwbdb_load
-## iwbdb_merge_into_tdt
 
 Command line utilities for BerkeleyDB databases
 

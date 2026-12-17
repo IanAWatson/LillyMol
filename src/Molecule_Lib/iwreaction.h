@@ -1147,7 +1147,7 @@ class Reaction_Site : public Substructure_Query
 
     void set_match_via_atom_map(const int s) { _match_via_atom_map = s;}
 
-    void add_atom_to_be_removed (int a) { _atoms_to_be_removed.add (a);}    // should check for A being a valid number
+    void add_atom_to_be_removed (int a) { _atoms_to_be_removed.add_if_not_already_present(a);}    // should check for A being a valid number
     int add_bond_to_be_broken (int, int);
     int add_bond_to_be_made (int, int, bond_type_t);
     int add_bond_to_be_changed(const int a1, const int a2, const bond_type_t bt);

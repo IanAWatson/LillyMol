@@ -1886,3 +1886,84 @@ TEST_F(TestReaction, SmirksExplicitAromaticRingClosureSurvivesHeuristicMapping) 
 }
 
 }  // namespace
+
+namespace {
+
+TEST(ReactionProtoRoundTrip, DuplicateRemovalRequestsAreIdempotent) {
+  IWReaction original;
+  ASSERT_TRUE(original.construct_from_smirks("[OH1:1].[Br]-[CH3:2]>>[O:1]-[C:2]"));
+  // A second removal path must not make the exported proto unreadable.
+  original.sidechain(0)->add_atom_to_be_removed(0);
+  ReactionProto::Reaction proto;
+  ASSERT_TRUE(original.BuildProto(proto));
+  ASSERT_EQ(proto.sidechain_size(), 1);
+  EXPECT_EQ(proto.sidechain(0).remove_atom_size(), 1);
+  IWReaction restored;
+  Sidechain_Match_Conditions conditions;
+  ASSERT_TRUE(restored.ConstructFromProto(proto, IWString(), conditions));
+}
+
+TEST(ReactionProtoRoundTrip, FixedFragmentKeepsOriginalAtomIndices) {
+  IWReaction original;
+  ASSERT_TRUE(original.construct_from_smirks(
+      "[C:1]-[C:5]>>[C:1]1-[C:5]-[N:7]-[C:8]([N:3])([F:4])-[O:2]-1"));
+  ReactionProto::Reaction proto;
+  ASSERT_TRUE(original.BuildProto(proto));
+  ASSERT_EQ(proto.sidechain_size(), 1);
+  ASSERT_EQ(proto.sidechain(0).query_size(), 1);
+  IWReaction restored;
+  Sidechain_Match_Conditions conditions;
+  ASSERT_TRUE(restored.ConstructFromProto(proto, IWString(), conditions));
+  Molecule scaffold, expected;
+  ASSERT_TRUE(scaffold.build_from_smiles("CC"));
+  ASSERT_TRUE(expected.build_from_smiles("C1CNC(N)(F)O1"));
+  for (IWReaction* reaction : {&original, &restored}) {
+    Substructure_Results matches;
+    ASSERT_GT(reaction->substructure_search(scaffold, matches), 0);
+    Reaction_Iterator iterator(*reaction);
+    Molecule product;
+    ASSERT_TRUE(reaction->perform_reaction(&scaffold, matches.embedding(0), iterator, product));
+    EXPECT_TRUE(product.valence_ok());
+    EXPECT_EQ(product.unique_smiles(), expected.unique_smiles());
+  }
+}
+
+TEST(ReactionProtoRoundTrip, DisconnectedFixedFragmentsKeepBothAtoms) {
+  IWReaction original;
+  ASSERT_TRUE(original.construct_from_smirks(
+      "[C:1]-[C:2]>>[C:1]-[N:3].[C:2]-[O:4]"));
+  ReactionProto::Reaction proto;
+  ASSERT_TRUE(original.BuildProto(proto));
+  IWReaction restored;
+  Sidechain_Match_Conditions conditions;
+  ASSERT_TRUE(restored.ConstructFromProto(proto, IWString(), conditions));
+  Molecule scaffold, expected;
+  ASSERT_TRUE(scaffold.build_from_smiles("CC"));
+  ASSERT_TRUE(expected.build_from_smiles("CN.CO"));
+  for (IWReaction* reaction : {&original, &restored}) {
+    Substructure_Results matches;
+    ASSERT_GT(reaction->substructure_search(scaffold, matches), 0);
+    Reaction_Iterator iterator(*reaction);
+    Molecule product;
+    ASSERT_TRUE(reaction->perform_reaction(&scaffold, matches.embedding(0), iterator, product));
+    EXPECT_TRUE(product.valence_ok());
+    EXPECT_EQ(product.unique_smiles(), expected.unique_smiles());
+  }
+}
+
+}  // namespace
+
+namespace {
+TEST(ReactionMatchConditions, AbsentCombinationModeRemainsDisabled) {
+  Scaffold_Match_Conditions conditions;
+  EXPECT_EQ(conditions.combinatorial_expansion_of_scaffold_hits(), -1);
+  ReactionProto::ScaffoldMatchConditions proto;
+  proto.set_find_unique_embeddings(false);
+  ASSERT_TRUE(conditions.ConstructFromProto(proto));
+  EXPECT_EQ(conditions.combinatorial_expansion_of_scaffold_hits(), -1);
+  EXPECT_FALSE(conditions.enumerate_scaffold_hits_individually());
+  proto.set_combinatorial_expansion_of_scaffold_hits(0);
+  ASSERT_TRUE(conditions.ConstructFromProto(proto));
+  EXPECT_EQ(conditions.combinatorial_expansion_of_scaffold_hits(), 0);
+}
+}  // namespace

@@ -3,6 +3,7 @@
 #include <limits>
 #include <memory>
 #include <unordered_set>
+#include <vector>
 
 #include "google/protobuf/io/zero_copy_stream_impl_lite.h"
 #include "google/protobuf/text_format.h"
@@ -304,9 +305,12 @@ int
 Scaffold_Match_Conditions::ConstructFromProto(const ReactionProto::ScaffoldMatchConditions& proto) {
   Match_Conditions::ConstructFromProto(proto);
 
-  _enumerate_scaffold_hits_individually  = proto.enumerate_scaffold_hits_individually();
-  _combinatorial_expansion_of_scaffold_hits = proto.combinatorial_expansion_of_scaffold_hits();
-  _max_matches_to_find = proto.max_matches_to_find();
+  if (proto.has_enumerate_scaffold_hits_individually()) {
+    _enumerate_scaffold_hits_individually = proto.enumerate_scaffold_hits_individually();
+  }
+  if (proto.has_combinatorial_expansion_of_scaffold_hits()) {
+    _combinatorial_expansion_of_scaffold_hits = proto.combinatorial_expansion_of_scaffold_hits();
+  }
 
   return 1;
 }
@@ -1883,7 +1887,9 @@ IWReaction::BuildProto(ReactionProto::Reaction& proto) const {
     auto* s = proto.add_sidechain();
     s->set_id(id);
     ++id;
-    sidechain->BuildProto(*s);
+    if (!sidechain->BuildProto(*s)) {
+      return 0;
+    }
   }
 
   Reaction_Site::BuildProto(*proto.mutable_scaffold());
@@ -2109,6 +2115,52 @@ Reaction_Site::BuildProto(P& proto) const {
   return 1;
 }
 
+// SMIRKS-created fixed fragments have identity embeddings, not queries.
+// Write a full-fragment query so reading the proto preserves every join index.
+// Original indices must survive even when SMILES traversal reorders the atoms.
+static bool
+BuildFixedFragmentQuery(Molecule& fragment,
+                        SubstructureSearch::SingleSubstructureQuery& query) {
+  fragment.smiles();
+  std::vector<int> visited(fragment.natoms(), 0);
+  query.set_respect_initial_atom_numbering(true);
+  // Emit a depth-first traversal so query bonds attach to an existing
+  // parent; keep original IDs/initial numbers for reaction directives.
+  for (int i : fragment.atom_order_in_smiles()) {
+    visited[i] = 1;
+    auto* atom = query.add_query_atom();
+    atom->set_id(i);
+    atom->set_initial_atom_number(i);
+    auto* properties = atom->add_atom_properties();
+    const IWString& symbol = fragment.atomic_symbol(i);
+    properties->add_atomic_symbol(symbol.data(), symbol.length());
+    properties->add_ncon(fragment.ncon(i));
+    properties->add_formal_charge(fragment.formal_charge(i));
+    properties->add_isotope(fragment.isotope(i));
+    for (const Bond* bond : fragment[i]) {
+      const int other = bond->other(i);
+      if (!visited[other]) {
+        continue;
+      }
+      auto* edge = atom->add_query_bond();
+      edge->set_other_end(other);
+      if (bond->is_aromatic()) {
+        edge->add_btype(SubstructureSearch::SS_AROMATIC_BOND);
+      } else if (bond->is_single_bond()) {
+        edge->add_btype(SubstructureSearch::SS_SINGLE_BOND);
+      } else if (bond->is_double_bond()) {
+        edge->add_btype(SubstructureSearch::SS_DOUBLE_BOND);
+      } else if (bond->is_triple_bond()) {
+        edge->add_btype(SubstructureSearch::SS_TRIPLE_BOND);
+      } else {
+        cerr << "BuildFixedFragmentQuery:unsupported fixed-fragment bond\n";
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 int
 Sidechain_Reaction_Site::BuildProto(ReactionProto::SidechainReactionSite& proto) const {
   for (const IWString* smarts : _smarts) {
@@ -2121,6 +2173,12 @@ Sidechain_Reaction_Site::BuildProto(ReactionProto::SidechainReactionSite& proto)
   }
 
   Reaction_Site::BuildProto(proto);
+
+  if (_smarts.empty() && empty() && !_reagents.empty()) {
+    if (!BuildFixedFragmentQuery(*_reagents[0], *proto.add_query()->add_query())) {
+      return 0;
+    }
+  }
 
   for (Molecule_and_Embedding* r : _reagents) {
     const IWString& s = r->smiles();

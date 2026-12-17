@@ -913,7 +913,7 @@ do_take_stratified_sample(resizable_array<float>& activity,
   std::unique_ptr<float> free_np(np);
 
   Activity_Predicted* ap = new Activity_Predicted[n];
-  std::unique_ptr<Activity_Predicted> free_ap(ap);
+  std::unique_ptr<Activity_Predicted[]> free_ap(ap);
 
   for (int i = 0; i < n; i++) {
     ap[i].first = activity[i];

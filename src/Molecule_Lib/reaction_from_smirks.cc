@@ -893,6 +893,17 @@ IWReaction::_identify_changes_from_smirks(
         continue;
       }
 
+      // A SMARTS aromaticity/ring predicate is not a concrete Kekule bond
+      // order. BOND_TYPE_ONLY strips its flags, possibly leaving zero.
+      // Unchanged aromatic bonds are handled above; never emit a zero-order
+      // bond for an actual addition/change in the product.
+      if (btp == UNKNOWN_BOND_TYPE) {
+        cerr << "IWReaction::construct_from_smirks:product bond between atom maps "
+             << i << " and " << j << " has no concrete single/double/triple order. "
+             << "Specify a Kekule product structure for aromatic bond changes\n";
+        return 0;
+      }
+
       //    the bonding changes. Is it a removal, an addition or a change? What components
       //    are involved?
 
@@ -1119,7 +1130,11 @@ ResolveSyntheticBondType(const Substructure_Bond& b) {
     case TRIPLE_BOND:
       return TRIPLE_BOND;
     case AROMATIC_BOND:
-      return AROMATIC_BOND;
+      // These are synthetic molecules for hashing, not Kekule structures.
+      // Adding bonds and allocating MDL data invalidate perceived aromaticity.
+      // A bare AROMATIC_BOND would then become zero. Give it a concrete
+      // single-bond order and retain the query's aromaticity permanently.
+      return SINGLE_BOND | PERMANENT_AROMATIC_BOND;
     default:
       return SINGLE_BOND;
   }

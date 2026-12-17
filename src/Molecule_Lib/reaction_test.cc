@@ -1832,3 +1832,57 @@ TEST(ReactionProtoRoundTrip, PreservesLegacyScaffoldMatchConditions) {
   EXPECT_EQ(original.substructure_search(mol), restored.substructure_search(mol));
 }
 }  // namespace
+
+namespace {
+
+TEST_F(TestReaction, SmirksExplicitAromaticBondsSurviveHeuristicMapping) {
+  // A two-atom aromatic query is enough to exercise the temporary molecule
+  // used for heuristic mapping. It is not itself a complete aromatic ring.
+  ASSERT_TRUE(_rxn.construct_from_smirks("[c:1]:[c:2]>>[c:1]:[c:2]"));
+  ASSERT_TRUE(_m.build_from_smiles("c1ccccc1"));
+  const IWString expected = _m.unique_smiles();
+  ASSERT_GT(_rxn.substructure_search(_m, _sresults), 0);
+  Molecule product;
+  ASSERT_TRUE(_rxn.perform_reaction(&_m, _sresults.embedding(0), product));
+  EXPECT_TRUE(product.valence_ok());
+  EXPECT_EQ(product.unique_smiles(), expected);
+}
+
+TEST_F(TestReaction, SmirksMapsUnmappedAtomNextToExplicitAromaticBond) {
+  // The methylene carbon is unmapped on both sides and must be resolved by
+  // the heuristic helper, while preserving the aromatic query context.
+  ASSERT_TRUE(_rxn.construct_from_smirks(
+      "[c:1]:[c:2]-C[Br:3]>>[c:1]:[c:2]-C[Cl:3]"));
+  ASSERT_TRUE(_m.build_from_smiles("c1ccccc1CBr"));
+  Molecule expected;
+  ASSERT_TRUE(expected.build_from_smiles("c1ccccc1CCl"));
+  ASSERT_GT(_rxn.substructure_search(_m, _sresults), 0);
+  Molecule product;
+  ASSERT_TRUE(_rxn.perform_reaction(&_m, _sresults.embedding(0), product));
+  EXPECT_TRUE(product.valence_ok());
+  EXPECT_EQ(product.unique_smiles(), expected.unique_smiles());
+}
+
+TEST_F(TestReaction, SmirksRejectsAromaticOnlyProductBondChanges) {
+  // A colon specifies aromaticity, not the Kekule order needed by an edit.
+  // These previously installed zero-order bond changes/joins and crashed
+  // later, when the reaction was applied.
+  EXPECT_FALSE(_rxn.construct_from_smirks("[C:1]-[N:2]>>[c:1]:[n:2]"));
+  IWReaction joining;
+  EXPECT_FALSE(joining.construct_from_smirks("[C:1].[N:2]>>[c:1]:[n:2]"));
+}
+
+TEST_F(TestReaction, SmirksExplicitAromaticRingClosureSurvivesHeuristicMapping) {
+  ASSERT_TRUE(_rxn.construct_from_smirks(
+      "[c:1]1:[c:2]:[c:3]:[c:4]:[c:5]:[c:6]:1>>"
+      "[c:1]1:[c:2]:[c:3]:[c:4]:[c:5]:[c:6]:1"));
+  ASSERT_TRUE(_m.build_from_smiles("Cc1ccccc1"));
+  const IWString expected = _m.unique_smiles();
+  ASSERT_GT(_rxn.substructure_search(_m, _sresults), 0);
+  Molecule product;
+  ASSERT_TRUE(_rxn.perform_reaction(&_m, _sresults.embedding(0), product));
+  EXPECT_TRUE(product.valence_ok());
+  EXPECT_EQ(product.unique_smiles(), expected);
+}
+
+}  // namespace

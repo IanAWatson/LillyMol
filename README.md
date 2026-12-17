@@ -1,6 +1,6 @@
 # Welcome to the Eli Lilly LillyMol implementation.
 
-See [BUILD](Build.md) for how to build LillyMol.
+See [BUILD](Build.md) for how to build LillyMol. On a Mac, start with [macOS](docs/macOS.md).
 
 ## Background
 LillyMol is a set of Linux executables for Cheminformatics. These tools are built

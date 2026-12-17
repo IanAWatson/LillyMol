@@ -222,6 +222,13 @@ TEST(SubstituentIdentificationLookup, AnalysisStreamsExplanationsAtOneRadius) {
   }));
   EXPECT_EQ(products, 1u);
   EXPECT_EQ(parent.unique_smiles(), parent_smiles);
+  direct.set_max_formula_difference(0);
+  products = 0;
+  ASSERT_TRUE(direct.GenerateContextualProducts(parent, [&](const auto&) { ++products; }));
+  EXPECT_EQ(products, 0u);
+  direct.set_max_formula_difference(2);
+  ASSERT_TRUE(direct.GenerateContextualProducts(parent, [&](const auto&) { ++products; }));
+  EXPECT_EQ(products, 1u);
   // Invalid compilation leaves the existing rule set usable.
   EXPECT_FALSE(direct.SetContextualTransformations(1, {{72, context_bit, "H", "O"}}));
   EXPECT_FALSE(direct.SetContextualTransformations(1, {{72, context_bit, "H", "H"}}));
@@ -232,3 +239,107 @@ TEST(SubstituentIdentificationLookup, AnalysisStreamsExplanationsAtOneRadius) {
   EXPECT_EQ(statistics.generated, 1u);
   EXPECT_TRUE(statistics.limit_reached);
 }
+
+namespace {
+
+class FormulaLimitTest : public testing::Test {
+ protected:
+  std::string dirname;
+  std::string database;
+
+  void SetUp() override {
+    dirname = MakeTempDir();
+    ASSERT_FALSE(dirname.empty());
+    database = dirname + "/formula.bdb";
+    WriteTextFile(dirname + "/build.smi",
+                  "CC ethane\nCO methanol\nCN methylamine\nCCC propane\n"
+                  "CCCC butane\nCC(C)C isobutane\nCCO ethanol\nCCN ethylamine\n");
+    std::vector<std::string> args = {"substituent_identification", "-B", "-d",
+        database, "-R", "2", "-w", "1", "-M", "3", dirname + "/build.smi"};
+    std::vector<char*> argv;
+    for (std::string& arg : args) {
+      argv.push_back(arg.data());
+    }
+    ASSERT_EQ(SubstituentIdentificationMain(argv.size(), argv.data()), 0);
+  }
+
+  void Configure(SubstituentIdentificationLookup& lookup) {
+    ASSERT_TRUE(lookup.AddDatabase(database));
+    lookup.set_default_new_molecule_starting_points(1);
+    lookup.set_max_substituent_size(3);
+    lookup.set_remove_isotopes_from_product(1);
+  }
+
+  bool Contains(const std::vector<SubstituentReplacement>& results, const char* smiles) {
+    Molecule expected;
+    EXPECT_TRUE(expected.build_from_smiles(smiles));
+    for (const auto& result : results) {
+      Molecule actual;
+      EXPECT_TRUE(actual.build_from_smiles(result.smiles));
+      if (actual.unique_smiles() == expected.unique_smiles()) {
+        return true;
+      }
+    }
+    return false;
+  }
+};
+
+TEST_F(FormulaLimitTest, GrowthLimitAndRejectedCandidatesDoNotConsumeLimit) {
+  Molecule parent;
+  ASSERT_TRUE(parent.build_from_smiles("C query"));
+  SubstituentIdentificationLookup unlimited;
+  Configure(unlimited);
+  EXPECT_TRUE(Contains(unlimited.GenerateReplacements(parent), "CCC"));
+
+  SubstituentIdentificationLookup zero;
+  Configure(zero);
+  zero.set_max_formula_difference(0);
+  EXPECT_TRUE(zero.GenerateReplacements(parent).empty());
+
+  SubstituentIdentificationLookup restricted;
+  Configure(restricted);
+  restricted.set_max_formula_difference(2);
+  auto results = restricted.GenerateReplacements(parent);
+  EXPECT_TRUE(Contains(results, "CC"));
+  EXPECT_TRUE(Contains(results, "CO"));
+  EXPECT_TRUE(Contains(results, "CN"));
+  EXPECT_FALSE(Contains(results, "CCC"));
+
+  SubstituentIdentificationLookup capped;
+  Configure(capped);
+  capped.set_max_formula_difference(1);
+  capped.set_max_molecules_per_input_molecule(1);
+  EXPECT_TRUE(capped.GenerateReplacements(parent).empty());
+  capped.set_max_formula_difference(2);
+  EXPECT_EQ(capped.GenerateReplacements(parent).size(), 1u);
+}
+
+TEST_F(FormulaLimitTest, ReplacementUsesIntactParentAndAllowsSameFormulaIsomers) {
+  SubstituentIdentificationLookup lookup;
+  Configure(lookup);
+  lookup.set_max_formula_difference(0);
+  Molecule parent;
+  ASSERT_TRUE(parent.build_from_smiles("CCCCCC query"));
+  auto results = lookup.GenerateReplacements(parent);
+  EXPECT_TRUE(Contains(results, "CCCC(C)C"));
+  for (const auto& result : results) {
+    EXPECT_EQ(result.molecule.natoms(), 6);
+  }
+
+  // Rebuild the reference for each input, rather than retaining hexane's formula.
+  ASSERT_TRUE(parent.build_from_smiles("CCO next"));
+  EXPECT_TRUE(lookup.GenerateReplacements(parent).empty());
+}
+
+TEST_F(FormulaLimitTest, SameAtomCountElementReplacementNeedsFormulaAllowance) {
+  Molecule parent;
+  ASSERT_TRUE(parent.build_from_smiles("CCO query"));
+  SubstituentIdentificationLookup restricted;
+  Configure(restricted);
+  restricted.set_max_formula_difference(2);
+  auto results = restricted.GenerateReplacements(parent);
+  EXPECT_TRUE(Contains(results, "CCN"));
+  EXPECT_FALSE(Contains(results, "CCC"));
+}
+
+}  // namespace

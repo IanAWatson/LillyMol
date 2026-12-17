@@ -292,6 +292,31 @@ class TestNanobindBdb(unittest.TestCase):
                     self.assertEqual(replacement.molecule.name(), "methane")
                 lookup.close()
 
+            for limit, expected in ((0, 0), (1, 0), (2, 3)):
+                with self.subTest(formula_limit=limit):
+                    with lillymol_bdb.SubstituentIdentificationLookup() as lookup:
+                        self.assertTrue(lookup.open_database(dbname))
+                        lookup.set_default_new_molecule_starting_points(1)
+                        lookup.set_max_substituent_size(2)
+                        lookup.set_max_formula_difference(limit)
+                        self.assertEqual(len(lookup.generate_replacements(mol)), expected)
+
+            target = os.path.join(tmpdir, "target.smi")
+            with open(target, "w", encoding="utf-8") as writer:
+                writer.write("C query\n")
+            for limit, expected in (("0", 0), ("1", 0), ("2", 1)):
+                result = subprocess.run(
+                    [tool, "-d", dbname, "-y", "-M", "2", "-Y", "maxgen=1",
+                     "-Y", "maxfdiff=" + limit, target],
+                    capture_output=True, text=True, check=True)
+                self.assertEqual(len(result.stdout.splitlines()), expected)
+            for invalid in ("-1", "1.5", "4294967296", ""):
+                result = subprocess.run(
+                    [tool, "-d", dbname, "-y", "-Y", "maxfdiff=" + invalid, target],
+                    capture_output=True, text=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("nonnegative whole number", result.stderr)
+
     def test_substituent_context_smarts(self):
         tool = _runfile_path("Molecule_Tools_Bdb/substituent_identification")
         self.assertIsNotNone(tool)

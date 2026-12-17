@@ -139,12 +139,33 @@ The following options are recognised
 | `-Y amap` | During replacement, label connection points with atom map numbers (for example `[CH2:1]`) rather than isotopes (`[1CH2]`). |
 | `-Y textproto` | Write the `substituent_identification::Result` as textproto instead of text. |
 | `-Y textproto=<fname>` | During building, also write the database contents as textproto to `<fname>`. |
+| `-Y maxfdiff=<n>` | Maximum `MFormula::Diff` between each completed product and its preprocessed starting molecule; nonnegative integer, unlimited by default. |
 | `-Y qat=<n>` | Number of matched atoms to process for each query. The default is 1, the first match. |
 | `-Y matchedpairs` | During lookup, also write local matched pairs: for each product, the lost fragment and the new side chain, with its example molecule. |
 | `-Y allHmatch` | All `-H` queries must match. By default a product is kept if any one of the `-H` queries matches. |
 
 `-Y dbproto`, `-Y rpt=<n>`, `-Y maxgen=<n>`, `-Y write_frag` and `-Y bit2smt=<dbname>`
 are described in the sections below.
+
+### Limiting formula changes
+
+```shell
+substituent_identification -d fragments.bdb -y -I -Y maxfdiff=4 targets.smi > products.smi
+```
+
+The reference is the intact, preprocessed starting molecule, before a substituent
+is removed. The same limit applies to growth at a hydrogen and replacement of an
+existing substituent. It uses the same `MFormula::Diff` measure as Medchem Wizard
+and Minor Changes: differences in element categories, aromaticity, ring-atom
+counts and counts of atoms bearing hydrogen are summed. This is more restrictive
+than a heavy-atom count difference and is not a bond-edit distance.
+
+Zero permits only unchanged count categories, so some constitutional isomers
+remain possible. Omit the option for unrestricted formula changes. An early
+atom-count check rejects clearly excessive changes before assembling the product;
+remaining products are checked before duplicate detection. Formula rejections do
+not consume the `-Y maxgen=` allowance, and `-v` reports their count. The existing
+`-f` option continues to select imprecise fingerprints.
 
 Both building and using the database require the database name to be specified
 via the -d option.

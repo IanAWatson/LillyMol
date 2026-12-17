@@ -15,9 +15,11 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstdlib>
 #include <iostream>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -674,6 +676,15 @@ class SubstituentIdentification {
 
   int _max_atoms_in_product;
 
+  std::optional<uint32_t> _max_formula_difference;
+  mformula::MFormula _starting_formula;
+  int _starting_natoms = 0;
+  uint64_t _discarded_for_formula_difference = 0;
+
+  void InitialiseStartingFormula(Molecule& m);
+  bool OkFormulaAtomCount(int product_natoms);
+  bool OkFormulaDifference(Molecule& product);
+
   int _molecules_hitting_queries;
   int _molecules_written;
 
@@ -1009,6 +1020,9 @@ class SubstituentIdentification {
   }
   void set_max_substituent_size(int s) {
     _max_substituent_size = s;
+  }
+  void set_max_formula_difference(uint32_t s) {
+    _max_formula_difference = s;
   }
   void set_max_atoms_in_product(int s) {
     _max_atoms_in_product = s;
@@ -1726,6 +1740,7 @@ int
 SubstituentIdentification::_matched_pairs_qsar(Molecule& m,
                                                IWString_and_File_Descriptor& output) {
   const int matoms = m.natoms();
+  InitialiseStartingFormula(m);
 
   // cerr << m.smiles() << " _matched_pairs_qsar \n";
 
@@ -1848,11 +1863,45 @@ SubstituentIdentification::AlreadyMadeEnoughMolecules(const UsedDuringLookups& l
   return 0;
 }
 
+void
+SubstituentIdentification::InitialiseStartingFormula(Molecule& m) {
+  if (_max_formula_difference) {
+    _starting_natoms = m.natoms();
+    _starting_formula.Build(m);
+  }
+}
+
+bool
+SubstituentIdentification::OkFormulaAtomCount(int product_natoms) {
+  if (_max_formula_difference &&
+      static_cast<uint32_t>(std::abs(product_natoms - _starting_natoms)) >
+          *_max_formula_difference) {
+    ++_discarded_for_formula_difference;
+    return false;
+  }
+  return true;
+}
+
+bool
+SubstituentIdentification::OkFormulaDifference(Molecule& product) {
+  if (!_max_formula_difference) {
+    return true;
+  }
+  mformula::MFormula formula;
+  formula.Build(product);
+  if (formula.Diff(_starting_formula) > *_max_formula_difference) {
+    ++_discarded_for_formula_difference;
+    return false;
+  }
+  return true;
+}
+
 int
 SubstituentIdentification::_look_for_new_substituents(Molecule& m, 
                     UsedDuringLookups& lookup_data,
                     IWString_and_File_Descriptor& output) {
   const int matoms = m.natoms();
+  InitialiseStartingFormula(m);
 
   if (matoms >= _max_atoms_in_product) {
     cerr << m.name() << " already has " << matoms << " atoms, but max in products is "
@@ -2369,6 +2418,11 @@ SubstituentIdentification::ContextualProductsAtSite(
     return;
   }
   for (const PreparedContextualReplacement& replacement : found->second) {
+    const int product_natoms = core.natoms() +
+        (replacement.fragment ? replacement.fragment->natoms() : 0);
+    if (!OkFormulaAtomCount(product_natoms)) {
+      continue;
+    }
     Molecule product(core);
     if (replacement.fragment) {
       if (product.hcount(root) == 0) {
@@ -2388,6 +2442,9 @@ SubstituentIdentification::ContextualProductsAtSite(
       product.recompute_implicit_hydrogens(root);
     }
     if (!product.valence_ok()) {
+      continue;
+    }
+    if (!OkFormulaDifference(product)) {
       continue;
     }
     // These pointers were temporary indices into the current parent's arrays.
@@ -2412,6 +2469,7 @@ SubstituentIdentification::GenerateContextualProducts(
   if (_contextual_index.empty()) {
     return 1;
   }
+  InitialiseStartingFormula(m);
   const int natoms = m.natoms();
   std::unique_ptr<int[]> numbers = std::make_unique<int[]>(natoms);
   Molecule_Specific_Temporary_Arrays msta(natoms);
@@ -2704,6 +2762,9 @@ SubstituentIdentification::FormNewMoleculeAtAtomWithReplacement(Molecule& m, ato
   if (initial_matoms + frag.natoms() > _max_atoms_in_product) {
     return 0;
   }
+  if (!OkFormulaAtomCount(initial_matoms + frag.natoms())) {
+    return 0;
+  }
 
   const atom_number_t fragment_attachment_point = frag.atom_with_isotope(1);
   if (INVALID_ATOM_NUMBER == fragment_attachment_point) {
@@ -2723,6 +2784,10 @@ SubstituentIdentification::FormNewMoleculeAtAtomWithReplacement(Molecule& m, ato
       IssueInvalidValenceWarning(m, frag, cerr);
     }
     _invalid_valences_ignored++;
+  } else if (!OkFormulaDifference(m)) {
+    m.resize(initial_matoms);
+    m.set_isotope(zatom, 0);
+    return 0;
   } else if (!_analysis_callback && _check_already_made(m, smiles_already_found)) {
     ;
   } else {
@@ -2888,6 +2953,9 @@ SubstituentIdentification::FormNewMoleculeAtAtom(Molecule& m, atom_number_t zato
   if (initial_matoms + frag.natoms() > _max_atoms_in_product) {
     return 0;
   }
+  if (!OkFormulaAtomCount(initial_matoms + frag.natoms())) {
+    return 0;
+  }
 
   const atom_number_t fragment_attachment_point = frag.atom_with_isotope(1);
   if (INVALID_ATOM_NUMBER == fragment_attachment_point) {
@@ -2937,6 +3005,10 @@ SubstituentIdentification::MoleculeIsRejected(Molecule& m,
     _invalid_valences_ignored++;
     return 1;
   } 
+
+  if (!OkFormulaDifference(m)) {
+    return 1;
+  }
 
   if (!_analysis_callback && lookup_data.ProductMoleculeSeenBefore(m)) {
     return 1;
@@ -3291,6 +3363,9 @@ SubstituentIdentification::_form_new_molecule(Molecule& m, atom_number_t zatom,
   if (initial_matoms + f.natoms() > _max_atoms_in_product) {
     return 0;
   }
+  if (!OkFormulaAtomCount(initial_matoms + f.natoms())) {
+    return 0;
+  }
 
   const auto fragment_attachment_point = f.atom_with_isotope(1);
   if (INVALID_ATOM_NUMBER == fragment_attachment_point) {
@@ -3350,6 +3425,10 @@ SubstituentIdentification::_form_new_molecule(Molecule& m, atom_number_t zatom,
       }
     }
     _invalid_valences_ignored++;
+  } else if (!OkFormulaDifference(m)) {
+    m.resize(initial_matoms);
+    m.set_isotope(zatom, 0);
+    return 0;
   } else if (_check_already_made(m, smiles_already_found)) {
     ;
   } else {
@@ -3890,6 +3969,9 @@ SubstituentIdentification::_do_create_molecules_report(std::ostream& os) const {
   cerr << "Read " << _molecules_read << " molecules, " << _molecules_hitting_queries
        << " hit queries. Produced " << _molecules_written << ", "
        << _invalid_valences_ignored << " invalid valences ignored\n";
+  if (_discarded_for_formula_difference) {
+    os << _discarded_for_formula_difference << " candidates discarded for formula difference\n";
+  }
   if (_molecules_producing_too_many_new_molecules) {
     cerr << _molecules_producing_too_many_new_molecules
          << " would have produced more than " << _max_molecules_per_input_molecule
@@ -4089,6 +4171,7 @@ DisplayDashYOptions(int rc) {
  -Y amap           during replacement, label connections points with atom map numbers - rather than isotopes.
  -Y write_frag     during replacement, write the fragment added.
  -Y maxgen=<n>     during replacement, max number of molecules produced per input molecule (def 10000).
+ -Y maxfdiff=<n>   maximum MFormula difference from the preprocessed parent (nonnegative; default unlimited).
  -Y qat=<n>        during replacement, number of query atoms to process - default the first query atom match.
  -Y rpt=<n>        report progress every <n> molecules processed.
  -Y textproto      write substituent_identification::Result textproto as output.
@@ -4524,6 +4607,17 @@ SubstituentIdentification::operator()(int argc, char** argv) {
         if (_verbose) {
           cerr << "Will make implicit Hydrogens explicit\n";
         }
+      } else if (y.starts_with("maxfdiff=")) {
+        y.remove_leading_chars(9);
+        uint32_t difference;
+        if (!y.numeric_value(difference)) {
+          cerr << "The maximum formula difference (maxfdiff=) must be a nonnegative whole number\n";
+          return 2;
+        }
+        _max_formula_difference = difference;
+        if (_verbose) {
+          cerr << "Maximum formula difference from starting molecule " << difference << '\n';
+        }
       } else if (y.starts_with("maxgen=")) {
         y.remove_leading_chars(7);
         if (! y.numeric_value(_max_molecules_per_input_molecule) ||
@@ -4885,6 +4979,11 @@ SubstituentIdentificationLookup::set_min_substituent_size(int s) {
 void
 SubstituentIdentificationLookup::set_max_substituent_size(int s) {
   _impl->set_max_substituent_size(s);
+}
+
+void
+SubstituentIdentificationLookup::set_max_formula_difference(uint32_t s) {
+  _impl->set_max_formula_difference(s);
 }
 
 void

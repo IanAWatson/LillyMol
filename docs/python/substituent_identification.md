@@ -119,3 +119,13 @@ ones are `set_min_shell_radius`, `set_min_substituent_size`,
 `set_min_examples_needed_for_addition`, and
 `set_max_matches_per_input_molecule`, and its alias
 `set_max_molecules_per_input_molecule`.
+
+### Limiting formula changes
+
+`lookup.set_max_formula_difference(4)` applies the same limit as CLI
+`-Y maxfdiff=4`. It compares completed products with the intact starting molecule,
+including aromaticity, ring atoms and hydrogen-bearing atom categories. The
+limit is disabled by default. Zero permits only unchanged count categories;
+formula-identical isomeric products can still be generated. Formula rejections
+do not count towards the product limit. Input preprocessing remains the caller's
+responsibility.

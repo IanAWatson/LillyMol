@@ -91,6 +91,9 @@ class SubstituentIdentificationLookup {
   void set_matched_atoms_to_process(int s);
   void set_min_substituent_size(int s);
   void set_max_substituent_size(int s);
+  // Compare completed products with the original parent, including ring,
+  // aromatic and hydrogen-bearing atom categories. Unset by default.
+  void set_max_formula_difference(uint32_t s);
   void set_max_atoms_in_product(int s);
   void set_min_examples_needed_for_addition(uint32_t s);
   void set_max_molecules_per_input_molecule(uint32_t s);

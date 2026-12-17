@@ -144,6 +144,10 @@ NB_MODULE(lillymol_bdb, m) {
       .def("set_max_substituent_size",
            &SubstituentIdentificationLookup::set_max_substituent_size,
            nb::arg("natoms"))
+      .def("set_max_formula_difference",
+           &SubstituentIdentificationLookup::set_max_formula_difference,
+           nb::arg("difference"),
+           "Maximum MFormula difference from the original parent; zero preserves count categories")
       .def("set_max_atoms_in_product",
            &SubstituentIdentificationLookup::set_max_atoms_in_product,
            nb::arg("natoms"))

@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <iostream>
 #include <memory>
+#include <map>
+#include <optional>
 #include <vector>
 
 #include "absl/container/flat_hash_set.h"
@@ -20,6 +22,7 @@
 #include "Molecule_Lib/molecule.h"
 #include "Molecule_Lib/standardise.h"
 #include "Molecule_Lib/target.h"
+#include "Molecule_Tools/mformula.h"
 
 namespace sidechain_switcheroo {
 
@@ -46,6 +49,7 @@ Note that this can generate large numbers of molecules!
  -z i           ignore molecules that do not match any of the -s queries.
  -x <n>         create molecules with as many as <n> sites permuted - beware combinatorics!
  -X <n>         keep only the <n> smallest sidechains found - helps to reduce the number of molecules formed.
+ -f <n>         maximum formula difference from any preprocessed starting molecule (nonnegative).
  -I             remove isotopes from product molecules - isotopes are used internally to label atoms. 
  -V             report and discard product molecules with invalid valences - hopefully will not happen.
  -c             remove chirality as molecules are read.
@@ -212,6 +216,13 @@ class Options {
 
     Report_Progress _report_progress;
 
+    std::optional<uint32_t> _max_formula_difference;
+    // Each bucket contains distinct, full precision formulas for that atom count.
+    std::map<int, std::vector<mformula::MFormula>> _starting_formulas;
+    uint64_t _starting_formula_count = 0;
+    uint64_t _rejected_for_formula_difference = 0;
+    uint64_t _no_compatible_atom_count = 0;
+
   // Private functions
 
     int ReadMolecules(data_source_and_type<Molecule>& input);
@@ -236,6 +247,8 @@ class Options {
     uint32_t MakeProduct(const MoleculeAndAtoms& scaffold,
                      const MoleculeAndAtom& sidechain,
                      IWString_and_File_Descriptor& output);
+    void StoreStartingFormula(Molecule& m);
+    bool OkFormulaDifference(Molecule& product);
     bool ProductIsUnique(Molecule& product);
     uint32_t MaybeWrite(Molecule& product,
                     IWString_and_File_Descriptor& output);
@@ -387,6 +400,18 @@ Options::Initialise(Command_Line& cl) {
     }
   }
 
+  if (cl.option_present('f')) {
+    uint32_t difference;
+    if (!cl.value('f', difference)) {
+      cerr << "The maximum formula difference (-f) must be a nonnegative whole number\n";
+      return 0;
+    }
+    _max_formula_difference = difference;
+    if (_verbose) {
+      cerr << "Maximum formula difference from any starting molecule " << difference << '\n';
+    }
+  }
+
   if (cl.option_present('r')) {
     if (! _report_progress.initialise(cl, 'r', _verbose)) {
       cerr << "Cannot initialise progress reporting (-r)\n";
@@ -409,6 +434,12 @@ Options::Report(std::ostream& output) const {
     output << _products_with_bad_valence << " products with bad valence discarded\n";
   }
   output << _undesirable_adjacencies << " product molecules with undesirable adjacencies\n";
+  if (_max_formula_difference) {
+    output << "Stored " << _starting_formula_count << " distinct starting formulas in "
+           << _starting_formulas.size() << " atom count buckets\n";
+    output << _rejected_for_formula_difference << " products discarded for formula difference\n";
+    output << _no_compatible_atom_count << " had no compatible starting atom count\n";
+  }
   output << "Wrote " << _molecules_written << " molecules\n";
 
   return 1;
@@ -444,6 +475,10 @@ Options::ReadMolecules(data_source_and_type<Molecule>& input) {
 
     if (! Preprocess(*m)) {
       continue;
+    }
+
+    if (_max_formula_difference) {
+      StoreStartingFormula(*m);
     }
 
     _product_seen.insert(m->unique_smiles());
@@ -868,6 +903,52 @@ UndesirableAtomAdjacencies(Molecule& m) {
   return false;
 }
 
+void
+Options::StoreStartingFormula(Molecule& m) {
+  mformula::MFormula formula;
+  formula.Build(m);
+  auto& bucket = _starting_formulas[m.natoms()];
+  // Diff is lossless; fixed-count fingerprints clamp at 255 and cannot be
+  // used as identity keys here.
+  for (const auto& existing : bucket) {
+    if (formula.Diff(existing) == 0) {
+      return;
+    }
+  }
+  bucket.push_back(formula);
+  ++_starting_formula_count;
+}
+
+bool
+Options::OkFormulaDifference(Molecule& product) {
+  const uint32_t limit = *_max_formula_difference;
+  const uint32_t atoms = product.natoms();
+  const int min_atoms = atoms > limit ? atoms - limit : 0;
+  // Widen before adding so even UINT32_MAX is a valid limit.
+  const uint64_t max_atoms = static_cast<uint64_t>(atoms) + limit;
+  auto first = _starting_formulas.lower_bound(min_atoms);
+  if (first == _starting_formulas.end() ||
+      static_cast<uint64_t>(first->first) > max_atoms) {
+    ++_no_compatible_atom_count;
+    return false;
+  }
+
+  // Every atom contributes to one primary formula category. The absolute
+  // atom count difference is therefore a lower bound on MFormula::Diff.
+  // Do not even build the product formula until a compatible bucket exists.
+  mformula::MFormula formula;
+  formula.Build(product);
+  for (auto iter = first; iter != _starting_formulas.end() &&
+       static_cast<uint64_t>(iter->first) <= max_atoms; ++iter) {
+    for (const auto& starting_formula : iter->second) {
+      if (formula.Diff(starting_formula) <= limit) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 uint32_t
 Options::MaybeWrite(Molecule& product,
                     IWString_and_File_Descriptor& output) {
@@ -895,6 +976,11 @@ Options::MaybeWrite(Molecule& product,
   if (_discard_bad_valence && ! product.valence_ok()) {
     cerr << product.smiles() << ' ' << product.name() << " bad valence\n";
     ++_products_with_bad_valence;
+    return 0;
+  }
+
+  if (_max_formula_difference && !OkFormulaDifference(product)) {
+    ++_rejected_for_formula_difference;
     return 0;
   }
 
@@ -1006,7 +1092,7 @@ Options::Preprocess(Molecule& m) {
 
 int
 Main(int argc, char** argv) {
-  Command_Line cl(argc, argv, "vE:A:lcg:i:q:s:x:X:z:IVhr:");
+  Command_Line cl(argc, argv, "vE:A:lcg:i:q:s:x:X:z:IVhr:f:");
 
   if (cl.unrecognised_options_encountered()) {
     cerr << "Unrecognised options encountered\n";

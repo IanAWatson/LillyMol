@@ -186,3 +186,57 @@ Use [safe_generate](/docs/Molecule_Tools/SAFE.md) although that tool is
 stochastic. For systematic interior fragment replacement, use dicer to 
 identify plausible fragments, and write a reaction to remove the old
 fragment and insert the new.
+
+## Limiting molecular formula changes
+
+Use `-f <n>` to retain only products whose formula difference from **at least one
+preprocessed starting molecule** is at most the nonnegative integer `n`:
+
+```shell
+sidechain_switcheroo -s '[R]!@-*' -x 1 -X 100 -I -V -z i -g all -l -f 4 input.smi > products.smi
+```
+
+Omitting `-f` disables the filter. Zero permits unchanged formula categories;
+values of one are also accepted. The reference pool includes every preprocessed
+input molecule, including molecules skipped with `-z i` because no splitting
+query matched. Acceptance is not restricted to the original parent of the scaffold
+or sidechain. Existing input structures are still excluded by duplicate detection.
+
+The measure is the same `MFormula::Diff` used by `ring_replacement`,
+`medchemwizard` and `minor_changes`: the sum of absolute differences between count
+categories. Aromatic and aliphatic elements are counted separately; ring-atom
+counts and counts of atoms bearing hydrogen also contribute. This is a composition
+constraint, not structural similarity: very different structures can have zero
+difference. Use a subsequent `gfp_distance_filter` when fingerprint similarity is
+also required.
+
+Starting formulas are calculated once after input preprocessing and deduplicated
+within atom-count buckets without truncating their counts. A product with `a`
+atoms only needs comparison with starting formulas having atom counts from
+`max(0, a-n)` through `a+n`, inclusive. If that range contains no bucket, the
+product is rejected without constructing its formula. Otherwise its formula is
+built once and the search stops at the first qualifying reference. This follows
+from atom-count difference being a lower bound on the formula difference.
+
+Filtering happens after isotope/hydrogen cleanup and optional valence validation,
+before duplicate registration and output. It also applies to products with several
+sidechains replaced and to hydrogen substitutions enabled by `-h`. Verbose output
+reports distinct reference formulas, bucket counts, rejected candidate products,
+and how many lacked a compatible starting atom count. Rejection counts include
+candidate duplicates that would otherwise reach duplicate detection.
+
+### Performance
+
+A prototype benchmark used 1,000 randomly selected ChEMBL molecules, the 100
+smallest available sidechains and one replacement site. Median end-to-end times
+from three runs were 13.53 seconds without filtering, 9.92 seconds with `-f 2`,
+and 13.10 seconds with `-f 4`; unique output counts were respectively 381,108,
+24,253 and 102,721. Rejecting candidates saves later uniqueness and output work,
+so a filter can reduce total runtime despite its own cost.
+
+For 10,000 reference molecules and 20,000 sampled products, at limit 2 the grouped
+lookup took 1.04 seconds versus 5.98 seconds for scanning every reference formula,
+with 84% fewer formula comparisons. Those timings exclude formula construction.
+These measurements used an Intel Core i7-8700K and `-c opt --config=native`.
+The benefit depends on the input and limit; grouping changes search order and is
+not necessarily faster than a simple atom-count check at loose limits.

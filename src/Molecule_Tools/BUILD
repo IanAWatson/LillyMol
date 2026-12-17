@@ -2487,6 +2487,7 @@ cc_binary(
         "sidechain_switcheroo.cc",
     ],
     deps = [
+        ":mformula",
         "//Foundational/iwstring:absl_hash",
         "//Molecule_Lib:iwmolecule",
         "//Molecule_Lib:moleculeio",
@@ -3965,6 +3966,13 @@ cc_test(
         "@googletest//:gtest",
         "@googletest//:gtest_main",
     ],
+)
+
+py_test(
+    name = "sidechain_switcheroo_cli_test",
+    srcs = ["sidechain_switcheroo_cli_test.py"],
+    args = ["$(location :sidechain_switcheroo)"],
+    data = [":sidechain_switcheroo"],
 )
 
 py_test(

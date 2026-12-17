@@ -4,6 +4,9 @@ some have proven more useful than others, but all have played useful roles
 on one or more projects. Here is an alphabetic listing of tools with a very
 brief description. Some of the tools have their own documentation.
 
+For the queries, reactions, fragment libraries and parameters used by these
+tools, see the [data directory guide](../data/README.md).
+
 Some tools are seldom used, and/or have been superseded by others. So you
 will see things that seem duplicative. Work is ongoing to clean deprecate
 obsolete tools and replace with their more modern counterparts.

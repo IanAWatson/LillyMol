@@ -36,6 +36,13 @@ success and `False` on failure. `construct_from_textproto(text)` accepts the
 textproto as a string; `construct_from_smirks(text)` accepts SMIRKS. Both return
 booleans. Check construction before using the reaction.
 
+For reactions supplied as SMIRKS, the
+[LLM-assisted translation workflow](../Molecule_Tools/trxn.md#translating-smirks-with-an-llm)
+provides a route to an explicit native textproto, including complex transformations
+that direct SMIRKS processing cannot handle. Validate the resulting products and
+reaction scope; successful SMIRKS construction alone does not establish that all
+requested chemistry or stereochemistry was implemented.
+
 File-based construction supplies the reaction filename for relative references.
 String-based textproto construction uses the current directory as its base.
 For SMIRKS, atom maps establish correspondence between left and right sides;

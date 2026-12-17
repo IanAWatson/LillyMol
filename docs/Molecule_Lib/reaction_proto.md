@@ -4,6 +4,12 @@ LillyMol uses Protocol Buffers to describe reactions, specifically
 text format Protocol Buffers. Some of the rationale is described
 in [why protos](why_protos.md)
 
+For practical use, start with the [trxn quick start](../Molecule_Tools/trxn.md#quick-start).
+If a reaction is already specified as SMIRKS, see the
+[LLM-assisted translation workflow](../Molecule_Tools/trxn.md#translating-smirks-with-an-llm)
+and its tested Hartenfeller examples. Native textproto is recommended for new
+reaction definitions; LillyMol's direct SMIRKS support remains limited.
+
 ## Reactions
 Tools like [trxn](/docs/Molecule_Tools/trxn.md) can use text protos to
 describe a reaction. As described in that document, LillyMol takes

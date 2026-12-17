@@ -1,0 +1,59 @@
+id	native_file	smirks_status	smirks_products	native_products	same_product_set	notes
+1	01_pictet_spengler.textproto	produced_products	1	2	true	Same structures; additional embeddings can repeat products
+2	02_benzimidazole_carboxylic_acid_or_methyl_ester.textproto	failed	0	1	n/a	Native expected structures covered by regression tests
+3	03_benzimidazole_aldehyde.textproto	failed	0	1	n/a	Native expected structures covered by regression tests
+4	04_benzothiazole_aldehyde.textproto	failed	0	1	n/a	Native expected structures covered by regression tests
+5	05_benzoxazole_aromatic_aldehyde.textproto	failed	0	1	n/a	Native expected structures covered by regression tests
+6	06_benzoxazole_carboxylic_acid.textproto	failed	0	1	n/a	Native expected structures covered by regression tests
+7	07_thiazole.textproto	failed	0	1	n/a	Native expected structures covered by regression tests
+8	08_niementowski_quinazoline.textproto	produced_products	1	1	true	-
+9	09_tetrazole_terminal.textproto	produced_products	1	1	true	-
+10	10_tetrazole_n2_alkylation.textproto	produced_products	1	1	true	-
+11	11_tetrazole_n1_alkylation.textproto	produced_products	1	1	true	-
+12	12_huisgen_cu_catalyzed_1_4_subst.textproto	produced_products	1	1	true	-
+13	13_huisgen_ru_catalyzed_1_5_subst.textproto	produced_products	1	1	true	-
+14	14_huisgen_disubst_alkyne.textproto	produced_products	1	2	true	Same structures; additional embeddings can repeat products
+15	15_1_2_4_triazole_acetohydrazide.textproto	produced_products	1	1	true	-
+16	16_triazole_carboxylic_acid_or_ester.textproto	no_products	0	1	n/a	Native expected structures covered by regression tests
+17	17_hydroxynicotinonitrile.textproto	failed	0	1	n/a	Native expected structures covered by regression tests
+18	18_spiro_chromanone.textproto	produced_products	1	1	true	-
+19	19_pyrazole.textproto	produced_products	1	2	true	Same structures; additional embeddings can repeat products
+20	20_phthalazinone.textproto	produced_products	1	1	true	-
+21	21_paal_knorr_pyrrole.textproto	produced_products	1	2	true	Same structures; additional embeddings can repeat products
+22	22_triaryl_imidazole.textproto	produced_products	1	2	true	Same structures; additional embeddings can repeat products
+23	23_fischer_indole.textproto	produced_products	2	2	true	-
+24	24_friedlaender_quinoline.textproto	failed	0	1	n/a	Native expected structures covered by regression tests
+25	25_benzofuran_terminal_alkyne.textproto	no_products	0	1	n/a	Native expected structures covered by regression tests
+26	26_benzothiophene_terminal_alkyne.textproto	no_products	0	1	n/a	Native expected structures covered by regression tests
+27	27_indole_terminal_alkyne.textproto	no_products	0	1	n/a	Native expected structures covered by regression tests
+28	28_oxadiazole.textproto	produced_products	1	1	false	Corrected saturated oxadiazole to aromatic oxadiazole
+29	29_williamson_ether.textproto	produced_products	1	1	true	-
+30	30_reductive_amination.textproto	produced_products	1	1	true	-
+31	31_suzuki.textproto	produced_products	1	2	true	Same structures; additional embeddings can repeat products
+32	32_piperidine_indole.textproto	produced_products	1	1	true	-
+33	33_negishi.textproto	produced_products	1	1	true	-
+34	34_mitsunobu_imide.textproto	produced_products	1	1	true	Explicit native Mitsunobu inversion
+35	35_mitsunobu_phenol.textproto	produced_products	1	1	true	Explicit native Mitsunobu inversion
+36	36_mitsunobu_sulfonamide.textproto	produced_products	1	1	true	Explicit native Mitsunobu inversion
+37	37_mitsunobu_tetrazole_1.textproto	failed	0	1	n/a	Native expected structures covered by regression tests
+38	38_mitsunobu_tetrazole_2.textproto	failed	0	1	n/a	Native expected structures covered by regression tests
+39	39_mitsunobu_tetrazole_3.textproto	failed	0	1	n/a	Native expected structures covered by regression tests
+40	40_mitsunobu_tetrazole_4.textproto	failed	0	1	n/a	Native expected structures covered by regression tests
+41	41_heck_terminal_alkene.textproto	produced_products	1	1	true	Source E geometry is not imposed
+42	42_heck_internal_alkene.textproto	produced_products	2	1	false	Excluded aromatic Kekule bonds from alkene matching
+43	43_stille.textproto	produced_products	1	1	true	-
+44	44_grignard_nitrile_to_ketone.textproto	produced_products	1	1	true	-
+45	45_grignard_carbonyl_to_alcohol.textproto	produced_products	2	2	true	-
+46	46_sonogashira.textproto	produced_products	1	1	true	-
+47	47_amide_coupling.textproto	produced_products	1	1	true	-
+48	48_sulfonamide.textproto	produced_products	1	1	true	-
+49	49_heterocycle_n_arylation.textproto	produced_products	1	2	true	Same structures; additional embeddings can repeat products
+50	50_wittig_olefination.textproto	produced_products	2	2	true	-
+51	51_buchwald_hartwig.textproto	produced_products	1	1	true	-
+52	52_imidazole.textproto	produced_products	1	1	true	-
+53	53_decarboxylative_biaryl_coupling.textproto	no_products	0	1	n/a	Native expected structures covered by regression tests
+54	54_heteroaromatic_nucleophilic_substitution.textproto	produced_products	1	1	true	-
+55	55_ortho_nitro_aromatic_nucleophilic_substitution.textproto	produced_products	1	1	true	-
+56	56_para_nitro_aromatic_nucleophilic_substitution.textproto	produced_products	1	1	true	-
+57	57_urea.textproto	produced_products	1	1	true	-
+58	58_thiourea.textproto	produced_products	1	1	true	-

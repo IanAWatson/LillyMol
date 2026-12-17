@@ -1,0 +1,22 @@
+# Optional collection: upstream CC BY-NC 4.0; see ../NOTICE.md.
+# Native adaptation of Hartenfeller reaction 7, DOI 10.1021/ci200379p.
+# Atom maps annotate the SMARTS; directive indices are zero-based embedding positions.
+# Scaffold: 0=R:6, 1=ketone C:1, 2=O:8, 3=alpha C:5, 4=R:7, 5=halogen:9.
+# Sidechain: 0=amine N:2, 1=thioamide C:3, 2=S:4.
+# The original alpha-carbon CH1 restriction is retained.
+
+name: "hartenfeller_07_thiazole"
+scaffold {
+  smarts: "[#6:6]-[CR0:1](=[OD1:8])-[CH1R0:5](-[#6:7])-[Cl,Br,I:9]"
+  match_conditions { find_unique_embeddings: true }
+  remove_atom: [2, 5]
+  make_bond { a1: 1 a2: 3 btype: SS_DOUBLE_BOND }
+}
+sidechain {
+  id: 1
+  smarts: "[NH2:2]-[C:3]=[SD1:4]"
+  make_bond { a1: 0 a2: 1 btype: SS_DOUBLE_BOND }
+  make_bond { a1: 1 a2: 2 btype: SS_SINGLE_BOND }
+  join { a1: 1 a2: 0 btype: SS_SINGLE_BOND }
+  join { a1: 3 a2: 2 btype: SS_SINGLE_BOND }
+}

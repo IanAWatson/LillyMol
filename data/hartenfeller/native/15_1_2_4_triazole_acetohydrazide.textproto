@@ -1,0 +1,35 @@
+# Optional collection: upstream CC BY-NC 4.0; see ../NOTICE.md.
+# Native adaptation of Hartenfeller reaction 15, DOI 10.1021/ci200379p.
+# Atom maps annotate SMARTS; directives use zero-based matched-atom positions.
+# Scaffold positions: 0=C:1, 1=N:2.
+# Sidechain 1 positions: 0=N:3, 1=N:4, 2=C:5, 3=O(unmapped).
+name: "hartenfeller_15_1_2_4_triazole_acetohydrazide"
+scaffold {
+  id: 0
+  make_bond {
+    a1: 0
+    a2: 1
+    btype: SS_SINGLE_BOND
+  }
+  smarts: "[CH0;$(C-[#6]):1]#[NH0:2]"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}
+sidechain {
+  id: 1
+  remove_atom: 3
+  smarts: "[NH2:3]-[NH1:4]-[CH0;$(C-[#6]);R0:5]=[OD1]"
+  join {
+    a1: 0
+    a2: 0
+    btype: SS_DOUBLE_BOND
+  }
+  join {
+    a1: 1
+    a2: 2
+    btype: SS_DOUBLE_BOND
+  }
+}

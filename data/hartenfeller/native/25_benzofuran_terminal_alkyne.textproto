@@ -1,0 +1,20 @@
+# Optional collection: upstream CC BY-NC 4.0; see ../NOTICE.md.
+# Native adaptation of Hartenfeller reaction 25, DOI 10.1021/ci200379p.
+# Atom maps annotate the SMARTS; directive indices are zero-based embedding positions.
+# Scaffold: 0=aryl halogen:6, 1=aryl C:1, 2=aryl C:2, 3=heteroatom:3.
+# Sidechain: 0=terminal alkyne C:5, 1=substituted alkyne C:4.
+
+name: "hartenfeller_25_benzofuran_terminal_alkyne"
+scaffold {
+  smarts: "[Br,I;$(*c1ccccc1):6]-[c:1]:[c:2]-[OH1:3]"
+  match_conditions { find_unique_embeddings: true }
+  toggle_kekule_form { bond { a1: 1 a2: 2 btype: SS_DOUBLE_BOND } }
+  remove_atom: 0
+}
+sidechain {
+  id: 1
+  smarts: "[CH1:5]#[C;$(C-[#6]):4]"
+  make_bond { a1: 0 a2: 1 btype: SS_DOUBLE_BOND }
+  join { a1: 1 a2: 0 btype: SS_SINGLE_BOND }
+  join { a1: 3 a2: 1 btype: SS_SINGLE_BOND }
+}

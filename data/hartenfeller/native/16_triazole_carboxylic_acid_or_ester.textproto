@@ -1,0 +1,29 @@
+# Optional collection: upstream CC BY-NC 4.0; see ../NOTICE.md.
+# Native adaptation of Hartenfeller reaction 16, DOI 10.1021/ci200379p.
+# Atom maps annotate the SMARTS; directive indices are zero-based embedding positions.
+# Scaffold: 0=nitrile C:1, 1=nitrile N:2.
+# Acid component: 0=acyl C:5, 1=O:6, 2=leaving O:7.
+# Fixed NN component: 0=N:3, 1=N:4; describes the net added nitrogen atoms.
+# The fixed fragment is not a proposed chemical reagent or complete synthesis protocol.
+
+name: "hartenfeller_16_triazole_carboxylic_acid_or_ester"
+scaffold {
+  smarts: "[CH0;$(C-[#6]):1]#[NH0:2]"
+  match_conditions { find_unique_embeddings: true }
+  make_bond { a1: 0 a2: 1 btype: SS_SINGLE_BOND }
+}
+sidechain {
+  id: 1
+  smarts: "[CH0;$(C-[#6]);R0:5](=[OD1:6])-[#8;H1,$(O-[CH3]),$(O-[CH2]-[CH3]):7]"
+  remove_atom: 1
+  break_bond { a1: 0 a2: 2 }
+  remove_fragment: 2
+  join { a1: 1 a2: 0 btype: SS_DOUBLE_BOND }
+}
+sidechain {
+  id: 2
+  reagent: "NN"
+  smarts: "[N:3]-[N:4]"
+  join { a1: 0 a2: 0 btype: SS_DOUBLE_BOND }
+  join { c1 { component: 1 atom: 0 } a2: 1 btype: SS_SINGLE_BOND }
+}

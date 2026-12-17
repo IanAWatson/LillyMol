@@ -1,0 +1,36 @@
+# Optional collection: upstream CC BY-NC 4.0; see ../NOTICE.md.
+# Native adaptation of Hartenfeller reaction 52, DOI 10.1021/ci200379p.
+# Atom maps annotate SMARTS; directives use zero-based matched-atom positions.
+# Scaffold positions: 0=C:4, 1=O(unmapped), 2=C:5, 3=Br(unmapped).
+# Sidechain 1 positions: 0=N:3, 1=C:2, 2=N:1.
+name: "hartenfeller_52_imidazole"
+scaffold {
+  id: 0
+  make_bond {
+    a1: 0
+    a2: 2
+    btype: SS_DOUBLE_BOND
+  }
+  remove_atom: 1
+  remove_atom: 3
+  smarts: "[C;$(C([#6])[#6;!$([#6]Br)]):4](=[OD1])[CH;$(C([#6])[#6]):5]Br"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}
+sidechain {
+  id: 1
+  smarts: "[#7;H2:3][C;$(C(=N)(N)[c,#7]):2]=[#7;H1;D1:1]"
+  join {
+    a1: 0
+    a2: 2
+    btype: SS_SINGLE_BOND
+  }
+  join {
+    a1: 2
+    a2: 0
+    btype: SS_SINGLE_BOND
+  }
+}

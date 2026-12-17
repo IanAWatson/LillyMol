@@ -1,0 +1,26 @@
+# Optional collection: upstream CC BY-NC 4.0; see ../NOTICE.md.
+# Native adaptation of Hartenfeller reaction 2, DOI 10.1021/ci200379p.
+# Map labels aid reading; all directive atom numbers are embedding positions.
+# Scaffold positions: 0 = aryl C:1, 1 = secondary N:2,
+#                     2 = aryl C:3, 3 = primary N:4.
+# Sidechain positions: 0 = substituent C:6, 1 = acyl C:5,
+#                     2 = carbonyl O:7, 3 = leaving O:8.
+name: "hartenfeller_02_benzimidazole_carboxylic_acid_or_methyl_ester"
+scaffold {
+  smarts: "[c;r6:1](-[NH1;$(N-[#6]):2]):[c;r6:3](-[NH2:4])"
+  match_conditions {
+    find_unique_embeddings: true
+  }
+  toggle_kekule_form {
+    bond { a1: 0 a2: 2 btype: SS_DOUBLE_BOND }
+  }
+}
+sidechain {
+  id: 1
+  smarts: "[#6:6]-[CR0:5](=[OD1:7])-[#8;H1,$(O-[CH3]):8]"
+  break_bond { a1: 1 a2: 3 }
+  remove_fragment: 3
+  remove_atom: 2
+  join { a1: 1 a2: 1 btype: SS_SINGLE_BOND }
+  join { a1: 3 a2: 1 btype: SS_DOUBLE_BOND }
+}

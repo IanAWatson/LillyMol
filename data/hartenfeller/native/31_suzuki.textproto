@@ -1,0 +1,28 @@
+# Optional collection: upstream CC BY-NC 4.0; see ../NOTICE.md.
+# Native adaptation of Hartenfeller reaction 31, DOI 10.1021/ci200379p.
+# Atom maps annotate SMARTS; directives use zero-based matched-atom positions.
+# Scaffold positions: 0=C:1, 1=B(unmapped), 2=O(unmapped), 3=O(unmapped).
+# Sidechain 1 positions: 0=C:2, 1=*(unmapped).
+name: "hartenfeller_31_suzuki"
+scaffold {
+  id: 0
+  remove_atom: 1
+  remove_atom: 2
+  remove_atom: 3
+  smarts: "[#6;H0;D3;$([#6](~[#6])~[#6]):1]B(O)O"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}
+sidechain {
+  id: 1
+  remove_atom: 1
+  smarts: "[#6;H0;D3;$([#6](~[#6])~[#6]):2][Cl,Br,I]"
+  join {
+    a1: 0
+    a2: 0
+    btype: SS_SINGLE_BOND
+  }
+}

@@ -1,0 +1,26 @@
+# Optional collection: upstream CC BY-NC 4.0; see ../NOTICE.md.
+# Native adaptation of Hartenfeller reaction 38, DOI 10.1021/ci200379p.
+# Atom maps annotate the SMARTS; directive indices are zero-based embedding positions.
+# Scaffold: 0=alcohol C:1, 1=leaving O:7.
+# Sidechain: 0=N:2, 1=N:3, 2=N:4, 3=N:5, 4=C:6.
+# Alkylation at sidechain position 2; explicit ring orders resolve the tautomer.
+# Native adaptation explicitly models Mitsunobu inversion at a specified alcohol stereocentre.
+
+name: "hartenfeller_38_mitsunobu_tetrazole_2"
+scaffold {
+  smarts: "[C;H1&$(C([#6])[#6]),H2&$(C[#6]):1][OH1:7]"
+  match_conditions { find_unique_embeddings: true }
+  remove_atom: 1
+  invert_chirality: 0
+}
+sidechain {
+  id: 1
+  smarts: "[#7H1:2]1~[#7:3]~[#7:4]~[#7:5]~[#6:6]~1"
+  unfix_implicit_hydrogens: [0, 1, 2, 3, 4]
+  make_bond { a1: 0 a2: 1 btype: SS_DOUBLE_BOND }
+  make_bond { a1: 1 a2: 2 btype: SS_SINGLE_BOND }
+  make_bond { a1: 2 a2: 3 btype: SS_SINGLE_BOND }
+  make_bond { a1: 3 a2: 4 btype: SS_DOUBLE_BOND }
+  make_bond { a1: 4 a2: 0 btype: SS_SINGLE_BOND }
+  join { a1: 0 a2: 2 btype: SS_SINGLE_BOND }
+}

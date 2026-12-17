@@ -461,6 +461,12 @@ Implementation of Abbot paper. The shell wrapper in contrib/bin is set
 up to read the reactions from the paper. Makes isosteric replacements of
 functional groups.
 
+## Hartenfeller reactions
+Use the [58 native textproto synthesis reactions](Molecule_Tools/hartenfeller_reactions.md),
+with example reactants, compatibility notes and scaffold-match controls. The same
+page describes acquiring the original supporting files and auditing the collection.
+This optional collection retains its upstream attribution and noncommercial conditions.
+
 ## mispredicted
 Across prediction files, identify molecules with large average prediction errors.
 See [mispredicted](Utilities/mispredicted.md) for input formats, minimum prediction

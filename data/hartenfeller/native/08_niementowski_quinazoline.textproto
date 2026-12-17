@@ -1,0 +1,31 @@
+# Optional collection: upstream CC BY-NC 4.0; see ../NOTICE.md.
+# Native adaptation of Hartenfeller reaction 8, DOI 10.1021/ci200379p.
+# Atom maps annotate SMARTS; directives use zero-based matched-atom positions.
+# Scaffold positions: 0=C:1, 1=C:2, 2=O:3, 3=O(unmapped), 4=C:4, 5=N:5.
+# Sidechain 1 positions: 0=N:6, 1=C:7, 2=O(unmapped).
+name: "hartenfeller_08_niementowski_quinazoline"
+scaffold {
+  id: 0
+  remove_atom: 3
+  smarts: "[c:1](-[C;$(C-c1ccccc1):2](=[OD1:3])-[OH1]):[c:4](-[NH2:5])"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}
+sidechain {
+  id: 1
+  remove_atom: 2
+  smarts: "[N;!H0;!$(N-N);!$(N-C=N);!$(N(-C=O)-C=O):6]-[C;H1,$(C-[#6]):7]=[OD1]"
+  join {
+    a1: 1
+    a2: 0
+    btype: SS_SINGLE_BOND
+  }
+  join {
+    a1: 5
+    a2: 1
+    btype: SS_DOUBLE_BOND
+  }
+}

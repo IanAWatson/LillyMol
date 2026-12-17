@@ -1,0 +1,28 @@
+# Optional collection: upstream CC BY-NC 4.0; see ../NOTICE.md.
+# Native adaptation of Hartenfeller reaction 28, DOI 10.1021/ci200379p.
+# Map labels annotate SMARTS; directive indices are zero-based matched positions.
+# Scaffold: 0=substituent C:6, 1=nitrile C:5, 2=nitrile N:4.
+# Acid: 0=substituent C:1, 1=acyl C:2, 2=carbonyl O:3, 3=OH:8.
+# Fixed N component: 0=N:7. This describes a net transformation, not a reagent recommendation.
+# Explicit double bonds preserve the intended aromatic oxadiazole, correcting
+# the saturated ring generated from the original SMIRKS by LillyMol.
+name: "hartenfeller_28_oxadiazole"
+scaffold {
+  smarts: "[#6:6][C:5]#[#7;D1:4]"
+  match_conditions { find_unique_embeddings: false }
+  make_bond { a1: 1 a2: 2 btype: SS_DOUBLE_BOND }
+}
+sidechain {
+  id: 1
+  smarts: "[#6:1][C:2](=[OD1:3])[OH1:8]"
+  make_bond { a1: 1 a2: 2 btype: SS_SINGLE_BOND }
+  remove_atom: 3
+  join { a1: 2 a2: 2 btype: SS_SINGLE_BOND }
+}
+sidechain {
+  id: 2
+  reagent: "N"
+  smarts: "[N:7]"
+  join { c1 { component: 1 atom: 1 } a2: 0 btype: SS_DOUBLE_BOND }
+  join { a1: 1 a2: 0 btype: SS_SINGLE_BOND }
+}

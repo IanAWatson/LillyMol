@@ -1,0 +1,19 @@
+# Optional collection: upstream CC BY-NC 4.0; see ../NOTICE.md.
+# Native adaptation of Hartenfeller reaction 5, DOI 10.1021/ci200379p.
+# Atom maps annotate the SMARTS; directive indices are zero-based embedding positions.
+# Scaffold: 0=aryl C:1, 1=O:2, 2=aryl C:3, 3=amine N:4.
+# Sidechain: 0=substituent C:6, 1=carbonyl C:5, 2=carbonyl O:7; acid also 3=OH:8.
+
+name: "hartenfeller_05_benzoxazole_aromatic_aldehyde"
+scaffold {
+  smarts: "[c:1](-[OH1;$(Oc1ccccc1):2]):[c;r6:3](-[NH2:4])"
+  match_conditions { find_unique_embeddings: true }
+  toggle_kekule_form { bond { a1: 0 a2: 2 btype: SS_DOUBLE_BOND } }
+}
+sidechain {
+  id: 1
+  smarts: "[c:6]-[CH1R0:5](=[OD1:7])"
+  remove_atom: 2
+  join { a1: 1 a2: 1 btype: SS_SINGLE_BOND }
+  join { a1: 3 a2: 1 btype: SS_DOUBLE_BOND }
+}

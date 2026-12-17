@@ -1,0 +1,25 @@
+# Optional collection: upstream CC BY-NC 4.0; see ../NOTICE.md.
+# Native adaptation of Hartenfeller reaction 30, DOI 10.1021/ci200379p.
+# Atom maps annotate SMARTS; directives use zero-based matched-atom positions.
+# Scaffold positions: 0=C:4, 1=C:1, 2=O(unmapped).
+# Sidechain 1 positions: 0=N:3, 1=C:5.
+name: "hartenfeller_30_reductive_amination"
+scaffold {
+  id: 0
+  remove_atom: 2
+  smarts: "[#6:4]-[C;H1,$([CH0](-[#6])[#6]):1]=[OD1]"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}
+sidechain {
+  id: 1
+  smarts: "[N;H2,$([NH1;D2](C)C);!$(N-[#6]=[*]):3]-[C:5]"
+  join {
+    a1: 1
+    a2: 0
+    btype: SS_SINGLE_BOND
+  }
+}

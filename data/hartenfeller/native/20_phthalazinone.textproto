@@ -1,0 +1,31 @@
+# Optional collection: upstream CC BY-NC 4.0; see ../NOTICE.md.
+# Native adaptation of Hartenfeller reaction 20, DOI 10.1021/ci200379p.
+# Atom maps annotate SMARTS; directives use zero-based matched-atom positions.
+# Scaffold positions: 0=C:1, 1=C:6, 2=O(unmapped), 3=C:2, 4=C:3, 5=O(unmapped).
+# Sidechain 1 positions: 0=N:4, 1=N:5.
+name: "hartenfeller_20_phthalazinone"
+scaffold {
+  id: 0
+  remove_atom: 2
+  remove_atom: 5
+  smarts: "[c;r6:1](-[C;$(C=O):6]-[OH1]):[c;r6:2]-[C;H1,$(C-C):3]=[OD1]"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}
+sidechain {
+  id: 1
+  smarts: "[NH2:4]-[NH1;$(N-[#6]);!$(NC=[O,S,N]):5]"
+  join {
+    a1: 4
+    a2: 0
+    btype: SS_DOUBLE_BOND
+  }
+  join {
+    a1: 1
+    a2: 1
+    btype: SS_SINGLE_BOND
+  }
+}

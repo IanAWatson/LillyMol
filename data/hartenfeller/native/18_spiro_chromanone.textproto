@@ -1,0 +1,30 @@
+# Optional collection: upstream CC BY-NC 4.0; see ../NOTICE.md.
+# Native adaptation of Hartenfeller reaction 18, DOI 10.1021/ci200379p.
+# Atom maps annotate SMARTS; directives use zero-based matched-atom positions.
+# Scaffold positions: 0=C:1, 1=C:2, 2=O:3, 3=C:4, 4=C:5, 5=O:6.
+# Sidechain 1 positions: 0=C:7, 1=O(unmapped).
+name: "hartenfeller_18_spiro_chromanone"
+scaffold {
+  id: 0
+  smarts: "[c:1](-[C;$(C-c1ccccc1):2](=[OD1:3])-[CH3:4]):[c:5](-[OH1:6])"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}
+sidechain {
+  id: 1
+  remove_atom: 1
+  smarts: "[C;$(C1-[CH2]-[CH2]-[N,C]-[CH2]-[CH2]-1):7](=[OD1])"
+  join {
+    a1: 3
+    a2: 0
+    btype: SS_SINGLE_BOND
+  }
+  join {
+    a1: 5
+    a2: 0
+    btype: SS_SINGLE_BOND
+  }
+}

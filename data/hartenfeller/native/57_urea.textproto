@@ -1,0 +1,33 @@
+# Optional collection: upstream CC BY-NC 4.0; see ../NOTICE.md.
+# Native adaptation of Hartenfeller reaction 57, DOI 10.1021/ci200379p.
+# Atom maps annotate SMARTS; directives use zero-based matched-atom positions.
+# Scaffold positions: 0=N:3, 1=C:1.
+# Sidechain 1 positions: 0=N:2.
+name: "hartenfeller_57_urea"
+scaffold {
+  id: 0
+  make_bond {
+    a1: 1
+    a2: 0
+    btype: SS_SINGLE_BOND
+  }
+  smarts: "[N;$(N-[#6]):3]=[C;$(C=O):1]"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}
+sidechain {
+  id: 1
+  formal_charge {
+    atom: 0
+    formal_charge: 0
+  }
+  smarts: "[N;$(N[#6]);!$(N=*);!$([N-]);!$(N#*);!$([ND3]);!$([ND4]);!$(N[O,N]);!$(N[C,S]=[S,O,N]):2]"
+  join {
+    a1: 1
+    a2: 0
+    btype: SS_SINGLE_BOND
+  }
+}

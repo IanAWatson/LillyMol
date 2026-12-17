@@ -1,0 +1,30 @@
+# Optional collection: upstream CC BY-NC 4.0; see ../NOTICE.md.
+# Native adaptation of Hartenfeller reaction 1, DOI 10.1021/ci200379p.
+# Atom maps annotate SMARTS; directives use zero-based matched-atom positions.
+# Scaffold positions: 0=C:1, 1=C:2, 2=C:7, 3=C:8, 4=N:9, 5=C:3, 6=C:4, 7=C:5, 8=C:6.
+# Sidechain 1 positions: 0=C:11, 1=C:10, 2=O(unmapped).
+name: "hartenfeller_01_pictet_spengler"
+scaffold {
+  id: 0
+  smarts: "[cH1:1]1:[c:2](-[CH2:7]-[CH2:8]-[NH2:9]):[c:3]:[c:4]:[c:5]:[c:6]:1"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}
+sidechain {
+  id: 1
+  remove_atom: 2
+  smarts: "[#6:11]-[CH1;R0:10]=[OD1]"
+  join {
+    a1: 0
+    a2: 1
+    btype: SS_SINGLE_BOND
+  }
+  join {
+    a1: 4
+    a2: 1
+    btype: SS_SINGLE_BOND
+  }
+}

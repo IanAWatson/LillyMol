@@ -1,0 +1,33 @@
+# Optional collection: upstream CC BY-NC 4.0; see ../NOTICE.md.
+# Native adaptation of Hartenfeller reaction 53, DOI 10.1021/ci200379p.
+# Atom maps annotate the SMARTS; directive indices are zero-based embedding positions.
+# Scaffold: 0=carboxyl-bearing aryl C:1, 1=carboxyl C:3, 2=O:4, 3=OH:5,
+#           4-8=other aryl carbons; positions 4 and 8 are ortho to position 0.
+# Sidechain: 0=aryl C:2, 1=halogen:11.
+# The non-hydroxyl substituent is R0 AND (not O OR O with H0).
+# Environments make the intended ortho activation explicit; neutral and charge-
+# separated nitro forms are both accepted. Activation atoms are not edited.
+
+name: "hartenfeller_53_decarboxylative_biaryl_coupling"
+scaffold {
+  query {
+    query {
+      smarts: "[c:1]1(-[C:3](=[OD1:4])-[OH1:5]):[c:6]:[c:7]:[c:8]:[c:9]:[c:10]:1"
+      environment {
+        attachment { attachment_point: [4, 8] btype: SS_SINGLE_BOND }
+        smarts: "[C,S](=[OD1])-[R0;!O,OH0]"
+        smarts: "[N+](=[OD1])-[O-]"
+        smarts: "N(=[OD1])=[OD1]"
+      }
+    }
+  }
+  match_conditions { find_unique_embeddings: true }
+  break_bond { a1: 0 a2: 1 }
+  remove_fragment: 1
+}
+sidechain {
+  id: 1
+  smarts: "[c;$(c1aaccc1):2]-[Cl,Br,I:11]"
+  remove_atom: 1
+  join { a1: 0 a2: 0 btype: SS_SINGLE_BOND }
+}

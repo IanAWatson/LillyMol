@@ -1,0 +1,36 @@
+# Optional collection: upstream CC BY-NC 4.0; see ../NOTICE.md.
+# Native adaptation of Hartenfeller reaction 19, DOI 10.1021/ci200379p.
+# Atom maps annotate SMARTS; directives use zero-based matched-atom positions.
+# Scaffold positions: 0=C:4, 1=C:1, 2=O(unmapped), 3=C:2, 4=C:3, 5=O(unmapped), 6=C:5.
+# Sidechain 1 positions: 0=N:6, 1=N:7.
+name: "hartenfeller_19_pyrazole"
+scaffold {
+  id: 0
+  make_bond {
+    a1: 3
+    a2: 4
+    btype: SS_DOUBLE_BOND
+  }
+  remove_atom: 2
+  remove_atom: 5
+  smarts: "[#6;!$([#6](-C=O)-C=O):4]-[CH0:1](=[OD1])-[C;H1&!$(C-[*;!#6])&!$(C-C(=O)O),H2:2]-[CH0;R0:3](=[OD1])-[#6;!$([#6](-C=O)-C=O):5]"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}
+sidechain {
+  id: 1
+  smarts: "[NH2:6]-[N;!H0;$(N-[#6]),H2:7]"
+  join {
+    a1: 1
+    a2: 0
+    btype: SS_DOUBLE_BOND
+  }
+  join {
+    a1: 4
+    a2: 1
+    btype: SS_SINGLE_BOND
+  }
+}

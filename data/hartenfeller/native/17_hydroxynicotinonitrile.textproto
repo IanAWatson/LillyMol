@@ -1,0 +1,28 @@
+# Optional collection: upstream CC BY-NC 4.0; see ../NOTICE.md.
+# Native adaptation of Hartenfeller reaction 17, DOI 10.1021/ci200379p.
+# Atom maps annotate the SMARTS; directive indices are zero-based embedding positions.
+# Scaffold: 0=R:4, 1=left carbonyl C:1, 2=left O:6, 3=central C:2,
+#           4=right carbonyl C:3, 5=right O:7, 6=R:5.
+# Fixed fragment: 0=ring N:8, 1=ring C:9, 2=OH:10, 3=ring C:11, 4=cyano C:12, 5=cyano N:13.
+# Both original carbonyl oxygens are removed; the hydroxyl oxygen is introduced
+# by the fixed fragment. This explicitly resolves the original unmapped oxygen ambiguity.
+# This encodes a net transformation; the fixed fragment is not a proposed reagent.
+
+name: "hartenfeller_17_hydroxynicotinonitrile"
+scaffold {
+  smarts: "[#6;!$([#6](-C=O)-C=O):4]-[CH0:1](=[OD1:6])-[C;H1&!$(C-[*;!#6])&!$(C-C(=O)O),H2:2]-[CH0R0:3](=[OD1:7])-[#6;!$([#6](-C=O)-C=O):5]"
+  # Asymmetric diketones have two distinct orientations/regioisomers.
+  match_conditions {
+    find_unique_embeddings: false
+    ignore_symmetry_related_matches: true
+  }
+  remove_atom: [2, 5]
+  make_bond { a1: 1 a2: 3 btype: SS_DOUBLE_BOND }
+}
+sidechain {
+  id: 1
+  reagent: "NC(O)=CC#N"
+  smarts: "[N:8]-[C:9](-[O:10])=[C:11]-[C:12]#[N:13]"
+  join { a1: 4 a2: 0 btype: SS_DOUBLE_BOND }
+  join { a1: 1 a2: 3 btype: SS_SINGLE_BOND }
+}

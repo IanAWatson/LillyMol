@@ -1,0 +1,20 @@
+# Optional collection: upstream CC BY-NC 4.0; see ../NOTICE.md.
+# Native adaptation of Hartenfeller reaction 24, DOI 10.1021/ci200379p.
+# Atom maps annotate the SMARTS; directive indices are zero-based embedding positions.
+# Scaffold: 0=amine N:1, 1=aryl C:2, 2=aryl C:3, 3=aldehyde C:4, 4=O:7.
+# Sidechain: 0=ketone C:6, 1=O:8, 2=alpha CH2:5.
+
+name: "hartenfeller_24_friedlaender_quinoline"
+scaffold {
+  smarts: "[NH2;$(N-c1ccccc1):1]-[c:2]:[c:3]-[CH1:4]=[OD1:7]"
+  match_conditions { find_unique_embeddings: true }
+  toggle_kekule_form { bond { a1: 1 a2: 2 btype: SS_DOUBLE_BOND } }
+  remove_atom: 4
+}
+sidechain {
+  id: 1
+  smarts: "[C;$(C([#6])[#6]):6](=[OD1:8])-[CH2;$(C([#6])[#6]);!$(C(C=O)C=O):5]"
+  remove_atom: 1
+  join { a1: 0 a2: 0 btype: SS_DOUBLE_BOND }
+  join { a1: 3 a2: 2 btype: SS_DOUBLE_BOND }
+}

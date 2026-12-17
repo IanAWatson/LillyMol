@@ -1,0 +1,35 @@
+# Optional collection: upstream CC BY-NC 4.0; see ../NOTICE.md.
+# Native adaptation of Hartenfeller reaction 9, DOI 10.1021/ci200379p.
+# Atom maps annotate SMARTS; directives use zero-based matched-atom positions.
+# Scaffold positions: 0=C:1, 1=N:2.
+# Fixed component 1: matched positions follow the reagent SMARTS.
+name: "hartenfeller_09_tetrazole_terminal"
+scaffold {
+  id: 0
+  make_bond {
+    a1: 0
+    a2: 1
+    btype: SS_DOUBLE_BOND
+  }
+  smarts: "[CH0;$(C-[#6]):1]#[NH0:2]"
+  match_conditions {
+    find_unique_embeddings: false
+    embeddings_can_overlap: true
+    combinatorial_expansion_of_scaffold_hits: -1
+  }
+}
+sidechain {
+  id: 1
+  smarts: "[NH2:3][N:4]=[NH:5]"
+  reagent: "[NH2:3][N:4]=[NH:5]"
+  join {
+    a1: 0
+    a2: 2
+    btype: SS_SINGLE_BOND
+  }
+  join {
+    a1: 1
+    a2: 0
+    btype: SS_SINGLE_BOND
+  }
+}

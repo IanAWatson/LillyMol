@@ -1,0 +1,529 @@
+{
+  "source_doi": "10.1021/ci200379p",
+  "license": "CC BY-NC 4.0; see NOTICE.md",
+  "description": "Supplied example reactants and reference native product sets; duplicate multiplicity is not fixed.",
+  "examples": [
+    {
+      "id": 1,
+      "source_name": "{Pictet-Spengler}",
+      "scaffold": "c1cc(CCN)ccc1",
+      "sidechain": "CC(=O)",
+      "expected_products": [
+        "CC1NCCc2c1cccc2"
+      ]
+    },
+    {
+      "id": 2,
+      "source_name": "{benzimidazole_derivatives_carboxylic-acid/ester}",
+      "scaffold": "c1c(NC)c(N)ccc1",
+      "sidechain": "CC(=O)O",
+      "expected_products": [
+        "Cc1[n]c2c([n]1C)cccc2"
+      ]
+    },
+    {
+      "id": 3,
+      "source_name": "{benzimidazole_derivatives_aldehyde}",
+      "scaffold": "c1c(NC)c(N)ccc1",
+      "sidechain": "CC(=O)",
+      "expected_products": [
+        "Cc1[n]c2c([n]1C)cccc2"
+      ]
+    },
+    {
+      "id": 4,
+      "source_name": "{benzothiazole}",
+      "scaffold": "c1c(S)c(N)ccc1",
+      "sidechain": "CC(=O)",
+      "expected_products": [
+        "Cc1sc2c([n]1)cccc2"
+      ]
+    },
+    {
+      "id": 5,
+      "source_name": "{benzoxazole_arom-aldehyde}",
+      "scaffold": "c1cc(O)c(N)cc1",
+      "sidechain": "c1ccccc1C(=O)",
+      "expected_products": [
+        "o1c2c([n]c1c1ccccc1)cccc2"
+      ]
+    },
+    {
+      "id": 6,
+      "source_name": "{benzoxazole_carboxylic-acid}",
+      "scaffold": "c1cc(O)c(N)cc1",
+      "sidechain": "CC(=O)O",
+      "expected_products": [
+        "Cc1oc2c([n]1)cccc2"
+      ]
+    },
+    {
+      "id": 7,
+      "source_name": "{thiazole}",
+      "scaffold": "CC(=O)C(I)C",
+      "sidechain": "NC(=S)C",
+      "expected_products": [
+        "Cc1sc([n]c1C)C"
+      ]
+    },
+    {
+      "id": 8,
+      "source_name": "{Niementowski_quinazoline}",
+      "scaffold": "c1c(C(=O)O)c(N)ccc1",
+      "sidechain": "C(=O)N",
+      "expected_products": [
+        "O=c1[nH]c[n]c2c1cccc2"
+      ]
+    },
+    {
+      "id": 9,
+      "source_name": "{tetrazole_terminal}",
+      "scaffold": "CC#N",
+      "sidechain": null,
+      "expected_products": [
+        "Cc1[n][n][nH][n]1"
+      ]
+    },
+    {
+      "id": 10,
+      "source_name": "{tetrazole_connect_regioisomere_1}",
+      "scaffold": "CC#N",
+      "sidechain": "CBr",
+      "expected_products": [
+        "Cc1[n][n][n](C)[n]1"
+      ]
+    },
+    {
+      "id": 11,
+      "source_name": "{tetrazole_connect_regioisomere_2}",
+      "scaffold": "CC#N",
+      "sidechain": "CBr",
+      "expected_products": [
+        "Cc1[n][n][n][n]1C"
+      ]
+    },
+    {
+      "id": 12,
+      "source_name": "{Huisgen_Cu-catalyzed_1,4-subst}",
+      "scaffold": "CC#C",
+      "sidechain": "CCBr",
+      "expected_products": [
+        "CC[n]1cc(C)[n][n]1"
+      ]
+    },
+    {
+      "id": 13,
+      "source_name": "{Huisgen_Ru-catalyzed_1,5_subst}",
+      "scaffold": "CC#C",
+      "sidechain": "CCBr",
+      "expected_products": [
+        "CC[n]1[n][n]cc1C"
+      ]
+    },
+    {
+      "id": 14,
+      "source_name": "{Huisgen_disubst-alkyne}",
+      "scaffold": "CC#CC",
+      "sidechain": "CCBr",
+      "expected_products": [
+        "CC[n]1[n][n]c(c1C)C"
+      ]
+    },
+    {
+      "id": 15,
+      "source_name": "{1,2,4-triazole_acetohydrazide}",
+      "scaffold": "CC#N",
+      "sidechain": "NNC(=O)C",
+      "expected_products": [
+        "Cc1[n]c([nH][n]1)C"
+      ]
+    },
+    {
+      "id": 16,
+      "source_name": "{1,2,4-triazole_carboxylic-acid/ester}",
+      "scaffold": "CC#N",
+      "sidechain": "OC(=O)C",
+      "expected_products": [
+        "Cc1[n]c([nH][n]1)C"
+      ]
+    },
+    {
+      "id": 17,
+      "source_name": "{3-nitrile-pyridine}",
+      "scaffold": "CC(=O)CC(=O)C",
+      "sidechain": null,
+      "expected_products": [
+        "N#Cc1c(cc([n]c1O)C)C"
+      ]
+    },
+    {
+      "id": 18,
+      "source_name": "{spiro-chromanone}",
+      "scaffold": "c1cc(C(=O)C)c(O)cc1",
+      "sidechain": "C1(=O)CCNCC1",
+      "expected_products": [
+        "O=C1CC2(Oc3c1cccc3)CCNCC2"
+      ]
+    },
+    {
+      "id": 19,
+      "source_name": "{pyrazole}",
+      "scaffold": "CC(=O)CC(=O)C",
+      "sidechain": "NNC",
+      "expected_products": [
+        "C[n]1[n]c(cc1C)C"
+      ]
+    },
+    {
+      "id": 20,
+      "source_name": "{phthalazinone}",
+      "scaffold": "c1cc(C(=O)O)c(C(=O)C)cc1",
+      "sidechain": "NNC",
+      "expected_products": [
+        "O=c1[n](C)[n]c(C)c2c1cccc2"
+      ]
+    },
+    {
+      "id": 21,
+      "source_name": "{Paal-Knorr pyrrole}",
+      "scaffold": "CC(=O)CCC(=O)C",
+      "sidechain": "NC",
+      "expected_products": [
+        "C[n]1c(C)ccc1C"
+      ]
+    },
+    {
+      "id": 22,
+      "source_name": "{triaryl-imidazole}",
+      "scaffold": "c1ccccc1C(=O)C(=O)c1ccccc1",
+      "sidechain": "c1ccccc1C(=O)",
+      "expected_products": [
+        "[n]1c([nH]c(c1c1ccccc1)c1ccccc1)c1ccccc1"
+      ]
+    },
+    {
+      "id": 23,
+      "source_name": "{Fischer indole}",
+      "scaffold": "c1ccccc1NN",
+      "sidechain": "CCC(=O)C",
+      "expected_products": [
+        "Cc1c2c([nH]c1C)cccc2"
+      ]
+    },
+    {
+      "id": 24,
+      "source_name": "{Friedlaender chinoline}",
+      "scaffold": "c1cccc(C=O)c1N",
+      "sidechain": "CCC(=O)C",
+      "expected_products": [
+        "Cc1cc2c([n]c1C)cccc2"
+      ]
+    },
+    {
+      "id": 25,
+      "source_name": "{benzofuran}",
+      "scaffold": "c1cc(I)c(O)cc1",
+      "sidechain": "CC#C",
+      "expected_products": [
+        "Cc1oc2c(c1)cccc2"
+      ]
+    },
+    {
+      "id": 26,
+      "source_name": "{benzothiophene}",
+      "scaffold": "c1cc(I)c(SC)cc1",
+      "sidechain": "CC#C",
+      "expected_products": [
+        "Cc1sc2c(c1)cccc2"
+      ]
+    },
+    {
+      "id": 27,
+      "source_name": "{indole}",
+      "scaffold": "c1cc(I)c(N)cc1",
+      "sidechain": "CC#C",
+      "expected_products": [
+        "Cc1[nH]c2c(c1)cccc2"
+      ]
+    },
+    {
+      "id": 28,
+      "source_name": "{oxadiazole}",
+      "scaffold": "CC#N",
+      "sidechain": "CC(=O)O",
+      "expected_products": [
+        "Cc1[n]c(o[n]1)C"
+      ]
+    },
+    {
+      "id": 29,
+      "source_name": "{Williamson ether}",
+      "scaffold": "CCO",
+      "sidechain": "CCBr",
+      "expected_products": [
+        "CCOCC"
+      ]
+    },
+    {
+      "id": 30,
+      "source_name": "{reductive amination}",
+      "scaffold": "CC(=O)",
+      "sidechain": "NC",
+      "expected_products": [
+        "CCNC"
+      ]
+    },
+    {
+      "id": 31,
+      "source_name": "{Suzuki}",
+      "scaffold": "c1ccccc1B(O)O",
+      "sidechain": "c1ccccc1Br",
+      "expected_products": [
+        "c1ccc(c2ccccc2)cc1"
+      ]
+    },
+    {
+      "id": 32,
+      "source_name": "{piperidine_indole}",
+      "scaffold": "c1cccc2c1C=CN2",
+      "sidechain": "C1CC(=O)CCN1",
+      "expected_products": [
+        "N1CCC(=CC1)c1c[nH]c2c1cccc2"
+      ]
+    },
+    {
+      "id": 33,
+      "source_name": "{Negishi}",
+      "scaffold": "CCBr",
+      "sidechain": "CCBr",
+      "expected_products": [
+        "CCCC"
+      ]
+    },
+    {
+      "id": 34,
+      "source_name": "{Mitsunobu_imide}",
+      "scaffold": "CC(O)C",
+      "sidechain": "CC(=O)NC(=O)C",
+      "expected_products": [
+        "CC(N(C(=O)C)C(=O)C)C"
+      ]
+    },
+    {
+      "id": 35,
+      "source_name": "{Mitsunobu_phenole}",
+      "scaffold": "CC(O)C",
+      "sidechain": "c1ccccc1O",
+      "expected_products": [
+        "CC(Oc1ccccc1)C"
+      ]
+    },
+    {
+      "id": 36,
+      "source_name": "{Mitsunobu_sulfonamide}",
+      "scaffold": "CC(O)C",
+      "sidechain": "CNS(=O)(=O)C",
+      "expected_products": [
+        "CN(C(C)C)S(=O)(=O)C"
+      ]
+    },
+    {
+      "id": 37,
+      "source_name": "{Mitsunobu_tetrazole_1}",
+      "scaffold": "CC(O)C",
+      "sidechain": "N1=NNC=N1",
+      "expected_products": [
+        "CC([n]1[n][n][n]c1)C"
+      ]
+    },
+    {
+      "id": 38,
+      "source_name": "{Mitsunobu_tetrazole_2}",
+      "scaffold": "CC(O)C",
+      "sidechain": "N1=NNC=N1",
+      "expected_products": [
+        "CC([n]1[n]c[n][n]1)C"
+      ]
+    },
+    {
+      "id": 39,
+      "source_name": "{Mitsunobu_tetrazole_3}",
+      "scaffold": "CC(O)C",
+      "sidechain": "N1N=NC=N1",
+      "expected_products": [
+        "CC([n]1[n][n][n]c1)C"
+      ]
+    },
+    {
+      "id": 40,
+      "source_name": "{Mitsunobu_tetrazole_4}",
+      "scaffold": "CC(O)C",
+      "sidechain": "N1N=NC=N1",
+      "expected_products": [
+        "CC([n]1[n]c[n][n]1)C"
+      ]
+    },
+    {
+      "id": 41,
+      "source_name": "{Heck_terminal_vinyl}",
+      "scaffold": "c1ccccc1C=C",
+      "sidechain": "c1ccccc1Br",
+      "expected_products": [
+        "C(=Cc1ccccc1)c1ccccc1"
+      ]
+    },
+    {
+      "id": 42,
+      "source_name": "{Heck_non-terminal_vinyl}",
+      "scaffold": "c1ccccc1C(C)=CC",
+      "sidechain": "c1ccccc1Br",
+      "expected_products": [
+        "CC(=C(C)c1ccccc1)c1ccccc1"
+      ]
+    },
+    {
+      "id": 43,
+      "source_name": "{Stille}",
+      "scaffold": "c1ccccc1Br",
+      "sidechain": "c1ccccc1Br",
+      "expected_products": [
+        "c1ccc(c2ccccc2)cc1"
+      ]
+    },
+    {
+      "id": 44,
+      "source_name": "{Grignard_carbonyl}",
+      "scaffold": "CC#N",
+      "sidechain": "CCBr",
+      "expected_products": [
+        "CCC(=O)C"
+      ]
+    },
+    {
+      "id": 45,
+      "source_name": "{Grignard_alcohol}",
+      "scaffold": "CC(=O)C",
+      "sidechain": "CCBr",
+      "expected_products": [
+        "CCC(O)(C)C"
+      ]
+    },
+    {
+      "id": 46,
+      "source_name": "{Sonogashira}",
+      "scaffold": "c1cc(Br)ccc1",
+      "sidechain": "CC#C",
+      "expected_products": [
+        "CC#Cc1ccccc1"
+      ]
+    },
+    {
+      "id": 47,
+      "source_name": "{Schotten-Baumann_amide}",
+      "scaffold": "CC(=O)O",
+      "sidechain": "NCC",
+      "expected_products": [
+        "CCNC(=O)C"
+      ]
+    },
+    {
+      "id": 48,
+      "source_name": "{sulfon_amide}",
+      "scaffold": "CS(=O)(=O)Cl",
+      "sidechain": "NCC",
+      "expected_products": [
+        "CCNS(=O)(=O)C"
+      ]
+    },
+    {
+      "id": 49,
+      "source_name": "{N-arylation_heterocycles}",
+      "scaffold": "c1ccccc1B(O)O",
+      "sidechain": "N1C=NC=C1",
+      "expected_products": [
+        "[n]1cc[n](c1)c1ccccc1"
+      ]
+    },
+    {
+      "id": 50,
+      "source_name": "{Wittig}",
+      "scaffold": "CC(=O)C",
+      "sidechain": "BrCC",
+      "expected_products": [
+        "CC=C(C)C"
+      ]
+    },
+    {
+      "id": 51,
+      "source_name": "{Buchwald-Hartwig}",
+      "scaffold": "c1ccccc1Br",
+      "sidechain": "CNC",
+      "expected_products": [
+        "CN(c1ccccc1)C"
+      ]
+    },
+    {
+      "id": 52,
+      "source_name": "{imidazole}",
+      "scaffold": "CC(=O)C(Br)C",
+      "sidechain": "N=C(N)NC",
+      "expected_products": [
+        "CNc1[n]c(c([nH]1)C)C"
+      ]
+    },
+    {
+      "id": 53,
+      "source_name": "{decarboxylative_coupling}",
+      "scaffold": "c1c(C(=O)O)c([N+](=O)[O-])ccc1",
+      "sidechain": "c1ccccc1Br",
+      "expected_products": [
+        "O=[N+]([O-])c1c(c2ccccc2)cccc1"
+      ]
+    },
+    {
+      "id": 54,
+      "source_name": "{heteroaromatic_nuc_sub}",
+      "scaffold": "c1cnc(F)cc1",
+      "sidechain": "CN",
+      "expected_products": [
+        "CNc1[n]cccc1"
+      ]
+    },
+    {
+      "id": 55,
+      "source_name": "{nucl_sub_aromatic_ortho_nitro}",
+      "scaffold": "c1c([N+](=O)[O-])c(F)ccc1",
+      "sidechain": "CN",
+      "expected_products": [
+        "CNc1c([N+](=O)[O-])cccc1"
+      ]
+    },
+    {
+      "id": 56,
+      "source_name": "{nucl_sub_aromatic_para_nitro}",
+      "scaffold": "c1c(F)ccc([N+](=O)[O-])c1",
+      "sidechain": "CN",
+      "expected_products": [
+        "CNc1ccc([N+](=O)[O-])cc1"
+      ]
+    },
+    {
+      "id": 57,
+      "source_name": "{urea}",
+      "scaffold": "CN=C=O",
+      "sidechain": "CN",
+      "expected_products": [
+        "O=C(NC)NC"
+      ]
+    },
+    {
+      "id": 58,
+      "source_name": "{thiourea}",
+      "scaffold": "CN=C=S",
+      "sidechain": "CN",
+      "expected_products": [
+        "S=C(NC)NC"
+      ]
+    }
+  ]
+}

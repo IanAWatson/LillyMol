@@ -1,0 +1,13 @@
+PROTO:native/03_alkene_oxidized_to_epoxide.textproto
+PROTO:native/06_alcohol_to_azide.textproto
+PROTO:native/07_alcohol_to_cyanide.textproto
+PROTO:native/08_primary_amine_oxidized_to_an_azide.textproto
+PROTO:native/09_primary_amine_oxidized_to_an_isocyanate.textproto
+PROTO:native/10_primary_amine_oxidized_to_an_isothiocyanate.textproto
+PROTO:native/11_azide_reduced_to_amine.textproto
+PROTO:native/16_carboxylate_to_cyanide.textproto
+PROTO:native/17_carboxylate_to_azide.textproto
+PROTO:native/21_halide_to_cyanide.textproto
+PROTO:native/22_halide_to_azide.textproto
+PROTO:native/29_acid_anhydride_noncyclic_to_cyanide.textproto
+PROTO:native/30_acid_anhydride_noncyclic_to_azide.textproto

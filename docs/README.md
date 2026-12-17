@@ -475,6 +475,11 @@ with example reactants, compatibility notes and scaffold-match controls. The sam
 page describes acquiring the original supporting files and auditing the collection.
 This optional collection retains its upstream attribution and noncommercial conditions.
 
+## AutoClickChem reactions
+Use the [36 native synthesis templates](Molecule_Tools/autoclickchem_reactions.md),
+with supplied examples, documented corrections and Apache 2.0 source attribution.
+Includes epoxide chemistry, substitutions, acylations and azide/nitrile conversions.
+
 ## mispredicted
 Across prediction files, identify molecules with large average prediction errors.
 See [mispredicted](Utilities/mispredicted.md) for input formats, minimum prediction

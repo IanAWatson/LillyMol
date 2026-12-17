@@ -1,0 +1,16 @@
+# Native adaptation of AutoGrow4 AutoClickChem; Apache-2.0. See ../NOTICE.md.
+# Atom maps are annotations; directive indices are zero-based query positions.
+name: "autoclickchem_3_alkene_oxidized_to_epoxide"
+scaffold {
+  id: 0
+  smarts: "[CR0;X3,X2H1,X1H2:1]=[CR0;X3,X2H1,X1H2:2]"
+  match_conditions { find_unique_embeddings: false embeddings_can_overlap: true combinatorial_expansion_of_scaffold_hits: -1 }
+  make_bond { a1: 0 a2: 1 btype: SS_SINGLE_BOND }
+}
+sidechain {
+  id: 1
+  reagent: "[OH2:101]"
+  smarts: "[OH2:101]"
+  join { c1 { component: 0 atom: 0 } c2 { component: 1 atom: 0 } btype: SS_SINGLE_BOND }
+  join { c1 { component: 1 atom: 0 } c2 { component: 0 atom: 1 } btype: SS_SINGLE_BOND }
+}

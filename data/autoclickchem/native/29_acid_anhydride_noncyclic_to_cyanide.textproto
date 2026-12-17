@@ -1,0 +1,16 @@
+# Native adaptation of AutoGrow4 AutoClickChem; Apache-2.0. See ../NOTICE.md.
+# Atom maps are annotations; directive indices are zero-based query positions.
+name: "autoclickchem_29_acid_anhydride_noncyclic_to_cyanide"
+scaffold {
+  id: 0
+  smarts: "[*:1]C(=O)-[O;R0]-C(=O)[*:2]"
+  match_conditions { find_unique_embeddings: false embeddings_can_overlap: true combinatorial_expansion_of_scaffold_hits: -1 }
+  break_bond { a1: 0 a2: 1 }
+  remove_fragment: 1
+}
+sidechain {
+  id: 1
+  reagent: "[CH:101](=[O:102])[C:103]#[N:104]"
+  smarts: "[CH:101](=[O:102])[C:103]#[N:104]"
+  join { c1 { component: 0 atom: 0 } c2 { component: 1 atom: 0 } btype: SS_SINGLE_BOND }
+}

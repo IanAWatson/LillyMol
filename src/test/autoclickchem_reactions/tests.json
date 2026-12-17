@@ -1,0 +1,6 @@
+{
+  "executable": "trxn",
+  "test": [
+    { "name": "native", "shell_script": { "script_name": "run.sh" } }
+  ]
+}

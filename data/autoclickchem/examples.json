@@ -1,0 +1,424 @@
+[
+  {
+    "number": 1,
+    "name": "1_Epoxide_and_Alcohol",
+    "file": "native/01_epoxide_and_alcohol.textproto",
+    "reactants": [
+      "CC(C)(C)C1(O)OC1(C)C",
+      "FCCC(O)"
+    ],
+    "expected_products": [
+      "CC(C)(C)C(O)(O)C(C)(C)OCCCF",
+      "CC(C)(C)C(O)(OCCCF)C(C)(C)O"
+    ]
+  },
+  {
+    "number": 2,
+    "name": "2_Epoxide_and_Thiol",
+    "file": "native/02_epoxide_and_thiol.textproto",
+    "reactants": [
+      "CC(C)(C)C1(O)OC1(C)C",
+      "O=C([O-])OC(=O)CCS"
+    ],
+    "expected_products": [
+      "CC(C)(C)C(O)(O)C(C)(C)SCCC(=O)OC(=O)[O-]",
+      "CC(C)(C)C(O)(SCCC(=O)OC(=O)[O-])C(C)(C)O"
+    ]
+  },
+  {
+    "number": 3,
+    "name": "3_Alkene_Oxidized_To_Epoxide",
+    "file": "native/03_alkene_oxidized_to_epoxide.textproto",
+    "reactants": [
+      "BrC(O)=C(C)NC"
+    ],
+    "expected_products": [
+      "CNC1(C)OC1(O)Br"
+    ]
+  },
+  {
+    "number": 4,
+    "name": "4_Sulfonyl_Azide_and_Thio_Acid",
+    "file": "native/04_sulfonyl_azide_and_thio_acid.textproto",
+    "reactants": [
+      "C=CCS(=O)(=O)N=[N+]=[N-]",
+      "O=C(S)C(O)CC1CNNN1"
+    ],
+    "expected_products": [
+      "C=CCS(=O)(=O)NC(=O)C(O)CC1CNNN1"
+    ]
+  },
+  {
+    "number": 5,
+    "name": "5_Alkyne_and_Azide",
+    "file": "native/05_alkyne_and_azide.textproto",
+    "reactants": [
+      "BrC#CCOC(=O)Cl",
+      "[N-]=[N+]=NCC1CCCCO1"
+    ],
+    "expected_products": [
+      "O=C(Cl)OCc1c(Br)nnn1CC1CCCCO1",
+      "O=C(Cl)OCc1nnn(CC2CCCCO2)c1Br"
+    ]
+  },
+  {
+    "number": 6,
+    "name": "6_Alcohol_To_Azide",
+    "file": "native/06_alcohol_to_azide.textproto",
+    "reactants": [
+      "FCCC(O)"
+    ],
+    "expected_products": [
+      "[N-]=[N+]=NCCCF"
+    ]
+  },
+  {
+    "number": 7,
+    "name": "7_Alcohol_To_Cyanide",
+    "file": "native/07_alcohol_to_cyanide.textproto",
+    "reactants": [
+      "FCCC(O)"
+    ],
+    "expected_products": [
+      "N#CCCCF"
+    ]
+  },
+  {
+    "number": 8,
+    "name": "8_Primary_Amine_Oxidized_To_an_Azide",
+    "file": "native/08_primary_amine_oxidized_to_an_azide.textproto",
+    "reactants": [
+      "NC(=O)O"
+    ],
+    "expected_products": [
+      "[N-]=[N+]=NC(=O)O"
+    ]
+  },
+  {
+    "number": 9,
+    "name": "9_Primary_Amine_Oxidized_To_an_Isocyanate",
+    "file": "native/09_primary_amine_oxidized_to_an_isocyanate.textproto",
+    "reactants": [
+      "NC(=O)O"
+    ],
+    "expected_products": [
+      "O=C=NC(=O)O"
+    ]
+  },
+  {
+    "number": 10,
+    "name": "10_Primary_Amine_Oxidized_To_an_Isothiocyanate",
+    "file": "native/10_primary_amine_oxidized_to_an_isothiocyanate.textproto",
+    "reactants": [
+      "NC(=O)O"
+    ],
+    "expected_products": [
+      "O=C(O)N=C=S"
+    ]
+  },
+  {
+    "number": 11,
+    "name": "11_Azide_Reduced_To_Amine",
+    "file": "native/11_azide_reduced_to_amine.textproto",
+    "reactants": [
+      "[N-]=[N+]=NCC1CCCCO1"
+    ],
+    "expected_products": [
+      "NCC1CCCCO1"
+    ]
+  },
+  {
+    "number": 12,
+    "name": "12_Carbonochloridate_and_Amine",
+    "file": "native/12_carbonochloridate_and_amine.textproto",
+    "reactants": [
+      "O=C(Cl)OC(=O)Cl",
+      "O=C1CNC(=O)O1"
+    ],
+    "expected_products": [
+      "O=C(Cl)OC(=O)N1CC(=O)OC1=O"
+    ]
+  },
+  {
+    "number": 13,
+    "name": "13_Carboxylate_and_Amine",
+    "file": "native/13_carboxylate_and_amine.textproto",
+    "reactants": [
+      "c1ccccc1CC(=O)O",
+      "O=C1CNC(=O)O1"
+    ],
+    "expected_products": [
+      "O=C1CN(C(=O)Cc2ccccc2)C(=O)O1"
+    ]
+  },
+  {
+    "number": 14,
+    "name": "14_Carboxylate_and_Alcohol",
+    "file": "native/14_carboxylate_and_alcohol.textproto",
+    "reactants": [
+      "c1ccccc1CC(=O)O",
+      "FCCC(O)"
+    ],
+    "expected_products": [
+      "O=C(Cc1ccccc1)OCCCF"
+    ]
+  },
+  {
+    "number": 15,
+    "name": "15_Carboxylate_and_Thiol",
+    "file": "native/15_carboxylate_and_thiol.textproto",
+    "reactants": [
+      "c1ccccc1CC(=O)O",
+      "O=C([O-])OC(=O)CCS"
+    ],
+    "expected_products": [
+      "O=C([O-])OC(=O)CCSC(=O)Cc1ccccc1"
+    ]
+  },
+  {
+    "number": 16,
+    "name": "16_Carboxylate_To_Cyanide",
+    "file": "native/16_carboxylate_to_cyanide.textproto",
+    "reactants": [
+      "c1ccccc1CC(=O)O"
+    ],
+    "expected_products": [
+      "N#CC(=O)Cc1ccccc1"
+    ]
+  },
+  {
+    "number": 17,
+    "name": "17_Carboxylate_To_Azide",
+    "file": "native/17_carboxylate_to_azide.textproto",
+    "reactants": [
+      "c1ccccc1CC(=O)O"
+    ],
+    "expected_products": [
+      "[N-]=[N+]=NC(=O)Cc1ccccc1"
+    ]
+  },
+  {
+    "number": 18,
+    "name": "18_Halide_and_Amine",
+    "file": "native/18_halide_and_amine.textproto",
+    "reactants": [
+      "O=C(C)CC(=O)Cl",
+      "O=C1CNC(=O)O1"
+    ],
+    "expected_products": [
+      "CC(=O)CC(=O)N1CC(=O)OC1=O"
+    ]
+  },
+  {
+    "number": 19,
+    "name": "19_Halide_and_Alcohol",
+    "file": "native/19_halide_and_alcohol.textproto",
+    "reactants": [
+      "O=C(C)CC(=O)Cl",
+      "FCCC(O)"
+    ],
+    "expected_products": [
+      "CC(=O)CC(=O)OCCCF"
+    ]
+  },
+  {
+    "number": 20,
+    "name": "20_Halide_and_Thiol",
+    "file": "native/20_halide_and_thiol.textproto",
+    "reactants": [
+      "O=C(C)CC(=O)Cl",
+      "O=C([O-])OC(=O)CCS"
+    ],
+    "expected_products": [
+      "CC(=O)CC(=O)SCCC(=O)OC(=O)[O-]"
+    ]
+  },
+  {
+    "number": 21,
+    "name": "21_Halide_To_Cyanide",
+    "file": "native/21_halide_to_cyanide.textproto",
+    "reactants": [
+      "O=C(C)CC(=O)Cl"
+    ],
+    "expected_products": [
+      "CC(=O)CC(=O)C#N"
+    ]
+  },
+  {
+    "number": 22,
+    "name": "22_Halide_To_Azide",
+    "file": "native/22_halide_to_azide.textproto",
+    "reactants": [
+      "O=C(C)CC(=O)Cl"
+    ],
+    "expected_products": [
+      "CC(=O)CC(=O)N=[N+]=[N-]"
+    ]
+  },
+  {
+    "number": 23,
+    "name": "23_Ester_and_Amine",
+    "file": "native/23_ester_and_amine.textproto",
+    "reactants": [
+      "C1CCNC(C(=O)-OCC)1",
+      "O=C1CNC(=O)O1"
+    ],
+    "expected_products": [
+      "O=C1CN(C(=O)C2CCCN2)C(=O)O1"
+    ]
+  },
+  {
+    "number": 24,
+    "name": "24_Ester_and_Alcohol",
+    "file": "native/24_ester_and_alcohol.textproto",
+    "reactants": [
+      "C1CCNC(C(=O)-OCC)1",
+      "FCCC(O)"
+    ],
+    "expected_products": [
+      "O=C(OCCCF)C1CCCN1"
+    ]
+  },
+  {
+    "number": 25,
+    "name": "25_Ester_and_Thiol",
+    "file": "native/25_ester_and_thiol.textproto",
+    "reactants": [
+      "C1CCNC(C(=O)-OCC)1",
+      "O=C([O-])OC(=O)CCS"
+    ],
+    "expected_products": [
+      "O=C([O-])OC(=O)CCSC(=O)C1CCCN1"
+    ]
+  },
+  {
+    "number": 26,
+    "name": "26_Acid_Anhydride_Noncyclic_and_Amine",
+    "file": "native/26_acid_anhydride_noncyclic_and_amine.textproto",
+    "reactants": [
+      "C1CCC(CC1)C(=O)OC(=O)C2CCCCC2",
+      "O=C1CNC(=O)O1"
+    ],
+    "expected_products": [
+      "O=C1CN(C(=O)C2CCCCC2)C(=O)O1"
+    ]
+  },
+  {
+    "number": 27,
+    "name": "27_Acid_Anhydride_Noncyclic_and_Alcohol",
+    "file": "native/27_acid_anhydride_noncyclic_and_alcohol.textproto",
+    "reactants": [
+      "C1CCC(CC1)C(=O)OC(=O)C2CCCCC2",
+      "FCCC(O)"
+    ],
+    "expected_products": [
+      "O=C(OCCCF)C1CCCCC1"
+    ]
+  },
+  {
+    "number": 28,
+    "name": "28_Acid_Anhydride_Noncyclic_and_Thiol",
+    "file": "native/28_acid_anhydride_noncyclic_and_thiol.textproto",
+    "reactants": [
+      "C1CCC(CC1)C(=O)OC(=O)C2CCCCC2",
+      "O=C([O-])OC(=O)CCS"
+    ],
+    "expected_products": [
+      "O=C([O-])OC(=O)CCSC(=O)C1CCCCC1"
+    ]
+  },
+  {
+    "number": 29,
+    "name": "29_Acid_Anhydride_Noncyclic_To_Cyanide",
+    "file": "native/29_acid_anhydride_noncyclic_to_cyanide.textproto",
+    "reactants": [
+      "C1CCC(CC1)C(=O)OC(=O)C2CCCCC2"
+    ],
+    "expected_products": [
+      "N#CC(=O)C1CCCCC1"
+    ]
+  },
+  {
+    "number": 30,
+    "name": "30_Acid_Anhydride_Noncyclic_To_Azide",
+    "file": "native/30_acid_anhydride_noncyclic_to_azide.textproto",
+    "reactants": [
+      "C1CCC(CC1)C(=O)OC(=O)C2CCCCC2"
+    ],
+    "expected_products": [
+      "[N-]=[N+]=NC(=O)C1CCCCC1"
+    ]
+  },
+  {
+    "number": 31,
+    "name": "31_Isocyanate_and_Amine",
+    "file": "native/31_isocyanate_and_amine.textproto",
+    "reactants": [
+      "O=C=NC(=O)Cl",
+      "O=C1CNC(=O)O1"
+    ],
+    "expected_products": [
+      "O=C(Cl)NC(=O)N1CC(=O)OC1=O"
+    ]
+  },
+  {
+    "number": 32,
+    "name": "32_Isothiocyanate_and_Amine",
+    "file": "native/32_isothiocyanate_and_amine.textproto",
+    "reactants": [
+      "O=C(Cl)CCN=C=S",
+      "O=C1CNC(=O)O1"
+    ],
+    "expected_products": [
+      "O=C(Cl)CCNC(=S)N1CC(=O)OC1=O"
+    ]
+  },
+  {
+    "number": 33,
+    "name": "33_Isocyanate_and_Thiol",
+    "file": "native/33_isocyanate_and_thiol.textproto",
+    "reactants": [
+      "O=C=NC(=O)Cl",
+      "O=C([O-])OC(=O)CCS"
+    ],
+    "expected_products": [
+      "O=C(Cl)NC(=O)SCCC(=O)OC(=O)[O-]"
+    ]
+  },
+  {
+    "number": 34,
+    "name": "34_Isothiocyanate_and_Thiol",
+    "file": "native/34_isothiocyanate_and_thiol.textproto",
+    "reactants": [
+      "O=C(Cl)CCN=C=S",
+      "O=C([O-])OC(=O)CCS"
+    ],
+    "expected_products": [
+      "O=C(Cl)CCNC(=S)SCCC(=O)OC(=O)[O-]"
+    ]
+  },
+  {
+    "number": 35,
+    "name": "35_Isocyanate_and_Alcohol",
+    "file": "native/35_isocyanate_and_alcohol.textproto",
+    "reactants": [
+      "O=C=NC(=O)Cl",
+      "FCCC(O)"
+    ],
+    "expected_products": [
+      "O=C(Cl)NC(=O)OCCCF"
+    ]
+  },
+  {
+    "number": 36,
+    "name": "36_Isothiocyanate_and_Alcohol",
+    "file": "native/36_isothiocyanate_and_alcohol.textproto",
+    "reactants": [
+      "O=C(Cl)CCN=C=S",
+      "FCCC(O)"
+    ],
+    "expected_products": [
+      "O=C(Cl)CCNC(=S)OCCCF"
+    ]
+  }
+]

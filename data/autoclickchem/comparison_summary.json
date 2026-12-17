@@ -1,0 +1,137 @@
+{
+  "input_molecules": 10000,
+  "unique_input_structures": 9995,
+  "unchanged_rows": {
+    "medchemwizard": 2946
+  },
+  "collections": {
+    "autoclickchem": {
+      "raw_valid_products": 20897,
+      "canonical_rows": 20897,
+      "unique_products": 19261,
+      "distinct_parent_product_pairs": 19278,
+      "parents_with_changed_products": 5537,
+      "unique_products_not_in_input": 19261
+    },
+    "medchemwizard": {
+      "raw_valid_products": 4907260,
+      "canonical_rows": 4907260,
+      "unique_products": 3763900,
+      "distinct_parent_product_pairs": 3766365,
+      "parents_with_changed_products": 10000,
+      "unique_products_not_in_input": 3763870
+    }
+  },
+  "global_shared_products": 5,
+  "same_parent_shared_products": 0,
+  "autoclickchem_exclusive_products": 19256,
+  "autoclickchem_exclusive_products_not_in_input": 19256,
+  "autoclickchem_exclusive_parent_products": 19278,
+  "medchemwizard_exclusive_products": 3763895,
+  "per_reaction": [
+    {
+      "reaction": "autoclickchem_6_alcohol_to_azide",
+      "parents": 2092,
+      "unique_products": 3291,
+      "shared_globally": 0,
+      "shared_same_parent": 0,
+      "unique_parent_products": 3293
+    },
+    {
+      "reaction": "autoclickchem_7_alcohol_to_cyanide",
+      "parents": 2092,
+      "unique_products": 3291,
+      "shared_globally": 0,
+      "shared_same_parent": 0,
+      "unique_parent_products": 3293
+    },
+    {
+      "reaction": "autoclickchem_8_primary_amine_oxidized_to_an_azide",
+      "parents": 1308,
+      "unique_products": 1508,
+      "shared_globally": 0,
+      "shared_same_parent": 0,
+      "unique_parent_products": 1508
+    },
+    {
+      "reaction": "autoclickchem_9_primary_amine_oxidized_to_an_isocyanate",
+      "parents": 1308,
+      "unique_products": 1508,
+      "shared_globally": 0,
+      "shared_same_parent": 0,
+      "unique_parent_products": 1508
+    },
+    {
+      "reaction": "autoclickchem_10_primary_amine_oxidized_to_an_isothiocyanate",
+      "parents": 1308,
+      "unique_products": 1508,
+      "shared_globally": 0,
+      "shared_same_parent": 0,
+      "unique_parent_products": 1508
+    },
+    {
+      "reaction": "autoclickchem_16_carboxylate_to_cyanide",
+      "parents": 884,
+      "unique_products": 958,
+      "shared_globally": 0,
+      "shared_same_parent": 0,
+      "unique_parent_products": 959
+    },
+    {
+      "reaction": "autoclickchem_17_carboxylate_to_azide",
+      "parents": 884,
+      "unique_products": 958,
+      "shared_globally": 0,
+      "shared_same_parent": 0,
+      "unique_parent_products": 959
+    },
+    {
+      "reaction": "autoclickchem_3_alkene_oxidized_to_epoxide",
+      "parents": 752,
+      "unique_products": 916,
+      "shared_globally": 0,
+      "shared_same_parent": 0,
+      "unique_parent_products": 916
+    },
+    {
+      "reaction": "autoclickchem_21_halide_to_cyanide",
+      "parents": 2174,
+      "unique_products": 2653,
+      "shared_globally": 5,
+      "shared_same_parent": 0,
+      "unique_parent_products": 2657
+    },
+    {
+      "reaction": "autoclickchem_22_halide_to_azide",
+      "parents": 2174,
+      "unique_products": 2653,
+      "shared_globally": 0,
+      "shared_same_parent": 0,
+      "unique_parent_products": 2657
+    },
+    {
+      "reaction": "autoclickchem_11_azide_reduced_to_amine",
+      "parents": 16,
+      "unique_products": 16,
+      "shared_globally": 0,
+      "shared_same_parent": 0,
+      "unique_parent_products": 16
+    },
+    {
+      "reaction": "autoclickchem_29_acid_anhydride_noncyclic_to_cyanide",
+      "parents": 1,
+      "unique_products": 2,
+      "shared_globally": 0,
+      "shared_same_parent": 0,
+      "unique_parent_products": 2
+    },
+    {
+      "reaction": "autoclickchem_30_acid_anhydride_noncyclic_to_azide",
+      "parents": 1,
+      "unique_products": 2,
+      "shared_globally": 0,
+      "shared_same_parent": 0,
+      "unique_parent_products": 2
+    }
+  ]
+}

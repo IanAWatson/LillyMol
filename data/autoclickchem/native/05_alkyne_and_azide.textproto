@@ -1,0 +1,23 @@
+# Native adaptation of AutoGrow4 AutoClickChem; Apache-2.0. See ../NOTICE.md.
+# Atom maps are annotations; directive indices are zero-based query positions.
+name: "autoclickchem_5_alkyne_and_azide"
+scaffold {
+  id: 0
+  smarts: "[CR0;X2,X1H1:2]#[CR0;X2,X1H1:3]"
+  match_conditions { find_unique_embeddings: false embeddings_can_overlap: true combinatorial_expansion_of_scaffold_hits: -1 }
+  make_bond { a1: 0 a2: 1 btype: SS_DOUBLE_BOND }
+}
+sidechain {
+  id: 1
+  smarts: "[*;#6:1]-[$(N=[N+]=[N-]),$([N-][N+]#N),$(N=N#N)]"
+  break_bond { a1: 0 a2: 1 }
+  remove_fragment: 1
+}
+sidechain {
+  id: 2
+  reagent: "[NH2:101][N:102]=[NH:103]"
+  smarts: "[NH2:101][N:102]=[NH:103]"
+  join { c1 { component: 1 atom: 0 } c2 { component: 2 atom: 0 } btype: SS_SINGLE_BOND }
+  join { c1 { component: 2 atom: 2 } c2 { component: 0 atom: 0 } btype: SS_SINGLE_BOND }
+  join { c1 { component: 0 atom: 1 } c2 { component: 2 atom: 0 } btype: SS_SINGLE_BOND }
+}

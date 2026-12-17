@@ -1,0 +1,6 @@
+product_smiles	autoclickchem_parent	autoclickchem_reaction	medchemwizard_parent	medchemwizard_reaction
+N#Cc1cc(Cl)ccc1C=C1C(=O)NC(=S)N1	CHEMBL1956783	autoclickchem_21_halide_to_cyanide	CHEMBL1964922	Aryl_substituent_Scan.add_nitrile
+N#Cc1cc2C(=NNc3ccc(S(=O)(=O)N)cc3)C(=O)N(Cc3ccccc3)c2cc1	CHEMBL4455743	autoclickchem_21_halide_to_cyanide	CHEMBL4552736	Aryl_substituent_Scan.add_nitrile
+N#Cc1cc(Cl)cc(NC(=O)[C@H]2NC[C@H](C2)NC(=O)CCCCCNC(=N)NN(=O)=O)c1	CHEMBL535641	autoclickchem_21_halide_to_cyanide	CHEMBL1196888	Aryl_substituent_Scan.add_nitrile
+N#Cc1c(cc(C(=C2C(=O)N(N(C2=O)c2ccc(Cl)cc2)c2ccc(Cl)cc2)O)cc1)Cl	CHEMBL384984	autoclickchem_21_halide_to_cyanide	CHEMBL412707	Aryl_substituent_Scan.add_Cl
+N#Cc1c(C[n]2c(=O)c3[n](CC#CC)c([n]c3[n](C)c2=O)N2CCC[C@@H](N)C2)c(C(=O)O)ccc1	CHEMBL4458949	autoclickchem_21_halide_to_cyanide	CHEMBL4452518	Aryl_substituent_Scan.add_nitrile

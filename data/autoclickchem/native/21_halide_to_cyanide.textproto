@@ -1,0 +1,16 @@
+# Native adaptation of AutoGrow4 AutoClickChem; Apache-2.0. See ../NOTICE.md.
+# Atom maps are annotations; directive indices are zero-based query positions.
+name: "autoclickchem_21_halide_to_cyanide"
+scaffold {
+  id: 0
+  smarts: "[Cl,Br,I][$([CX4,c]),$([#6X3]=[O,S]):1]"
+  match_conditions { find_unique_embeddings: false embeddings_can_overlap: true combinatorial_expansion_of_scaffold_hits: -1 }
+  break_bond { a1: 0 a2: 1 }
+  remove_fragment: 0
+}
+sidechain {
+  id: 1
+  reagent: "[CH:101]#[N:102]"
+  smarts: "[CH:101]#[N:102]"
+  join { c1 { component: 0 atom: 1 } c2 { component: 1 atom: 0 } btype: SS_SINGLE_BOND }
+}

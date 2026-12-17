@@ -1,0 +1,22 @@
+# Native adaptation of AutoGrow4 AutoClickChem; Apache-2.0. See ../NOTICE.md.
+# Atom maps are annotations; directive indices are zero-based query positions.
+name: "autoclickchem_26_acid_anhydride_noncyclic_and_amine"
+scaffold {
+  id: 0
+  smarts: "[*:1]C(=O)-[O;R0]-C(=O)[*:4]"
+  match_conditions { find_unique_embeddings: false embeddings_can_overlap: true combinatorial_expansion_of_scaffold_hits: -1 }
+  break_bond { a1: 0 a2: 1 }
+  remove_fragment: 1
+}
+sidechain {
+  id: 1
+  smarts: "[#7;$([#7;H3+,H2R0X1]-[#6]),$([#7&!H3;H1R1X3](:,-[#6R1]):,-[#6R1,#7R1]),$([#7&!H3;H2]-[#6]),$([#7&!H3;H0R1X2](:,-[#6R1;X3H1]):,-[#6R1X3H1]),$([#7&!H3;H0R1X2](:,-[#6R1;X3]):,-[#7R1X3]),$([#7&!H3;H1R0X3](-[#6])-[#6R0]):2]"
+  formal_charge { atom: 0 formal_charge: 0 }
+}
+sidechain {
+  id: 2
+  reagent: "[CH2:101]=[O:102]"
+  smarts: "[CH2:101]=[O:102]"
+  join { c1 { component: 0 atom: 0 } c2 { component: 2 atom: 0 } btype: SS_SINGLE_BOND }
+  join { c1 { component: 2 atom: 0 } c2 { component: 1 atom: 0 } btype: SS_SINGLE_BOND }
+}

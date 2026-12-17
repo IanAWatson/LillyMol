@@ -37,6 +37,12 @@
       "shell_script": {
         "script_name": "run.sh"
       }
+    },
+    {
+      "name": "reaction_paths",
+      "shell_script": {
+        "script_name": "run.sh"
+      }
     }
   ]
 }

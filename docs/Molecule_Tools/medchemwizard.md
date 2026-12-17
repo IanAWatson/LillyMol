@@ -128,9 +128,19 @@ required by the command-line tool. The standard file is:
 ${LILLYMOL_HOME}/data/MedchemWizard/REACTIONS
 ```
 
-Each non-comment record in that file names a reaction file in the same
-directory. Records beginning with `PROTO:` name textproto reaction files (their names end in `.rxn` or `.textproto`);
-other records name the older LillyMol reaction format.
+Each non-comment record names a reaction file. Relative paths are resolved
+against the directory containing the reaction list; absolute paths are used
+directly. This applies to both formats. Records beginning with `PROTO:` name
+textproto reaction files (their names end in `.rxn` or `.textproto`); other
+records name the older LillyMol reaction format. A path containing spaces can
+be written directly on its own line, without shell quoting:
+
+```text
+PROTO:local_reaction.rxn
+PROTO:subdirectory/another_reaction.textproto
+PROTO:/absolute/path/reaction.textproto
+/absolute/path/legacy reaction.rxn
+```
 
 A custom configuration can be built by making a different reaction-list file
 that contains only the reaction files desired for a particular workflow. This is

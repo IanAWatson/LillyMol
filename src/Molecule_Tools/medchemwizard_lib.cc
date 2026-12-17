@@ -1,6 +1,7 @@
 #include "Molecule_Tools/medchemwizard_lib.h"
 
 #include <cstdlib>
+#include <filesystem>
 #include <iostream>
 #include <memory>
 #include <optional>
@@ -52,8 +53,10 @@ ReadReaction(const_IWSubstring& buffer, const IWString& dir,
     reaction_is_textproto = false;
   }
 
-  IWString fname;
-  fname << dir << '/' << buffer;
+  // Resolve relative entries against the list, leaving absolute paths intact.
+  const std::filesystem::path entry(std::string(buffer.data(), buffer.length()));
+  const std::filesystem::path directory(std::string(dir.data(), dir.length()));
+  IWString fname((directory / entry).string());
 
   if (verbose > 2) {
     cerr << "Reading '" << fname << "'\n";
@@ -133,7 +136,7 @@ MedchemWizard::ReadReactions(const char* fname) {
 
   if (slash >= 0) {
     dir = fname;
-    dir.iwtruncate(slash);
+    dir.iwtruncate(slash == 0 ? 1 : slash);
   } else {
     dir = "./";
   }

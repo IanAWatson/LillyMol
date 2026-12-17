@@ -8,11 +8,26 @@ Several software packages are needed.
 - install [homebrew](https://brew.sh)
 - `brew install bazelisk libomp wget gnutls xz bash gcc`
 - `brew install ruby protobuf`
+- `brew install cmake uv` (cmake builds some third party libraries; uv manages Python, see below)
 - `gem install google-protobuf`
 - clone repo
 - `cd /path/to/LillyMol`
 - `export LILLYMOL_HOME=/path/to/LillyMol`
 - `make -j 10 2>&1 | tee make.log`
+
+`make` builds the command line tools. To also build BerkeleyDB tools and the Python
+bindings use `make all 2>&1 | tee make.log`, which takes a long time.
+A BerkeleyDB `install_docs` error in the log is expected and can be ignored.
+
+## Python environment
+
+To run the Python bindings, and the Python scripts in `contrib/bin`, use a virtual
+environment whose Python matches `lib/lillymol.so.soabi` (`cpython-312-darwin` means
+3.12, the default). `run_python.sh` reports a "Python ABI mismatch" if it does not.
+Package and environment setup is described in [python/Build.md](python/Build.md); for
+example `uv venv --python 3.12 ~/venvs/lillymol`. Many scripts in `contrib/bin`, such as
+`smiles_browser.sh`, also need `rdkit`. Activate the environment before running them,
+or set `PYTHON` to its interpreter.
 
 bash is needed because the default system bash is too old, but the
 version installed by brew is new enough.
@@ -30,6 +45,8 @@ address these discrepancies - they are not failures, but poorly
 designed tests.
 
 # Resolving Bazel TLS Certificate Errors on Lilly macOS (Zscaler)
+
+*This section only applies on the Lilly network. Skip it elsewhere.*
 
 ## Background
 

@@ -116,7 +116,7 @@ def read_smiles_file(fname, separator=None, has_header=False, max_molecules=None
     smiles_columns = smiles_columns or [0]
 
     # Leave stdin open; only streams opened here belong to this reader.
-    source = nullcontext(sys.stdin) if fname == "-" else open(fname, newline="")
+    source = nullcontext(sys.stdin) if fname == "-" else open(fname, newline="", encoding="utf-8-sig")
     with source as f:
         if separator == ",":
             reader = csv.reader(f)

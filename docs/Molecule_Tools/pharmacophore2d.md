@@ -253,7 +253,7 @@ query {
 }
 ```
 ### Example
-If we were to look for pharmacaphore equivalents for Dasatinib, that input file
+If we were to look for pharmacophore equivalents for Dasatinib, that input file
 might look like
 ```
 functional_group: "SMARTS:[OD1]CCN1CCNCC1"

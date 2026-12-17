@@ -74,7 +74,7 @@ heights, and we need to enforce a correlation structure beween those values.
 
 ## dbf
 Distance betwen features fingerprints. Can do both topological and 3D
-distances. The default script uses LillyMol pharmacaphoric features
+distances. The default script uses LillyMol pharmacophoric features
 and computes bond distances, and/or geometric distances between feastures.
 
 ## descriptor_file_cat
@@ -398,7 +398,7 @@ Compare descriptor files.
 Infrastructure. Some tools need to process features that do not cross zero.
 
 ## jwcats
-CATS pharmacaphore fetures, also fingerprint generator -CATS
+CATS pharmacophore features, also fingerprint generator -CATS
 
 ## jwdip
 Descriptor generator. Uses the native C++ [surface/volume calculation](Molecule_Tools/smolvol.md).
@@ -504,7 +504,7 @@ Convert the molecule to scaffold form - molecular_abstraction also does this.
 Apply multiple reactions to a molecule.
 
 ## molecular_variants
-Useful for identifying smaller pharmacaphore equivalents. Driven by external reaction
+Useful for identifying smaller pharmacophore equivalents. Driven by external reaction
 files that specify transformations.
 
 ## molecule_filter
@@ -569,7 +569,7 @@ Multiple individual nearest neighbour searches have been run, and those files
 
 need to be made into a form suitable for the -A option of gfp_spread.
 ## pharmacophore_2d
-Can generate queries for pharmacaphore type searches in 2D.
+Can generate queries for pharmacophore type searches in 2D.
 [pharmacophore_2d](Molecule_Tools/pharmacophore2d.md).
 
 ## ppv

@@ -461,6 +461,11 @@ Implementation of Abbot paper. The shell wrapper in contrib/bin is set
 up to read the reactions from the paper. Makes isosteric replacements of
 functional groups.
 
+## Kalgutkar bioactivation alerts
+Explore the [35-query collection and comparison with Lilly Medchem Rules](Molecule_Tools/kalgutkar_alerts.md).
+Includes source definitions, documented corrections, chemical controls and sample matches.
+These annotate potential bioactivation pathways rather than predict toxicity.
+
 ## Hartenfeller reactions
 Use the [58 native textproto synthesis reactions](Molecule_Tools/hartenfeller_reactions.md),
 with example reactants, compatibility notes and scaffold-match controls. The same

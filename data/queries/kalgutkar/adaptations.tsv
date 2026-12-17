@@ -1,0 +1,5 @@
+id	query	change
+16	KR16_disulfides	Removed unmatched final parenthesis.
+27	KR27_arenes	Whole-molecule NOT/AND translated to LillyMol composite query.
+28	KR28_bromoarenes	Whole-molecule NOT/AND translated to LillyMol composite query.
+29	KR29_2_or_4_halopyridines	Repaired seven-membered second alternative to para-halopyridine; intent inferred from name.

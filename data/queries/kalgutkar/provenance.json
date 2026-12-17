@@ -1,0 +1,32 @@
+{
+  "source": "https://researchonline.ljmu.ac.uk/id/eprint/4554/3/158243_2015_Przemyslaw_Piechota_PhD.pdf",
+  "table": "5.1, printed pages 122-123 (PDF pages 136-137)",
+  "source_sha256": "f72a1bc359019e9157e998b41421ae32908cd51f7c0246e6d9739fef691bce22",
+  "review_doi": "10.1517/17425255.1.1.91",
+  "date": "2026-12-17",
+  "sample": "/home/ian/rand100k.smi",
+  "sample_sha256": "eb42718c27a1c65085987f0625420c007db0d7fcbbff1bea2f4219acff7e66a8",
+  "preprocessing": [
+    "fileconv",
+    "-g",
+    "all",
+    "-f",
+    "large"
+  ],
+  "statistics": {
+    "molecules": 100000,
+    "kr_any": 46509,
+    "mcr_any": 54310,
+    "qed_any": 47517,
+    "kr_without_mcr": 14204,
+    "kr_without_either": 9950
+  },
+  "licence": "No explicit query redistribution licence identified; original attribution retained. Not asserted to be Apache-2.0.",
+  "control_crosscheck": {
+    "molecules": 68,
+    "queries": 35,
+    "comparisons": 2380,
+    "differences": 0,
+    "rdkit_version": "2026.09.2"
+  }
+}

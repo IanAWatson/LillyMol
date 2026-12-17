@@ -1,0 +1,9 @@
+{
+  "executable": "tsubstructure",
+  "test": [
+    {
+      "name": "queries",
+      "shell_script": { "script_name": "run.sh" }
+    }
+  ]
+}

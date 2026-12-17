@@ -883,20 +883,6 @@ cc_binary(
 )
 
 cc_binary(
-    name = "test_t_test_",
-    srcs = [
-        "test_t_test.cc",
-    ],
-    deps = [
-        "//Utilities/GFP_Knn:iwpvalue",
-        "//Foundational/accumulator",
-        "//Foundational/cmdline:iwcmdline",
-        "//Foundational/data_source:iwstring_data_source",
-        "//Foundational/iwmisc",
-    ],
-)
-
-cc_binary(
     name = "test_train_split_classification",
     srcs = [
         "test_train_split_classification.cc",

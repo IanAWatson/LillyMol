@@ -106,7 +106,7 @@ ring_replacement_$(STEM): $(STEM)gO.smi
 	cat $@/aromatic.list $@/noarom.list > $@/rings.list
 
 $(STEM).substituent.5.bdb: $(STEM)gO.smi
-	substituent_identification -d $@ -B -R 5 -w 10 -M 12 -v -Y dbproto $<
+	substituent_identification -d $@ -B -R 5 -w 10 -M 12 -v -Y dbproto -Y bit2smt=${STEM}.bits.bdb $<
 
 $(STEM).substituents.textproto: $(STEM)gO.smi
 	get_substituents -s '[cx2D3]-!@*' -O 1 -X anchor -M 12 -I 1 -n -z i -S $@ $<

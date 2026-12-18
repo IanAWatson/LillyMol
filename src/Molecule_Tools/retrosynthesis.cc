@@ -33,6 +33,7 @@
 #include "Molecule_Lib/rxn_file.h"
 #include "Molecule_Lib/smiles.h"
 #include "Molecule_Lib/standardise.h"
+#include "Molecule_Tools/reaction_context.h"
 #include "Molecule_Lib/target.h"
 
 #ifdef BUILD_BAZEL
@@ -376,6 +377,7 @@ usage(int rc)
   cerr << "  -Y ...        output molecule chemical standardisation options\n";
 //cerr << "  -E ...        standard element specifications\n";
 //cerr << "  -A ...        standard aromaticity specifications\n";
+  cerr << "Context always includes atoms across nonaromatic double/triple bonds.\n";
   cerr << "  -v            verbose output\n";
   // clang-format on
 
@@ -431,52 +433,7 @@ identify_atoms_within_range(Molecule& m, const int radius, int* changed)
     }
   }
 
-  // the following code was taken from rxn_signature (which was taken
-  // from rxn_fingerprint) to include any atoms that are double or
-  // triple bonded to the core+radius atoms.  This was added here to get
-  // the reaction seaching in retrosynthesis to agree with the the
-  // production of the template clusters which is based on the
-  // signatures Tad Hurst - 20180621
-
-  // TODO: ianwatson. I think this could happen by looping over bonds
-  // and looking for multiple bonds where both ends change. Much more efficient.
-
-  m.compute_aromaticity_if_needed();
-
-  Set_of_Atoms extras;
-
-  for (int i = 0; i < matoms; ++i) {
-    if (0 == changed[i]) {
-      continue;
-    }
-
-    const Atom* a = m.atomi(i);
-
-    const int acon = a->ncon();
-
-    if (acon == m.nbonds(i)) {  // fully saturated, no double bonds here
-      continue;
-    }
-
-    for (int j = 0; j < acon; ++j) {
-      const Bond* b = a->item(j);
-
-      if (b->is_single_bond() || b->is_aromatic()) {
-        continue;
-      }
-
-      const int k = b->other(i);
-
-      if (changed[k]) {
-        continue;
-      }
-
-      extras.add(k);
-      rc++;
-    }
-  }
-
-  extras.set_vector(changed, 1);
+  rc += reaction_context::CompleteContext(m, changed);
 
   return rc;
 }

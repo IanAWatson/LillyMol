@@ -89,6 +89,42 @@ disconnected remaining product. Such records cannot supply its single connected
 retrosynthetic starting structure. Review the discard counts in `reverse.log`;
 parse errors are fatal rather than silently skipped.
 
+## Shared context completion
+
+Fingerprinting, signatures and retrosynthesis use the same unconditional rule
+when completing a radius-selected atom set: include any otherwise excluded atom
+connected to an included atom by a nonaromatic double or triple bond. This adds
+carbonyl oxygens, nitrile nitrogens, both oxygens of LillyMol's neutral `O=N=O`
+nitro group, and the other end of alkene, alkyne or imine linkages. The added atom
+does not need to be terminal. Input is assumed to have been standardised; this
+rule does not accommodate alternative charge-separated nitro representations.
+
+Completion is one step, independent of atom order. All additions are collected
+before updating the atom set. Added atoms are context, not new radius origins,
+and do not trigger recursive expansion through conjugated systems or cumulenes.
+The radius is still measured from the original reacting core. Multiple-bonded
+neighbours can therefore be included beyond the nominal radius boundary,
+including at radius zero. Singly bonded amide/ester neighbours are not
+automatically included.
+
+This consolidates the nonaromatic multiple-bond expansion previously used by
+`rxn_signature` and `retrosynthesis`. In `rxn_fingerprint`, completion previously
+required `-d`; it now happens without that option. `-d` remains accepted for
+compatibility and has no additional effect. Regenerate saved fingerprints,
+signatures and extracted templates when changing completion policies, and use a
+consistent LillyMol version throughout the workflow.
+
+The shared C++ `reaction_context::CompleteContext` helper also supports an
+optional second step (`complete_functional_groups=true`), disabled by default.
+After multiple-bond completion, it adds excluded N/O atoms singly bonded to an
+included centre that has an included terminal `=O`, `=N` or `=S`. Ring bonds
+qualify, so this covers lactams/lactones as well as acyclic amides/esters and
+related amidine/thioamide groups. It does not add singly bonded sulfur or extend
+into substituents beyond the added N/O atoms. Additions are simultaneous, and
+multiple-bond completion is not rerun afterward. The command-line tools currently
+use the default (disabled); command-line controls for this second step have not
+yet been introduced.
+
 ## Fingerprint the reversed reaction environments
 
 Start with radius 1 and a fixed atom-typing specification:

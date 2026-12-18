@@ -19,6 +19,7 @@
 #include "Molecule_Lib/molecule_to_query.h"
 #include "Molecule_Lib/rxn_file.h"
 #include "Molecule_Lib/standardise.h"
+#include "Molecule_Tools/reaction_context.h"
 
 using std::cerr;
 using std::endl;
@@ -82,6 +83,7 @@ usage (int rc)
   cerr << "  -P <type>     atom typing specification\n";
   cerr << "  -O <type>     one of 'l', 'r', 'b' to output the signatures for the left-side parts of the reaction, the right-side parts, or both, respectively.  (Default 'l')\n";
   cerr << "  -a            all parts are reported in the signature (otherwise only the first reactant or product is reported \n";
+  cerr << "Context always includes atoms across nonaromatic double/triple bonds.\n";
   cerr << "  -v            verbose output\n";
 
   exit(rc);
@@ -123,41 +125,7 @@ identify_atoms_in_signature(Molecule & m,
   }
 
 
-  m.compute_aromaticity_if_needed();
-
-  Set_of_Atoms extras;
-
-  for (int i = 0; i < matoms; ++i)
-  {
-    if (0 == in_signature[i])
-      continue;
-
-    const Atom * a = m.atomi(i);
-
-    const int acon = a->ncon();
-
-    if (acon == m.nbonds(i))    // fully saturated, no double bonds here
-      continue;
-
-    for (int j = 0; j < acon; ++j)
-    {
-      const Bond * b = a->item(j);
-
-      if (b->is_single_bond() || b->is_aromatic())
-        continue;
-
-      const int k = b->other(i);
-
-      if (in_signature[k])
-        continue;
-
-      extras.add(k);
-    }
-  }
-
-//  cerr << "Identified " << extras.size() << " doubly bonded extra in " << m.name() << ", radius " << rad << endl;
-  extras.set_vector(in_signature, 1);
-  
+  reaction_context::CompleteContext(m, in_signature);
 
   return 1;
 }

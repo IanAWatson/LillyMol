@@ -27,6 +27,7 @@
 #include "Molecule_Lib/molecule_to_query.h"
 #include "Molecule_Lib/rxn_file.h"
 #include "Molecule_Lib/standardise.h"
+#include "Molecule_Tools/reaction_context.h"
 #include "Molecule_Lib/target.h"
 
 #include "Molecule_Tools/extended_connectivity_fp.h"
@@ -71,7 +72,6 @@ static int isotope = 0;
 
 static int discard_existing_atom_map = 0;
 
-static int expand_across_double_bonds = 0;
 
 static int fingerprint_changing_product_atoms = 0;
 
@@ -317,7 +317,7 @@ usage(int rc)
   cerr << "  -K <...>      produce columnar output\n";
   cerr << "  -m first      when multiple reagents present, process first\n";
   cerr << "  -m skip       when multiple reagents present, skip\n";
-  cerr << "  -d            expand shell to include doubly bonded atoms\n";
+  cerr << "  -d            accepted for compatibility; multiple-bond completion is always enabled\n";
   cerr << "  -h            an atom is considered changing if any new bond appears\n";
   cerr << "  -u            fingerprint changing product atoms also\n";
   cerr << "  -P <type>     atom typing specification\n";
@@ -522,43 +522,7 @@ identify_atoms_in_fingerprint(Molecule & m,
     }
   }
 
-  if (expand_across_double_bonds)
-  {
-    m.compute_aromaticity_if_needed();
-
-    Set_of_Atoms extras;
-
-    for (int i = 0; i < matoms; ++i)
-    {
-      if (0 == in_fingerprint[i])
-        continue;
-
-      const Atom * a = m.atomi(i);
-
-      const int acon = a->ncon();
-
-      if (acon == m.nbonds(i))    // fully saturated, no double bonds here
-        continue;
-
-      for (int j = 0; j < acon; ++j)
-      {
-        const Bond * b = a->item(j);
-
-        if (b->is_single_bond() || b->is_aromatic())
-          continue;
-
-        const int k = b->other(i);
-
-        if (in_fingerprint[k])
-          continue;
-
-        extras.add(k);
-      }
-    }
-
-//  cerr << "Identified " << extras.size() << " doubly bonded extra in " << m.name() << ", radius " << rad << endl;
-    extras.set_vector(in_fingerprint, 1);
-  }
+  reaction_context::CompleteContext(m, in_fingerprint);
 
   return 1;
 }
@@ -2059,13 +2023,7 @@ rxn_fingerprint(int argc, char ** argv)
       cerr << "Where possible, will convert product molecules to agents\n";
   }
 
-  if (cl.option_present('d'))
-  {
-    expand_across_double_bonds = 1;
 
-    if (verbose)
-      cerr << "Will include doubly bonded atoms in shell expansion\n";
-  }
 
   if (cl.option_present('I'))
   {

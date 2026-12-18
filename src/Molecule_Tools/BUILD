@@ -1870,12 +1870,32 @@ cc_binary(
     ],
 )
 
+cc_library(
+    name = "reaction_context",
+    srcs = ["reaction_context.cc"],
+    hdrs = ["reaction_context.h"],
+    deps = ["//Molecule_Lib:iwmolecule"],
+)
+
+cc_test(
+    name = "reaction_context_test",
+    size = "small",
+    srcs = ["reaction_context_test.cc"],
+    deps = [
+        ":reaction_context",
+        "//Molecule_Lib:iwmolecule",
+        "//Molecule_Lib:moleculeio",
+        "@googletest//:gtest_main",
+    ],
+)
+
 cc_binary(
     name = "retrosynthesis",
     srcs = [
         "retrosynthesis.cc",
     ],
     deps = [
+        ":reaction_context",
         ":retrosynthesis_cc_proto",
         "//Foundational/accumulator",
         "//Foundational/cmdline:iwcmdline",
@@ -2117,6 +2137,7 @@ cc_binary(
         "rxn_fingerprint.cc",
     ],
     deps = [
+        ":reaction_context",
         ":extended_connectivity_fp",
         "//Foundational/accumulator",
         "//Foundational/cmdline:iwcmdline",
@@ -2166,6 +2187,7 @@ cc_binary(
         "rxn_signature.cc",
     ],
     deps = [
+        ":reaction_context",
         "//Foundational/accumulator",
         "//Foundational/cmdline:iwcmdline",
         "//Foundational/iw_tdt",

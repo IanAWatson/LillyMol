@@ -8,6 +8,9 @@ from __future__ import annotations
 
 import argparse
 import base64
+from collections import Counter
+import csv
+from itertools import combinations
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import difflib
@@ -43,7 +46,8 @@ RING = {'ring_replacement', 'ring_replacement_inexact'}
 PARENT = {'minor_changes', 'medchem_wizard'}
 FORMULA_LIMIT_GENERATORS = {'medchem_wizard', 'minor_changes', 'sidechain_switcheroo',
                             'substituent_identification', 'ring_replacement', 'safe_generate'}
-CLEAN = shlex.split('-V -g all -I change -f lod')
+CLEAN = shlex.split('-V -g all -I change -f lod -i ICTE')
+READ_SMILES = shlex.split('-i smi -i ICTE')
 CHECKSUM_ALGORITHM = 'blake2b-64'
 # Stable codes, not hashes: provenance tokens cannot collide. Keep these codes
 # unchanged if the generator ordering or names change in a future version.
@@ -301,25 +305,29 @@ def job(root, name):
             for output in stage.get('outputs', []):
                 (directory / output).unlink(missing_ok=True)
             pipeline([stage['argv']], directory, stage['stdout'], manifest)
-        # Fileconv performs the shared chemistry cleanup, while the generator
-        # and deduplicator can run concurrently through pipes.
+        # Fileconv performs the shared chemistry cleanup. Exact ring replacement
+        # bypasses per-job uniqueness; final cross-generator grouping still
+        # removes duplicates. Other generators overlap cleanup and uniqueness.
         commands = [spec['argv'], [tool(manifest, 'fileconv'), *CLEAN, '-i', 'smi', '-S', '-', '-']]
         tagger = [*driver(manifest), '_tag', '--run-dir', '..', '--generator', name]
         if manifest['provenance'] == 'parents' and name in PARENT:
-            commands += [tagger, [tool(manifest, 'common_names'), '-f', '-D', '|', '-i', 'smi', '-']]
+            commands += [tagger, [tool(manifest, 'common_names'), '-f', '-D', '|', *READ_SMILES, '-']]
         else:
-            commands.append([tool(manifest, 'unique_molecules'), '-i', 'smi', '-S', '-', '-'])
+            if name != 'ring_replacement':
+                commands.append([tool(manifest, 'unique_molecules'), *READ_SMILES, '-S', '-', '-'])
             if manifest['provenance'] != 'none':
                 commands.append(tagger)
         pipeline(commands, directory, 'products.tmp.smi', manifest)
         (directory / 'failed.json').unlink(missing_ok=True)
         (directory / 'products.tmp.smi').replace(directory / 'products.smi')
-        counts = {'clean_unique': sum(1 for _ in records(directory / 'products.smi'))}
+        counts = {'clean_products': sum(1 for _ in records(directory / 'products.smi'))}
+        if name != 'ring_replacement':
+            counts['clean_unique'] = counts['clean_products']
         current = 'products.smi'
         if name not in RING:
             for index, filt in enumerate(manifest['filters']):
                 output = f'filter_{index}.smi'
-                if counts.get('filter_' + str(index-1), counts['clean_unique']) == 0:
+                if counts.get('filter_' + str(index-1), counts['clean_products']) == 0:
                     (directory / output).touch()
                 else:
                     pipeline([[tool(manifest, 'gfp_make.sh'), *filt['make'], current],
@@ -362,7 +370,7 @@ def group(manifest, directory, source, output):
         (directory / output).touch()
         return
     worker = 'unique_molecules' if manifest['provenance'] == 'none' else 'common_names'
-    args = [] if worker == 'unique_molecules' else ['-f', '-D', '|']
+    args = [*READ_SMILES] if worker == 'unique_molecules' else ['-f', '-D', '|', *READ_SMILES]
     if worker == 'unique_molecules' and not manifest['include_start']:
         args += ['-p', '../prepared_start.smi']
     # A relative executable symlink also keeps paths containing spaces out of
@@ -374,12 +382,104 @@ def group(manifest, directory, source, output):
             and manifest['dedup_threads'] > 1):
         command = [tool(manifest, 'unique_molecules_parallel.sh'), '-thr',
                    str(manifest['dedup_threads']), '-exe', './dedup_worker', '-tmpdir',
-                   'sort_tmp', '-S', 'grouped', *args, source]
+                   'sort_tmp', '-S', 'grouped', '-msort', '-i', 'ICTE', '-msort', *args, source]
         pipeline([command], directory, 'dedup_stdout.log', manifest)
         (directory / 'grouped.smi').replace(directory / output)
     else:
         pipeline([[tool(manifest, worker), *args, '-S', '-', source]],
                  directory, output, manifest)
+
+
+REPORT_FILES = ('provenance_summary.tsv', 'provenance_overlap.tsv',
+                'provenance_combinations.tsv')
+
+
+class ProvenanceStatistics:
+    """Bounded counters: one entry per distinct combination, never per molecule."""
+
+    def __init__(self, methods=()):
+        self.methods = set(methods)
+        self.counts = Counter()
+        self.total = 0
+
+    def add(self, methods):
+        methods = frozenset(methods)
+        if not methods or methods - set(GENERATORS) - {'starting_set'}:
+            raise ValueError('Invalid or missing provenance methods: ' + repr(sorted(methods)))
+        self.methods.update(methods - {'starting_set'})
+        self.counts[methods] += 1
+        self.total += 1
+
+    def write(self, directory):
+        methods = sorted(self.methods)
+        if any('starting_set' in group for group in self.counts):
+            methods.append('starting_set')
+        counts = {m: sum(n for group, n in self.counts.items() if m in group)
+                  for m in methods}
+
+        def percent(n, denominator):
+            return f'{100 * n / denominator:.3f}' if denominator else '0.000'
+
+        def write_table(filename, header, rows):
+            temporary = directory / (filename + '.tmp')
+            with temporary.open('w', newline='') as stream:
+                writer = csv.writer(stream, delimiter='\t', lineterminator='\n')
+                writer.writerow(header)
+                writer.writerows(rows)
+            temporary.replace(directory / filename)
+
+        write_table(REPORT_FILES[0],
+                    ['method', 'products', 'exclusive', 'shared', 'percent_final'],
+                    ((m, counts[m], self.counts[frozenset([m])],
+                      counts[m] - self.counts[frozenset([m])], percent(counts[m], self.total))
+                     for m in methods))
+        pairs = []
+        # Starting-set membership is reported separately, never as a generator pair.
+        for a, b in combinations(sorted(self.methods), 2):
+            overlap = sum(n for group, n in self.counts.items() if a in group and b in group)
+            union = counts[a] + counts[b] - overlap
+            pairs.append((a, b, overlap, percent(overlap, counts[a]),
+                          percent(overlap, counts[b]),
+                          f'{overlap / union:.6f}' if union else '0.000000'))
+        write_table(REPORT_FILES[1],
+                    ['method_a', 'method_b', 'intersection', 'percent_a', 'percent_b', 'jaccard'], pairs)
+        write_table(REPORT_FILES[2], ['methods', 'products', 'percent_final'],
+                    ((','.join(sorted(group)), n, percent(n, self.total))
+                     for group, n in sorted(self.counts.items(),
+                                            key=lambda item: (-item[1], sorted(item[0])))))
+
+
+def report_provenance(root):
+    """Stream an existing completed run without loading chemistry or old drivers."""
+    root = Path(root).resolve()
+    lock = root / 'collect.lock'
+    fd = os.open(lock, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    os.close(fd)
+    try:
+        manifest = json.loads((root / 'manifest.json').read_text())
+        if manifest['provenance'] == 'none':
+            raise ValueError('Provenance reports unavailable: this run used provenance=none')
+        directory = root / 'final'
+        signature = checksum(root / 'manifest.json', manifest.get('checksum_algorithm', 'sha256'))
+        if not complete(directory, signature):
+            raise RuntimeError('A completed final collection is required for reporting')
+        statistics = ProvenanceStatistics(manifest['jobs'])
+        with (directory / 'provenance.jsonl').open() as stream:
+            for line_number, line in enumerate(stream, 1):
+                try:
+                    row = json.loads(line)
+                    statistics.add(origin['method'] for origin in row['origins'])
+                except (ValueError, KeyError, TypeError) as exc:
+                    raise ValueError(f'Invalid provenance record {line_number}: {exc}') from exc
+        marker = json.loads((directory / 'complete.json').read_text())
+        if statistics.total != marker['molecules']:
+            raise ValueError('Provenance record count does not match final molecule count')
+        statistics.write(directory)
+        algorithm = marker.get('checksum_algorithm', 'sha256')
+        marker['outputs'].update({name: checksum(directory / name, algorithm) for name in REPORT_FILES})
+        save(directory / 'complete.json', marker)
+    finally:
+        lock.unlink()
 
 
 def collect_unlocked(root):
@@ -414,6 +514,7 @@ def collect_unlocked(root):
     group(manifest, directory, 'combined.smi', 'grouped.tmp.smi')
     parents = json.loads((root / 'parents.json').read_text())
     count = 0
+    statistics = ProvenanceStatistics(manifest['jobs'])
     with (directory / 'molecules.tmp.smi').open('w') as out, \
          (directory / 'provenance.tmp.jsonl').open('w') as provenance:
         for smi, label in records(directory / 'grouped.tmp.smi'):
@@ -429,6 +530,7 @@ def collect_unlocked(root):
             annotation = ','.join(methods)
             print(smi, identifier + (' ' + annotation if annotation else ''), file=out)
             if origins:
+                statistics.add(methods)
                 details = []
                 for method, parent in sorted({(m,p) for m,p,_ in origins}):
                     entry = {'method': method}
@@ -442,8 +544,12 @@ def collect_unlocked(root):
     for name in ('molecules', 'provenance'):
         suffix = 'smi' if name == 'molecules' else 'jsonl'
         (directory / f'{name}.tmp.{suffix}').replace(directory / f'{name}.{suffix}')
+    outputs = ['molecules.smi', 'provenance.jsonl']
+    if manifest['provenance'] != 'none':
+        statistics.write(directory)
+        outputs.extend(REPORT_FILES)
     save(directory / 'complete.json', dict(checksum_algorithm=CHECKSUM_ALGORITHM, manifest_checksum=signature, molecules=count,
-         outputs={x: checksum(directory / x) for x in ('molecules.smi', 'provenance.jsonl')}))
+         outputs={x: checksum(directory / x) for x in outputs}))
     print(f'{count} molecules written to {directory / "molecules.smi"}')
 
 
@@ -517,7 +623,7 @@ def prepare(args):
     config = json.loads(args.config.read_text()) if args.config else {}
     allowed = {'generators', 'options', 'filters', 'provenance', 'prefix', 'include_start',
                'dedup_threads', 'parallel_min_records', 'ring_files', 'substituent_database',
-               'safe_libraries', 'max_formula_difference'}
+               'safe_libraries', 'remove_chirality', 'max_formula_difference'}
     if not isinstance(config, dict):
         raise ValueError('Configuration must be an object')
     if set(config) - allowed:
@@ -533,6 +639,11 @@ def prepare(args):
         raise ValueError('Unknown generator in options')
     options = {name: option_arguments(value, f'options.{name}')
                for name, value in options.items()}
+    remove_chirality = config.get('remove_chirality', False)
+    if type(remove_chirality) is not bool:
+        raise ValueError('remove_chirality must be a boolean')
+    if getattr(args, 'remove_chirality', None) is not None:
+        remove_chirality = args.remove_chirality
     maximum = validate_formula_difference(config.get('max_formula_difference'))
     if getattr(args, 'max_formula_difference', None) is not None:
         maximum = validate_formula_difference(args.max_formula_difference)
@@ -544,7 +655,7 @@ def prepare(args):
                     python_version=sys.version, created_unix=time.time(),
                     provenance=config.get('provenance', 'methods'), prefix=config.get('prefix', 'GEN'),
                     include_start=config.get('include_start', False),
-                    max_formula_difference=maximum,
+                    remove_chirality=remove_chirality, max_formula_difference=maximum,
                     dedup_threads=config.get('dedup_threads', 8),
                     parallel_min_records=config.get('parallel_min_records', 10000),
                     filters=config.get('filters', []), jobs={}, tools={}, resources={})
@@ -690,8 +801,11 @@ def prepare(args):
         if ring_paths:
             (root / 'ring_files.list').write_text(''.join(path + '\n' for path in ring_paths))
         manifest['input'] = dict(path=str(args.input.resolve()), checksum=input_digest)
-        pipeline([[tool(manifest, 'fileconv'), *CLEAN, '-S', '-', str(args.input.resolve())],
-                  [tool(manifest, 'unique_molecules'), '-i', 'smi', '-S', '-', '-']],
+        starting_cleanup = [*CLEAN]
+        if remove_chirality:
+            starting_cleanup += shlex.split('-s remove')
+        pipeline([[tool(manifest, 'fileconv'), *starting_cleanup, '-S', '-', str(args.input.resolve())],
+                  [tool(manifest, 'unique_molecules'), *READ_SMILES, '-S', '-', '-']],
                  root, 'clean_start.smi', manifest, log='prepare.log')
         parents = {}
         with (root / 'prepared_start.smi').open('w') as out:
@@ -742,7 +856,7 @@ def main():
               'Use --substituent-database to supply a broader library, for example from ChEMBL.\n')
     parser = argparse.ArgumentParser(description=__doc__, epilog=epilog,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('mode', nargs='?', choices=['run','prepare','execute','collect','_job','_tag'], default='run')
+    parser.add_argument('mode', nargs='?', choices=['run','prepare','execute','collect','report','_job','_tag'], default='run')
     parser.add_argument('--input', type=Path, help='Starting molecule file (prepare/run)')
     parser.add_argument('--run-dir', type=Path, required=True, help='Run directory; may already contain config/input files, but must not contain a previous run for prepare')
     parser.add_argument('--config', type=Path, help='JSON configuration; paths relative to its directory')
@@ -753,9 +867,18 @@ def main():
     parser.add_argument('--max-formula-difference', type=formula_difference_argument, metavar='N',
                         help='Maximum native formula difference for supported generators (prepare/run); '
                              'overrides JSON and per-generator cutoffs; otherwise retain native settings')
+    chirality = parser.add_mutually_exclusive_group()
+    chirality.add_argument('--remove-chirality', dest='remove_chirality',
+                           action='store_true', default=None,
+                           help='Remove chirality from starting molecules before deduplication (prepare/run); overrides JSON')
+    chirality.add_argument('--keep-chirality', dest='remove_chirality',
+                           action='store_false', default=None,
+                           help='Retain starting-molecule chirality, overriding JSON remove_chirality (prepare/run)')
     parser.add_argument('-parallel', '--parallel', type=int, default=1, help='Concurrent generator jobs (default 1)')
     parser.add_argument('--generator', choices=GENERATORS, help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.remove_chirality is not None and args.mode not in ('run', 'prepare'):
+        parser.error('chirality options apply only during prepare/run; prepare a new run to change this setting')
     if args.max_formula_difference is not None and args.mode not in ('run', 'prepare'):
         parser.error('--max-formula-difference applies only during prepare/run; '
                      'prepare a new run to change this setting')
@@ -768,6 +891,9 @@ def main():
         job(args.run_dir, args.generator)
         return
     root = args.run_dir
+    if args.mode == 'report':
+        report_provenance(root)
+        return
     if args.mode in ('execute', 'collect'):
         saved_driver = root.resolve() / 'driver.py'
         if saved_driver != Path(__file__).resolve():

@@ -157,6 +157,7 @@ all defaults. These are the complete set of accepted top-level keys:
 | `provenance` | String | `"methods"` | `"none"`, `"methods"` or `"parents"`; controls the names and provenance records described in [Provenance](#provenance). |
 | `prefix` | String | `"GEN"` | Prefix for sequential product IDs, for example `GEN000000001`. Must be nonempty and contain only letters `A–Z`/`a–z`, digits, `_`, `.` or `-`. |
 | `include_start` | Boolean | `false` | Include the prepared starting molecules in the final set. Otherwise exclude them, even if a generator rediscovers them. |
+| `remove_chirality` | Boolean | `false` | Remove atom-centred chirality from starting molecules using `fileconv -s remove`, before initial deduplication. `--remove-chirality` and `--keep-chirality` override the JSON setting during prepare/run. |
 | `max_formula_difference` | Nonnegative integer up to 4294967295, or `null` | `null` | Apply a common native formula cutoff to supported generators. `--max-formula-difference N` overrides this field; the common value overrides per-generator cutoff flags. See [Maximum formula difference](#maximum-formula-difference). |
 | `dedup_threads` | Integer greater than zero | `8` | Worker count for final parallel grouping/deduplication. Set to `1` for serial grouping. This is independent of local generator-job concurrency. |
 | `parallel_min_records` | Integer greater than zero | `10000` | Minimum number of combined records before using parallel final grouping. Parallel grouping also requires at least twice `dedup_threads` records. This counts records before final deduplication, including provenance/acceptance records. |
@@ -367,11 +368,12 @@ database; do not put native `-d` or `-B` flags in the generator's `options`.
 
 ## Cleanup and structural identity
 
-Starting molecules and products use the same
-[fileconv](../Molecule_Tools/fileconv.md) cleanup:
+Starting molecules and products share the following
+[fileconv](../Molecule_Tools/fileconv.md) cleanup; preparation can additionally
+remove chirality from the starting molecules:
 
 ```bash
-fileconv -V -g all -I change -f lod ...
+fileconv -V -g all -I change -f lod -i ICTE ...
 ```
 
 This discards abnormal valences, applies standardisation, removes isotopes and
@@ -381,12 +383,44 @@ isotopes. Isotope-sensitive applications need a different policy. Starting-set
 duplicates are collapsed, retaining the first name. Products are compared using
 LillyMol unique SMILES, retaining stereochemistry.
 
-Generation, cleanup and per-job deduplication form a pipeline. Parent tracking
-uses [common_names](../Molecule_Tools/common_names.md) where needed; otherwise
-[unique_molecules](../Molecule_Tools/unique_molecules.md) suppresses
-duplicates. Names are converted to unambiguous internal tokens before cross-job
-grouping; original names containing spaces or punctuation cannot collide with
-provenance delimiters.
+To remove starting-molecule chirality, set `"remove_chirality": true` in the
+configuration or use:
+
+```bash
+generate_molecules.sh --remove-chirality --config config.json \
+  --input start.smi --run-dir generated_achiral prepare
+```
+
+The command-line setting takes precedence. `--keep-chirality` overrides a true
+JSON setting. Without either setting, starting chirality is retained. Removal
+adds `-s remove` only to starting-set preparation, before deduplication, parent
+ID assignment and reference fingerprint generation. This can merge enantiomers
+or other stereoisomers; the first input name is retained. Generators see the
+resulting prepared molecules. The shared product cleanup retains any chirality
+present in their output.
+
+The resolved setting is saved in `manifest.json`. These switches apply to
+`prepare`/`run`; prepare a fresh run to change chirality handling after preparation.
+
+Generation, cleanup and per-job deduplication form a pipeline. Exact
+`ring_replacement` bypasses the immediate `unique_molecules` step to avoid an
+additional in-memory uniqueness table. Its products are still cleaned, tagged
+when requested, and deduplicated during final cross-generator grouping.
+Other jobs use [common_names](../Molecule_Tools/common_names.md) for parent
+tracking where needed; otherwise
+[unique_molecules](../Molecule_Tools/unique_molecules.md) suppresses duplicates.
+Names are converted to unambiguous internal tokens before cross-job grouping;
+original names containing spaces or punctuation cannot collide with provenance
+delimiters.
+
+Shared cleanup and every workflow uniqueness invocation use `-i ICTE`, including
+starting-set preparation, serial final grouping, and parallel workers. The
+parallel sorting stage receives it through `-msort -i ICTE -msort`. Invalid
+connection tables, including unparseable chirality, are reported in the stage's
+log and skipped while processing continues. This does not suppress failures such
+as missing input files or an executable exiting unsuccessfully. `common_names`
+workers use the same input-error policy. Existing prepared runs retain their
+saved driver; prepare a fresh run to use these defaults.
 
 Large final sets use
 [unique_molecules_parallel.sh](../Molecule_Tools/unique_molecules_parallel.md),
@@ -421,6 +455,47 @@ acceptance. If Minor Changes produces a molecule that fails the distance filters
 but ring replacement produces the same molecule, the molecule survives and both
 methods are recorded. Detailed reaction names and generator-specific raw product
 names are not preserved in the final provenance table.
+
+### Provenance diagnostics
+
+Collection automatically writes three tab-separated reports in `final/` when
+provenance is enabled:
+
+- `provenance_summary.tsv`: unique final products attributed to each method,
+  exclusive products, shared products, and percentage of the final collection.
+  Enabled methods with no products are included.
+- `provenance_overlap.tsv`: each pair of generators, their intersection count,
+  percentage of each generator's products in that intersection, and Jaccard
+  similarity (intersection divided by union).
+- `provenance_combinations.tsv`: exact method combinations and their counts,
+  including combinations involving three or more methods.
+
+Repeated discoveries by the same method, including different parents, count once
+per final molecule. These reports describe **retained final molecules**, not all
+products before filtering. As with the JSONL, attribution records discovery:
+a method may receive credit even when another method qualified that molecule
+for acceptance.
+
+`starting_set` has its own summary row when present and appears explicitly in
+exact combinations; it is excluded from generator-pair comparisons. An exclusive
+product has only that one provenance source, including starting-set membership.
+Percentages use the entire final collection as denominator, including any
+starting-only molecules. Zero denominators produce zero. Counts in the exact
+combination report sum to the number of final molecules; method counts can overlap.
+
+To produce or regenerate reports for a completed run, including runs prepared
+with an older driver:
+
+```shell
+generate_molecules.sh --run-dir generated report
+```
+
+This streams `final/provenance.jsonl`, retaining only counters for method
+combinations, so memory use does not grow with the number of molecules. It checks
+the completed output checksums and record count, needs no chemistry executables,
+and does not rerun generators. Each JSONL record represents one unique final
+molecule. Reports are unavailable with `provenance: "none"`; collection omits
+them and the explicit `report` command gives an error.
 
 ### Compact provenance and checksums
 
@@ -478,7 +553,11 @@ The example applies a fast
 [formula fingerprint](../Molecule_Tools/formula_fingerprint.md) first, followed by EC3. The formula
 filter is an independent selection criterion, **not** a guaranteed lossless bound
 on EC distance. Choose thresholds empirically. Counts after every stage are saved
-in each job's `complete.json` alongside elapsed time and the unique product count.
+in each job's `complete.json` alongside elapsed time and product counts.
+`counts.clean_products` counts records after cleanup and optional per-job
+uniqueness; `counts.clean_unique` is also supplied for jobs that perform that
+uniqueness step. Exact ring replacement omits `clean_unique`, since duplicates
+may remain until final grouping.
 
 **Both ring-replacement generators bypass all distance stages.** Acceptance is
 resolved before final structural deduplication, so their exemption is not lost

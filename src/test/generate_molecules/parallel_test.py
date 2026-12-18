@@ -26,6 +26,7 @@ from pathlib import Path
 if os.environ.get('FAIL_SORT'):
     raise SystemExit(6)
 args=sys.argv
+assert args[args.index('-i')+1] == 'ICTE'
 prefix=args[args.index('-D')+1]
 Path(prefix+'0.smi').write_text('CC a\\n')
 Path(prefix+'1.smi').write_text('')
@@ -38,6 +39,7 @@ from pathlib import Path
 if os.environ.get('FAIL_WORKER'):
     raise SystemExit(7)
 assert sys.argv[sys.argv.index('-s')+1] == '[N;H>0]'
+assert sys.argv[sys.argv.index('-i')+1] == 'ICTE'
 stem=sys.argv[sys.argv.index('-S')+1]
 Path(stem+'.smi').write_text(Path(sys.argv[-1]).read_text())
 ''')
@@ -49,6 +51,7 @@ Path(stem+'.smi').write_text(Path(sys.argv[-1]).read_text())
         env = dict(os.environ, PATH=str(self.bin)+os.pathsep+os.environ['PATH'], **extra)
         return subprocess.run(['ruby', str(WRAPPER), '-thr', '2', '-exe', str(self.worker),
              '-tmpdir', 'temporary files', '-S', 'output molecules', '-s', '[N;H>0]',
+             '-msort', '-i', 'ICTE', '-msort', '-i', 'ICTE',
              '-p', 'previous.smi', 'input molecules.smi'], cwd=self.root, env=env,
              capture_output=True, text=True)
 

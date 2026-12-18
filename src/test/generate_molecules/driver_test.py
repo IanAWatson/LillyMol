@@ -2,6 +2,7 @@
 """Standard-library tests for the generator driver's execution and collection."""
 import base64
 import contextlib
+import csv
 import hashlib
 import importlib.util
 import io
@@ -81,6 +82,61 @@ class DriverTest(unittest.TestCase):
             groups.setdefault(smi, []).append(name)
         (directory / output).write_text(''.join(f'{smi} {"|".join(names)}\n'
                                                 for smi, names in groups.items()))
+
+    def test_provenance_statistics(self):
+        stats = driver.ProvenanceStatistics(['minor_changes', 'ring_replacement', 'safe_generate'])
+        stats.add(['minor_changes', 'minor_changes'])
+        stats.add(['minor_changes', 'ring_replacement'])
+        stats.add(['minor_changes', 'ring_replacement', 'starting_set'])
+        stats.add(['starting_set'])
+        stats.write(self.root)
+        def rows(name):
+            with (self.root / name).open() as stream:
+                return list(csv.DictReader(stream, delimiter='\t'))
+        summary = {r['method']: r for r in rows(driver.REPORT_FILES[0])}
+        self.assertEqual(summary['minor_changes']['products'], '3')
+        self.assertEqual(summary['minor_changes']['exclusive'], '1')
+        self.assertEqual(summary['minor_changes']['shared'], '2')
+        self.assertEqual(summary['minor_changes']['percent_final'], '75.000')
+        self.assertEqual(summary['safe_generate']['products'], '0')
+        pairs = rows(driver.REPORT_FILES[1])
+        self.assertEqual(len(pairs), 3)
+        pair = pairs[0]
+        self.assertEqual(pair['intersection'], '2')
+        self.assertEqual(pair['percent_a'], '66.667')
+        self.assertEqual(pair['percent_b'], '100.000')
+        self.assertEqual(pair['jaccard'], '0.666667')
+        self.assertEqual(sum(int(r['products']) for r in rows(driver.REPORT_FILES[2])), 4)
+        with self.assertRaises(ValueError):
+            stats.add(['unknown'])
+        empty = driver.ProvenanceStatistics(['minor_changes'])
+        empty.write(self.root)
+        self.assertEqual(rows(driver.REPORT_FILES[0])[0]['percent_final'], '0.000')
+
+    def test_report_existing_collection(self):
+        self.fake_completed_job('minor_changes', ['CC', 'CCC'], ['CC', 'CCC'])
+        self.finish_markers()
+        with patch.object(driver, 'group', self.exact_string_group), contextlib.redirect_stdout(io.StringIO()):
+            driver.collect(self.root)
+        directory = self.root / 'final'
+        expected = {name: (directory / name).read_bytes() for name in driver.REPORT_FILES}
+        # Simulate an older completed run that has provenance but no reports.
+        marker = json.loads((directory / 'complete.json').read_text())
+        for name in driver.REPORT_FILES:
+            marker['outputs'].pop(name)
+            (directory / name).unlink()
+        driver.save(directory / 'complete.json', marker)
+        driver.report_provenance(self.root)
+        self.assertEqual(expected, {name: (directory / name).read_bytes() for name in driver.REPORT_FILES})
+        self.assertTrue(driver.complete(directory, driver.checksum(self.root / 'manifest.json')))
+        self.assertFalse((self.root / 'collect.lock').exists())
+
+    def test_report_without_provenance(self):
+        self.manifest['provenance'] = 'none'
+        self.save_manifest()
+        with self.assertRaisesRegex(ValueError, 'unavailable'):
+            driver.report_provenance(self.root)
+        self.assertFalse((self.root / 'collect.lock').exists())
 
     def test_ring_exemption_retains_other_discoveries_and_excludes_start(self):
         self.fake_completed_job('minor_changes', ['C', 'CC', 'CCC'], [])
@@ -315,6 +371,36 @@ class DriverTest(unittest.TestCase):
         self.assertEqual(filename, '/db/library with spaces.bdb')
         self.assertEqual(stages, [])
 
+    def test_serial_and_parallel_grouping_ignore_structure_errors(self):
+        for provenance in ('none', 'methods'):
+            for parallel in (False, True):
+                with self.subTest(provenance=provenance, parallel=parallel):
+                    directory = self.root / f'group_{provenance}_{parallel}'
+                    directory.mkdir()
+                    (directory / 'combined.smi').write_text('CC record\n' * 4)
+                    manifest = dict(self.manifest, provenance=provenance,
+                                    dedup_threads=2 if parallel else 1,
+                                    parallel_min_records=1)
+                    manifest['tools'] = {name: '/bin/true' for name in
+                                         ('unique_molecules', 'common_names',
+                                          'unique_molecules_parallel.sh')}
+                    captured = []
+
+                    def pipeline(commands, cwd, output, manifest):
+                        captured.extend(commands)
+                        (cwd / ('grouped.smi' if parallel else output)).write_text('CC record\n')
+
+                    with patch.object(driver, 'pipeline', side_effect=pipeline):
+                        driver.group(manifest, directory, 'combined.smi', 'grouped.tmp.smi')
+                    self.assertEqual(len(captured), 1)
+                    command = captured[0]
+                    self.assertIn(('-i', 'ICTE'), list(zip(command, command[1:])))
+                    if parallel:
+                        first = command.index('-msort')
+                        second = command.index('-msort', first + 1)
+                        self.assertEqual(command[first + 1:second], ['-i', 'ICTE'])
+                        self.assertIn(('-i', 'ICTE'), list(zip(command[second + 1:], command[second + 2:])))
+
     def test_failed_job_cannot_publish_completion_and_can_retry(self):
         shutil.copyfile(SCRIPT, self.root / 'driver.py')
         passthrough = self.root / 'passthrough'
@@ -379,19 +465,26 @@ class RingListPreparationTest(unittest.TestCase):
         self.source = self.root / 'input.smi'
         self.source.write_text('CC parent\n')
 
-    def prepare(self, config, label, max_formula_difference=None):
+    def prepare(self, config, label, remove_chirality=None, native=False, max_formula_difference=None):
         from argparse import Namespace
         filename = self.root / (label + '.json')
         filename.write_text(json.dumps(config))
         args = Namespace(config=filename, home=self.home, bindir=self.bindir,
                          input=self.source, run_dir=self.root / label,
-                         substituent_database=None,
+                         remove_chirality=remove_chirality, substituent_database=None,
                          max_formula_difference=max_formula_difference)
 
+        self.preparation_commands = []
 
         def clean(commands, directory, output, manifest, **kwargs):
+            self.preparation_commands.extend(commands)
+            for command in commands:
+                self.assertIn(('-i', 'ICTE'), list(zip(command, command[1:])))
             (directory / output).write_text(self.source.read_text())
 
+        if native:
+            with contextlib.redirect_stdout(io.StringIO()):
+                return driver.prepare(args)
         with patch.object(driver, 'pipeline', side_effect=clean), contextlib.redirect_stdout(io.StringIO()):
             return driver.prepare(args)
 
@@ -468,6 +561,56 @@ class RingListPreparationTest(unittest.TestCase):
                 contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             driver.main()
 
+    def test_chirality_defaults_and_cli_overrides(self):
+        for index, (configured, override, expected) in enumerate([
+                (None, None, False), (True, None, True), (False, None, False),
+                (True, False, False), (False, True, True)]):
+            with self.subTest(configured=configured, override=override):
+                config = {'generators': ['ring_replacement']}
+                if configured is not None:
+                    config['remove_chirality'] = configured
+                root = self.prepare(config, f'chirality_{index}', remove_chirality=override)
+                manifest = json.loads((root / 'manifest.json').read_text())
+                self.assertIs(manifest['remove_chirality'], expected)
+                pairs = list(zip(self.preparation_commands[0], self.preparation_commands[0][1:]))
+                self.assertEqual(('-s', 'remove') in pairs, expected)
+                self.assertNotIn('-s', driver.CLEAN)
+
+    def test_chirality_config_requires_a_boolean(self):
+        for value in ('true', 1, None, []):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, 'remove_chirality must be a boolean'):
+                self.prepare({'generators': ['ring_replacement'], 'remove_chirality': value}, 'invalid')
+
+    def test_chirality_command_line_switches(self):
+        for flag, expected in [('--remove-chirality', True), ('--keep-chirality', False)]:
+            captured = []
+            argv = [str(SCRIPT), 'prepare', '--input', str(self.source),
+                    '--run-dir', str(self.root / 'cli'), flag]
+            with patch.object(sys, 'argv', argv), patch.object(driver, 'prepare',
+                    side_effect=lambda args: captured.append(args.remove_chirality)):
+                driver.main()
+            self.assertEqual(captured, [expected])
+        argv = [str(SCRIPT), 'execute', '--run-dir', str(self.root / 'cli'), '--remove-chirality']
+        with patch.object(sys, 'argv', argv), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            driver.main()
+
+    def test_removing_chirality_collapses_starting_enantiomers(self):
+        if not all((NATIVE_BIN / name).is_file() for name in ('fileconv', 'unique_molecules')):
+            self.skipTest('Native input tools are unavailable')
+        for name in ('fileconv', 'unique_molecules'):
+            tool = self.bindir / name
+            tool.unlink()
+            tool.symlink_to(NATIVE_BIN / name)
+        self.source.write_text('N[C@H](C)C(=O)O first\nN[C@@H](C)C(=O)O second\n')
+        for remove in (False, True):
+            root = self.prepare({'generators': ['ring_replacement'], 'remove_chirality': remove},
+                                f'native_{remove}', native=True)
+            rows = list(driver.records(root / 'prepared_start.smi'))
+            self.assertEqual(len(rows), 1 if remove else 2)
+            self.assertEqual('@' in (root / 'prepared_start.smi').read_text(), not remove)
+            if remove:
+                self.assertEqual(list(json.loads((root / 'parents.json').read_text()).values()), ['first'])
+
     def test_default_and_explicit_ring_files_use_one_pooled_stage(self):
         for explicit in (False, True):
             with self.subTest(explicit=explicit):
@@ -510,6 +653,66 @@ class RingListPreparationTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'ring_files.list'), driver.prepare_directory(root):
             self.fail('existing run resource must not be overwritten')
         self.assertEqual(listing.read_text(), 'my existing data\n')
+
+
+NATIVE_BIN = HOME / 'src/bazel-bin/Molecule_Tools'
+
+
+@unittest.skipUnless(all((NATIVE_BIN / tool).is_file() for tool in
+                         ('fileconv', 'unique_molecules', 'common_names')),
+                     'Native molecule tools needed for malformed-input integration tests')
+class NativeInputErrorsTest(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix='generator input errors ')
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        (self.root / 'prepared_start.smi').write_text('C LMSTART000000001\n')
+        driver.save(self.root / 'parents.json', {'LMSTART000000001': 'parent'})
+        shutil.copyfile(SCRIPT, self.root / 'driver.py')
+        self.manifest = dict(checksum_algorithm=driver.CHECKSUM_ALGORITHM, home=str(HOME),
+                             bindir=str(NATIVE_BIN), python=sys.executable,
+                             resources={}, jobs={}, filters=[], provenance='none',
+                             include_start=True, dedup_threads=1, parallel_min_records=1000,
+                             tools={name: str(NATIVE_BIN / name) for name in
+                                    ('fileconv', 'unique_molecules', 'common_names')},
+                             prepared_checksum=driver.checksum(self.root / 'prepared_start.smi'))
+
+    def test_generator_errors_are_skipped_and_exact_ring_products_are_not_deduplicated(self):
+        for provenance in ('none', 'methods'):
+            for name in ('minor_changes', 'ring_replacement', 'ring_replacement_inexact'):
+                with self.subTest(name=name, provenance=provenance):
+                    directory = self.root / name
+                    directory.mkdir(exist_ok=True)
+                    for filename in ('complete.json', 'products.smi', 'accepted.smi'):
+                        (directory / filename).unlink(missing_ok=True)
+                    manifest = dict(self.manifest, provenance=provenance)
+                    manifest['jobs'] = {name: dict(preparation=[], argv=[sys.executable, '-c',
+                        'print("CC first\\nC1CC broken\\nCC duplicate\\nCO second")'])}
+                    driver.save(self.root / 'manifest.json', manifest)
+                    driver.job(self.root, name)
+                    rows = list(driver.records(directory / 'products.smi'))
+                    self.assertEqual(len(rows), 3 if name == 'ring_replacement' else 2)
+                    self.assertEqual({smi for smi, _ in rows}, {'CC', 'CO'})
+                    log = (directory / 'stderr.log').read_text()
+                    self.assertIn('ICTE', log)
+                    self.assertNotIn('Pipeline failed', log)
+                    status = json.loads((directory / 'complete.json').read_text())
+                    self.assertEqual(status['counts']['clean_products'], len(rows))
+                    self.assertEqual('clean_unique' in status['counts'], name != 'ring_replacement')
+                    if name == 'ring_replacement':
+                        # This job's native pipeline contains only cleanup and
+                        # optional tagging, with no unique_molecules process.
+                        last_command = log.split('\n\n')[-1]
+                        self.assertNotIn(str(NATIVE_BIN / 'unique_molecules'), last_command)
+
+    def test_serial_final_grouping_skips_bad_structures(self):
+        for provenance in ('none', 'methods'):
+            directory = self.root / ('final_' + provenance)
+            directory.mkdir()
+            (directory / 'combined.smi').write_text('CC first\nC1CC broken\nCC duplicate\nCO second\n')
+            driver.group(dict(self.manifest, provenance=provenance), directory,
+                         'combined.smi', 'grouped.smi')
+            self.assertEqual(len(list(driver.records(directory / 'grouped.smi'))), 2)
 
 
 if __name__ == '__main__':

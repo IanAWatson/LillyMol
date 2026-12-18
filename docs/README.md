@@ -480,6 +480,11 @@ Use the [36 native synthesis templates](Molecule_Tools/autoclickchem_reactions.m
 with supplied examples, documented corrections and Apache 2.0 source attribution.
 Includes epoxide chemistry, substitutions, acylations and azide/nitrile conversions.
 
+## SAVI-Space reactions
+Use the [initial nine native synthesis templates](Molecule_Tools/savi_reactions.md)
+for building-block enumeration, with source substrate restrictions and examples.
+Includes a full inventory of the 53-family source collection and CC BY 4.0 attribution.
+
 ## mispredicted
 Across prediction files, identify molecules with large average prediction errors.
 See [mispredicted](Utilities/mispredicted.md) for input formats, minimum prediction

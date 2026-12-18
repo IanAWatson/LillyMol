@@ -1,0 +1,23 @@
+# Native SAVI-Space adaptation, CC BY 4.0; see ../NOTICE.md.
+# Atom-map labels are annotations; directive indices are query positions.
+# Scaffold: 0=N:1. External sidechain 1: 0=aryl C:5, 1=Br.
+# Fixed sidechain 2: 0=S, 1-2=O.
+# Net transformation; SO2 introduction and activating chemistry are implicit.
+name: "savi_6029_aryl_bromide_sulfonamide"
+scaffold {
+  id: 0
+  smarts: "[#7;!H0:1]"
+  match_conditions { find_unique_embeddings: false embeddings_can_overlap: true combinatorial_expansion_of_scaffold_hits: -1 }
+}
+sidechain {
+  id: 1
+  smarts: "[#6;a:5]-[Br]"
+  remove_atom: 1
+}
+sidechain {
+  id: 2
+  reagent: "S(=O)=O"
+  smarts: "S(=O)=O"
+  join { a1: 0 a2: 0 btype: SS_SINGLE_BOND }
+  join { c1 { component: 1 atom: 0 } a2: 0 btype: SS_SINGLE_BOND }
+}

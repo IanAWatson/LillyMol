@@ -1,0 +1,29 @@
+# Native SAVI-Space adaptation, CC BY 4.0; see ../NOTICE.md.
+# Atom-map labels are annotations; directive indices are query positions.
+# Scaffold: 0=aryl C:1, 1=halogen. Sidechain: 0=aryl C:2, 1=B, 2-3=OH.
+# KILL: higher-priority halogens are forbidden anywhere in either input.
+name: "savi_6006_suzuki_cl"
+scaffold {
+  id: 0
+  query { query {
+    smarts: "[#6;a:1]-[Cl]"
+    required_molecular_properties {
+      elements_needed { atomic_number: 35 max_hits_needed: 0 }
+      elements_needed { atomic_number: 53 max_hits_needed: 0 }
+    }
+  } }
+  remove_atom: 1
+  match_conditions { find_unique_embeddings: false embeddings_can_overlap: true combinatorial_expansion_of_scaffold_hits: -1 }
+}
+sidechain {
+  id: 1
+  query { query {
+    smarts: "[#6;a:2]-[B](-[#8;H1])-[#8;H1]"
+    required_molecular_properties {
+      elements_needed { atomic_number: 35 max_hits_needed: 0 }
+      elements_needed { atomic_number: 53 max_hits_needed: 0 }
+    }
+  } }
+  remove_atom: [1, 2, 3]
+  join { a1: 0 a2: 0 btype: SS_SINGLE_BOND }
+}

@@ -1,0 +1,27 @@
+# Native SAVI-Space adaptation, CC BY 4.0; see ../NOTICE.md.
+# Atom-map labels are annotations; directive indices are query positions.
+# Scaffold: 0=S:1, 1-2=O:2-3, 3=N:4. Sidechain: 0=acyl C:5, 1=O:6, 2=OH.
+# KILL 0: require a carbon substituent outside the matched sulfonamide.
+# KILL 1: reject an aliphatic substituent bearing an adjacent heteroatom.
+name: "savi_7009_acylsulfonamide"
+scaffold {
+  id: 0
+  query { query {
+    smarts: "[#16:1](=[#8:2])(=[#8:3])-[#7;H2:4]"
+    environment {
+      attachment { attachment_point: 0 btype: SS_SINGLE_BOND }
+      smarts: "[#6]"
+    }
+    environment_no_match {
+      attachment { attachment_point: 0 btype: SS_SINGLE_BOND }
+      smarts: "[A]~[!#6;!#1]"
+    }
+  } }
+  match_conditions { find_unique_embeddings: false embeddings_can_overlap: true combinatorial_expansion_of_scaffold_hits: -1 }
+}
+sidechain {
+  id: 1
+  smarts: "[#6:5](=[#8:6])-[#8;H1]"
+  remove_atom: 2
+  join { a1: 3 a2: 0 btype: SS_SINGLE_BOND }
+}

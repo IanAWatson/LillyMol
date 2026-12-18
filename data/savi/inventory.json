@@ -1,0 +1,639 @@
+[
+  {
+    "id": 1031,
+    "name": "Paal-Knorr_Pyrrole_Synthesis",
+    "groups": 2,
+    "templates": 4,
+    "kill_statements": 6,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "Pyrrole formation: related to Hartenfeller 21."
+  },
+  {
+    "id": 1039,
+    "name": "Feist_Synthesis_of_Pyrroles",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 13,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "No family correspondence assigned in this initial review."
+  },
+  {
+    "id": 1171,
+    "name": "Hantzsch_Thiazole_Synthesis",
+    "groups": 3,
+    "templates": 3,
+    "kill_statements": 31,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "Thiazole formation: related to Hartenfeller 7."
+  },
+  {
+    "id": 1391,
+    "name": "Allene_2+2_Cycloaddition",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 10,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "No family correspondence assigned in this initial review."
+  },
+  {
+    "id": 1439,
+    "name": "Pyrazoles_from_Beta_Carbonyl_Carboxylic_Acid_Derivatives",
+    "groups": 3,
+    "templates": 3,
+    "kill_statements": 6,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "Pyrazole formation: related to Hartenfeller 19."
+  },
+  {
+    "id": 2201,
+    "name": "Arylpyridines_via_o-Aminocarbonyls",
+    "groups": 3,
+    "templates": 3,
+    "kill_statements": 7,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "Pyridine formation: related to Hartenfeller 24."
+  },
+  {
+    "id": 2218,
+    "name": "Tetrazoles_from_Azide_and_Nitriles",
+    "groups": 6,
+    "templates": 6,
+    "kill_statements": 4,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "Tetrazole formation: related to Hartenfeller 9-11."
+  },
+  {
+    "id": 2230,
+    "name": "Phthalazin-1-ones_from_2-Acylbenzoic_Acids",
+    "groups": 2,
+    "templates": 2,
+    "kill_statements": 18,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "Phthalazinone formation: related to Hartenfeller 20."
+  },
+  {
+    "id": 2238,
+    "name": "Fused_Aryl(23-HR)Pyridines_(Pictet-Spengler)",
+    "groups": 1,
+    "templates": 2,
+    "kill_statements": 9,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "Pictet-Spengler: related to Hartenfeller 1."
+  },
+  {
+    "id": 2267,
+    "name": "Sonogashira_Coupling",
+    "groups": 2,
+    "templates": 2,
+    "kill_statements": 2,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "No family correspondence assigned in this initial review."
+  },
+  {
+    "id": 2269,
+    "name": "Kabbe_Synthesis_of_4-Chromanones",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 7,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "No family correspondence assigned in this initial review."
+  },
+  {
+    "id": 2630,
+    "name": "Benzazepin-2-ones_by_Pictet-Spengler_Reaction",
+    "groups": 2,
+    "templates": 2,
+    "kill_statements": 0,
+    "status": "partial",
+    "native_variants": [
+      {
+        "group": 0,
+        "variant": 0,
+        "file": "native/2630_benzazepinone.textproto"
+      }
+    ],
+    "note": "Only amide group 0/variant 0 converted. Lactim group 1 has a ring-membership constraint on a chain atom; needs separate review.",
+    "related_hartenfeller": "Related to Pictet-Spengler chemistry; a different seven-membered ring endpoint."
+  },
+  {
+    "id": 2684,
+    "name": "Benzo[b]furans_from_2-Hydroxyphenyl_Acetylenes",
+    "groups": 1,
+    "templates": 4,
+    "kill_statements": 0,
+    "status": "partial",
+    "native_variants": [
+      {
+        "group": 0,
+        "variant": 0,
+        "file": "native/2684_acyl_benzofuran.textproto"
+      }
+    ],
+    "note": "Only group 0/variant 0 converted. This requires an explicit O substituent (e.g. methoxy) and retains the r6/fusion restrictions. Broader variants 1-3 are deferred.",
+    "related_hartenfeller": "Benzofuran endpoint related to Hartenfeller 25; different starting groups and acylation."
+  },
+  {
+    "id": 2875,
+    "name": "Copper[I]-catalyzed_azide-alkyne_cycloaddition",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 9,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "Azide/alkyne cycloaddition: related to Hartenfeller 12-14."
+  },
+  {
+    "id": 6003,
+    "name": "Buchwald-Hartwig_Ether_Formation",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 4,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "No family correspondence assigned in this initial review."
+  },
+  {
+    "id": 6004,
+    "name": "Suzuki-Miyaura_Cross-Coupling_(Bromo)",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 1,
+    "status": "native",
+    "native_variants": [
+      {
+        "group": 0,
+        "variant": 0,
+        "file": "native/6004_suzuki_br.textproto"
+      }
+    ],
+    "note": "Iodine forbidden anywhere in either input.",
+    "related_hartenfeller": "Suzuki family: related to Hartenfeller 31; selective halogen exclusions."
+  },
+  {
+    "id": 6005,
+    "name": "Suzuki-Miyaura_Cross-Coupling_(Iodo)",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 0,
+    "status": "native",
+    "native_variants": [
+      {
+        "group": 0,
+        "variant": 0,
+        "file": "native/6005_suzuki_i.textproto"
+      }
+    ],
+    "note": "No separate source KILL statements.",
+    "related_hartenfeller": "Suzuki family: related to Hartenfeller 31; iodine-specific."
+  },
+  {
+    "id": 6006,
+    "name": "Suzuki-Miyaura_Cross-Coupling_(Chloro)",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 1,
+    "status": "native",
+    "native_variants": [
+      {
+        "group": 0,
+        "variant": 0,
+        "file": "native/6006_suzuki_cl.textproto"
+      }
+    ],
+    "note": "Bromine and iodine forbidden anywhere in either input.",
+    "related_hartenfeller": "Suzuki family: related to Hartenfeller 31; selective halogen exclusions."
+  },
+  {
+    "id": 6008,
+    "name": "Suzuki-Miyaura_Cross-Coupling_with_Alkene",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 1,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "No family correspondence assigned in this initial review."
+  },
+  {
+    "id": 6009,
+    "name": "Suzuki-Miyaura_Cross-Coupling_of_Alkenes",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 1,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "No family correspondence assigned in this initial review."
+  },
+  {
+    "id": 6013,
+    "name": "Hiyama_Aryl-Alkenyl_Cross-Coupling",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 2,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "No family correspondence assigned in this initial review."
+  },
+  {
+    "id": 6014,
+    "name": "Hiyama_Non-Aromatic_Cross-Coupling",
+    "groups": 2,
+    "templates": 2,
+    "kill_statements": 2,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "No family correspondence assigned in this initial review."
+  },
+  {
+    "id": 6015,
+    "name": "Hiyama_Allyl_Cross-Coupling",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 2,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "No family correspondence assigned in this initial review."
+  },
+  {
+    "id": 6016,
+    "name": "Hiyama_Carbonylative_Cross-Coupling",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 1,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "No family correspondence assigned in this initial review."
+  },
+  {
+    "id": 6017,
+    "name": "Hiyama_Cross-Coupling_with_Arylhydrazine",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 2,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "No family correspondence assigned in this initial review."
+  },
+  {
+    "id": 6022,
+    "name": "Liebeskind-Srogl_Thioamide_Coupling",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 5,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "No family correspondence assigned in this initial review."
+  },
+  {
+    "id": 6024,
+    "name": "Liebeskind-Srogl_Nitrile_Formation",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 2,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "No family correspondence assigned in this initial review."
+  },
+  {
+    "id": 6025,
+    "name": "Liebeskind-Srogl_Heterocyclic_Coupling",
+    "groups": 2,
+    "templates": 2,
+    "kill_statements": 1,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "No family correspondence assigned in this initial review."
+  },
+  {
+    "id": 6026,
+    "name": "Sulfonamide_Schotten-Baumann",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 0,
+    "status": "native",
+    "native_variants": [
+      {
+        "group": 0,
+        "variant": 0,
+        "file": "native/6026_aryl_sulfonyl_chloride_amine.textproto"
+      }
+    ],
+    "note": "No separate source KILL statements; aryl sulfonyl chloride and N-H substrate.",
+    "related_hartenfeller": "Sulfonamide endpoint related to Hartenfeller 48."
+  },
+  {
+    "id": 6027,
+    "name": "Sulfonamide_Schotten-Baumann_from_Sulfonate",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 0,
+    "status": "native",
+    "native_variants": [
+      {
+        "group": 0,
+        "variant": 0,
+        "file": "native/6027_sulfonic_acid_amine.textproto"
+      }
+    ],
+    "note": "No separate source KILL statements; net sulfonic acid/sulfonate coupling, activation implicit.",
+    "related_hartenfeller": "Sulfonamide endpoint related to Hartenfeller 48; sulfonic acid/sulfonate precursor."
+  },
+  {
+    "id": 6028,
+    "name": "Sulfonamide_Schotten-Baumann_from_Thiol",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 1,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "No family correspondence assigned in this initial review."
+  },
+  {
+    "id": 6029,
+    "name": "Sulfonamide_Schotten-Baumann_from_Aryl_Bromide",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 0,
+    "status": "native",
+    "native_variants": [
+      {
+        "group": 0,
+        "variant": 0,
+        "file": "native/6029_aryl_bromide_sulfonamide.textproto"
+      }
+    ],
+    "note": "No separate source KILL statements; implicit SO2 introduction and activation.",
+    "related_hartenfeller": "Sulfonamide endpoint related to Hartenfeller 48; aryl bromide precursor with implicit SO2 introduction."
+  },
+  {
+    "id": 6031,
+    "name": "Mitsunobu_Reaction",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 11,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "No family correspondence assigned in this initial review."
+  },
+  {
+    "id": 6032,
+    "name": "Mitsunobu_carbon-carbon_bond_formation",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 3,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "No family correspondence assigned in this initial review."
+  },
+  {
+    "id": 6033,
+    "name": "Mitsunobu_SN2'_Reaction",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 4,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "No family correspondence assigned in this initial review."
+  },
+  {
+    "id": 6034,
+    "name": "Mitsunobu_Imide_Reaction",
+    "groups": 2,
+    "templates": 2,
+    "kill_statements": 4,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "Mitsunobu imide: related to Hartenfeller 34."
+  },
+  {
+    "id": 6035,
+    "name": "Mitsunobu_Aryl_Ether_Formation",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 3,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "Mitsunobu aryl ether: related to Hartenfeller 35."
+  },
+  {
+    "id": 6036,
+    "name": "Mitsunobu_Sulfonamide_Reaction",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 2,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "No family correspondence assigned in this initial review."
+  },
+  {
+    "id": 6038,
+    "name": "Ester_or_Amide_or_Thiolester_Formation",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 2,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "No family correspondence assigned in this initial review."
+  },
+  {
+    "id": 6039,
+    "name": "Williamson_Ether_Synthesis",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 1,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "No family correspondence assigned in this initial review."
+  },
+  {
+    "id": 6041,
+    "name": "Buchwald-Hartwig_Reaction_-_Amines",
+    "groups": 1,
+    "templates": 2,
+    "kill_statements": 4,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "Buchwald-Hartwig family: related to Hartenfeller 51."
+  },
+  {
+    "id": 6043,
+    "name": "Buchwald-Hartwig_Reaction_-_Sulfonamides",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 4,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "No family correspondence assigned in this initial review."
+  },
+  {
+    "id": 7005,
+    "name": "Benzimidazoles_from_o-Phenylenediamines",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 10,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "Benzimidazole family: related to Hartenfeller 2."
+  },
+  {
+    "id": 7009,
+    "name": "Acylsulfonamide_from_Sulfonamide_and_Carboxylic_Acid",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 2,
+    "status": "native",
+    "native_variants": [
+      {
+        "group": 0,
+        "variant": 0,
+        "file": "native/7009_acylsulfonamide.textproto"
+      }
+    ],
+    "note": "Both source KILL restrictions implemented per embedding with query environments.",
+    "related_hartenfeller": "No family correspondence assigned in this initial review."
+  },
+  {
+    "id": 7013,
+    "name": "Benzimidazoles_from_o-Phenylenediamines_and_Aldehydes_-_Iodine",
+    "groups": 2,
+    "templates": 2,
+    "kill_statements": 6,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "Benzimidazole family: related to Hartenfeller 3."
+  },
+  {
+    "id": 7014,
+    "name": "Benzimidazoles_from_o-Phenylenediamines_and_Aldehydes_-_Boronic_Acid",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 5,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "Benzimidazole family: related to Hartenfeller 3."
+  },
+  {
+    "id": 7015,
+    "name": "Sulfonamide_from_sulfonic_acid_and_amine",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 2,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "No family correspondence assigned in this initial review."
+  },
+  {
+    "id": 7017,
+    "name": "Sulfonamide_alkylation_with_a_cyclic_ether",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 4,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "No family correspondence assigned in this initial review."
+  },
+  {
+    "id": 7018,
+    "name": "Sulfonamide_acylation",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 2,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "No family correspondence assigned in this initial review."
+  },
+  {
+    "id": 7019,
+    "name": "Wittig_Reaction",
+    "groups": 6,
+    "templates": 6,
+    "kill_statements": 11,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "Wittig family: related to Hartenfeller 50."
+  },
+  {
+    "id": 7020,
+    "name": "Wittig_via_Methoxy-Ylide",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 9,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "No family correspondence assigned in this initial review."
+  },
+  {
+    "id": 7021,
+    "name": "Horner-Wadsworth-Emmons_Olefination",
+    "groups": 1,
+    "templates": 1,
+    "kill_statements": 1,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "No family correspondence assigned in this initial review."
+  },
+  {
+    "id": 7022,
+    "name": "Chan-Lam_coupling",
+    "groups": 2,
+    "templates": 2,
+    "kill_statements": 2,
+    "status": "deferred",
+    "native_variants": [],
+    "note": "Not converted in this initial group.",
+    "related_hartenfeller": "No family correspondence assigned in this initial review."
+  }
+]

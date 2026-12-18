@@ -1,0 +1,15 @@
+# Native SAVI-Space adaptation, CC BY 4.0; see ../NOTICE.md.
+# Atom-map labels are annotations; directive indices are query positions.
+# Scaffold: 0=S:1, 1-2=O:2-3, 3=aryl C:4, 4=Cl. Sidechain: 0=N:5.
+name: "savi_6026_aryl_sulfonyl_chloride_amine"
+scaffold {
+  id: 0
+  smarts: "[#16;H0:1](=[#8:2])(=[#8:3])(-[#6;a:4])-[Cl]"
+  remove_atom: 4
+  match_conditions { find_unique_embeddings: false embeddings_can_overlap: true combinatorial_expansion_of_scaffold_hits: -1 }
+}
+sidechain {
+  id: 1
+  smarts: "[#7;H1,H2:5]"
+  join { a1: 0 a2: 0 btype: SS_SINGLE_BOND }
+}

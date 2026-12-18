@@ -1,0 +1,54 @@
+id	name	groups	templates	kill_statements	status	native_file	note	related_hartenfeller
+1031	Paal-Knorr_Pyrrole_Synthesis	2	4	6	deferred		Not converted in this initial group.	Pyrrole formation: related to Hartenfeller 21.
+1039	Feist_Synthesis_of_Pyrroles	1	1	13	deferred		Not converted in this initial group.	No family correspondence assigned in this initial review.
+1171	Hantzsch_Thiazole_Synthesis	3	3	31	deferred		Not converted in this initial group.	Thiazole formation: related to Hartenfeller 7.
+1391	Allene_2+2_Cycloaddition	1	1	10	deferred		Not converted in this initial group.	No family correspondence assigned in this initial review.
+1439	Pyrazoles_from_Beta_Carbonyl_Carboxylic_Acid_Derivatives	3	3	6	deferred		Not converted in this initial group.	Pyrazole formation: related to Hartenfeller 19.
+2201	Arylpyridines_via_o-Aminocarbonyls	3	3	7	deferred		Not converted in this initial group.	Pyridine formation: related to Hartenfeller 24.
+2218	Tetrazoles_from_Azide_and_Nitriles	6	6	4	deferred		Not converted in this initial group.	Tetrazole formation: related to Hartenfeller 9-11.
+2230	Phthalazin-1-ones_from_2-Acylbenzoic_Acids	2	2	18	deferred		Not converted in this initial group.	Phthalazinone formation: related to Hartenfeller 20.
+2238	Fused_Aryl(23-HR)Pyridines_(Pictet-Spengler)	1	2	9	deferred		Not converted in this initial group.	Pictet-Spengler: related to Hartenfeller 1.
+2267	Sonogashira_Coupling	2	2	2	deferred		Not converted in this initial group.	No family correspondence assigned in this initial review.
+2269	Kabbe_Synthesis_of_4-Chromanones	1	1	7	deferred		Not converted in this initial group.	No family correspondence assigned in this initial review.
+2630	Benzazepin-2-ones_by_Pictet-Spengler_Reaction	2	2	0	partial	native/2630_benzazepinone.textproto	Only amide group 0/variant 0 converted. Lactim group 1 has a ring-membership constraint on a chain atom; needs separate review.	Related to Pictet-Spengler chemistry; a different seven-membered ring endpoint.
+2684	Benzo[b]furans_from_2-Hydroxyphenyl_Acetylenes	1	4	0	partial	native/2684_acyl_benzofuran.textproto	Only group 0/variant 0 converted. This requires an explicit O substituent (e.g. methoxy) and retains the r6/fusion restrictions. Broader variants 1-3 are deferred.	Benzofuran endpoint related to Hartenfeller 25; different starting groups and acylation.
+2875	Copper[I]-catalyzed_azide-alkyne_cycloaddition	1	1	9	deferred		Not converted in this initial group.	Azide/alkyne cycloaddition: related to Hartenfeller 12-14.
+6003	Buchwald-Hartwig_Ether_Formation	1	1	4	deferred		Not converted in this initial group.	No family correspondence assigned in this initial review.
+6004	Suzuki-Miyaura_Cross-Coupling_(Bromo)	1	1	1	native	native/6004_suzuki_br.textproto	Iodine forbidden anywhere in either input.	Suzuki family: related to Hartenfeller 31; selective halogen exclusions.
+6005	Suzuki-Miyaura_Cross-Coupling_(Iodo)	1	1	0	native	native/6005_suzuki_i.textproto	No separate source KILL statements.	Suzuki family: related to Hartenfeller 31; iodine-specific.
+6006	Suzuki-Miyaura_Cross-Coupling_(Chloro)	1	1	1	native	native/6006_suzuki_cl.textproto	Bromine and iodine forbidden anywhere in either input.	Suzuki family: related to Hartenfeller 31; selective halogen exclusions.
+6008	Suzuki-Miyaura_Cross-Coupling_with_Alkene	1	1	1	deferred		Not converted in this initial group.	No family correspondence assigned in this initial review.
+6009	Suzuki-Miyaura_Cross-Coupling_of_Alkenes	1	1	1	deferred		Not converted in this initial group.	No family correspondence assigned in this initial review.
+6013	Hiyama_Aryl-Alkenyl_Cross-Coupling	1	1	2	deferred		Not converted in this initial group.	No family correspondence assigned in this initial review.
+6014	Hiyama_Non-Aromatic_Cross-Coupling	2	2	2	deferred		Not converted in this initial group.	No family correspondence assigned in this initial review.
+6015	Hiyama_Allyl_Cross-Coupling	1	1	2	deferred		Not converted in this initial group.	No family correspondence assigned in this initial review.
+6016	Hiyama_Carbonylative_Cross-Coupling	1	1	1	deferred		Not converted in this initial group.	No family correspondence assigned in this initial review.
+6017	Hiyama_Cross-Coupling_with_Arylhydrazine	1	1	2	deferred		Not converted in this initial group.	No family correspondence assigned in this initial review.
+6022	Liebeskind-Srogl_Thioamide_Coupling	1	1	5	deferred		Not converted in this initial group.	No family correspondence assigned in this initial review.
+6024	Liebeskind-Srogl_Nitrile_Formation	1	1	2	deferred		Not converted in this initial group.	No family correspondence assigned in this initial review.
+6025	Liebeskind-Srogl_Heterocyclic_Coupling	2	2	1	deferred		Not converted in this initial group.	No family correspondence assigned in this initial review.
+6026	Sulfonamide_Schotten-Baumann	1	1	0	native	native/6026_aryl_sulfonyl_chloride_amine.textproto	No separate source KILL statements; aryl sulfonyl chloride and N-H substrate.	Sulfonamide endpoint related to Hartenfeller 48.
+6027	Sulfonamide_Schotten-Baumann_from_Sulfonate	1	1	0	native	native/6027_sulfonic_acid_amine.textproto	No separate source KILL statements; net sulfonic acid/sulfonate coupling, activation implicit.	Sulfonamide endpoint related to Hartenfeller 48; sulfonic acid/sulfonate precursor.
+6028	Sulfonamide_Schotten-Baumann_from_Thiol	1	1	1	deferred		Not converted in this initial group.	No family correspondence assigned in this initial review.
+6029	Sulfonamide_Schotten-Baumann_from_Aryl_Bromide	1	1	0	native	native/6029_aryl_bromide_sulfonamide.textproto	No separate source KILL statements; implicit SO2 introduction and activation.	Sulfonamide endpoint related to Hartenfeller 48; aryl bromide precursor with implicit SO2 introduction.
+6031	Mitsunobu_Reaction	1	1	11	deferred		Not converted in this initial group.	No family correspondence assigned in this initial review.
+6032	Mitsunobu_carbon-carbon_bond_formation	1	1	3	deferred		Not converted in this initial group.	No family correspondence assigned in this initial review.
+6033	Mitsunobu_SN2'_Reaction	1	1	4	deferred		Not converted in this initial group.	No family correspondence assigned in this initial review.
+6034	Mitsunobu_Imide_Reaction	2	2	4	deferred		Not converted in this initial group.	Mitsunobu imide: related to Hartenfeller 34.
+6035	Mitsunobu_Aryl_Ether_Formation	1	1	3	deferred		Not converted in this initial group.	Mitsunobu aryl ether: related to Hartenfeller 35.
+6036	Mitsunobu_Sulfonamide_Reaction	1	1	2	deferred		Not converted in this initial group.	No family correspondence assigned in this initial review.
+6038	Ester_or_Amide_or_Thiolester_Formation	1	1	2	deferred		Not converted in this initial group.	No family correspondence assigned in this initial review.
+6039	Williamson_Ether_Synthesis	1	1	1	deferred		Not converted in this initial group.	No family correspondence assigned in this initial review.
+6041	Buchwald-Hartwig_Reaction_-_Amines	1	2	4	deferred		Not converted in this initial group.	Buchwald-Hartwig family: related to Hartenfeller 51.
+6043	Buchwald-Hartwig_Reaction_-_Sulfonamides	1	1	4	deferred		Not converted in this initial group.	No family correspondence assigned in this initial review.
+7005	Benzimidazoles_from_o-Phenylenediamines	1	1	10	deferred		Not converted in this initial group.	Benzimidazole family: related to Hartenfeller 2.
+7009	Acylsulfonamide_from_Sulfonamide_and_Carboxylic_Acid	1	1	2	native	native/7009_acylsulfonamide.textproto	Both source KILL restrictions implemented per embedding with query environments.	No family correspondence assigned in this initial review.
+7013	Benzimidazoles_from_o-Phenylenediamines_and_Aldehydes_-_Iodine	2	2	6	deferred		Not converted in this initial group.	Benzimidazole family: related to Hartenfeller 3.
+7014	Benzimidazoles_from_o-Phenylenediamines_and_Aldehydes_-_Boronic_Acid	1	1	5	deferred		Not converted in this initial group.	Benzimidazole family: related to Hartenfeller 3.
+7015	Sulfonamide_from_sulfonic_acid_and_amine	1	1	2	deferred		Not converted in this initial group.	No family correspondence assigned in this initial review.
+7017	Sulfonamide_alkylation_with_a_cyclic_ether	1	1	4	deferred		Not converted in this initial group.	No family correspondence assigned in this initial review.
+7018	Sulfonamide_acylation	1	1	2	deferred		Not converted in this initial group.	No family correspondence assigned in this initial review.
+7019	Wittig_Reaction	6	6	11	deferred		Not converted in this initial group.	Wittig family: related to Hartenfeller 50.
+7020	Wittig_via_Methoxy-Ylide	1	1	9	deferred		Not converted in this initial group.	No family correspondence assigned in this initial review.
+7021	Horner-Wadsworth-Emmons_Olefination	1	1	1	deferred		Not converted in this initial group.	No family correspondence assigned in this initial review.
+7022	Chan-Lam_coupling	2	2	2	deferred		Not converted in this initial group.	No family correspondence assigned in this initial review.

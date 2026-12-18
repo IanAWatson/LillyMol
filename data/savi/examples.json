@@ -1,0 +1,227 @@
+[
+  {
+    "id": 6004,
+    "reactants": [
+      "Brc1ccccc1",
+      "OB(O)c1ccccc1"
+    ],
+    "products": [
+      "c1ccc(-c2ccccc2)cc1"
+    ],
+    "case": "6004_1",
+    "file": "native/6004_suzuki_br.textproto",
+    "source_group": 0,
+    "source_variant": 0
+  },
+  {
+    "id": 6005,
+    "reactants": [
+      "Ic1ccccc1",
+      "OB(O)c1ccccc1"
+    ],
+    "products": [
+      "c1ccc(-c2ccccc2)cc1"
+    ],
+    "case": "6005_1",
+    "file": "native/6005_suzuki_i.textproto",
+    "source_group": 0,
+    "source_variant": 0
+  },
+  {
+    "id": 6006,
+    "reactants": [
+      "Clc1ccccc1",
+      "OB(O)c1ccccc1"
+    ],
+    "products": [
+      "c1ccc(-c2ccccc2)cc1"
+    ],
+    "case": "6006_1",
+    "file": "native/6006_suzuki_cl.textproto",
+    "source_group": 0,
+    "source_variant": 0
+  },
+  {
+    "id": 6026,
+    "reactants": [
+      "O=S(=O)(Cl)c1ccccc1",
+      "CN"
+    ],
+    "products": [
+      "CNS(=O)(=O)c1ccccc1"
+    ],
+    "case": "6026_1",
+    "file": "native/6026_aryl_sulfonyl_chloride_amine.textproto",
+    "source_group": 0,
+    "source_variant": 0
+  },
+  {
+    "id": 6027,
+    "reactants": [
+      "CN",
+      "CS(=O)(=O)O"
+    ],
+    "products": [
+      "CNS(C)(=O)=O"
+    ],
+    "case": "6027_1",
+    "file": "native/6027_sulfonic_acid_amine.textproto",
+    "source_group": 0,
+    "source_variant": 0
+  },
+  {
+    "id": 6029,
+    "reactants": [
+      "CN",
+      "Brc1ccccc1"
+    ],
+    "products": [
+      "CNS(=O)(=O)c1ccccc1"
+    ],
+    "case": "6029_1",
+    "file": "native/6029_aryl_bromide_sulfonamide.textproto",
+    "source_group": 0,
+    "source_variant": 0
+  },
+  {
+    "id": 7009,
+    "reactants": [
+      "CS(N)(=O)=O",
+      "CC(=O)O"
+    ],
+    "products": [
+      "CC(=O)NS(C)(=O)=O"
+    ],
+    "case": "7009_1",
+    "file": "native/7009_acylsulfonamide.textproto",
+    "source_group": 0,
+    "source_variant": 0
+  },
+  {
+    "id": 2630,
+    "reactants": [
+      "NC(=O)CCc1ccccc1",
+      "C=O"
+    ],
+    "products": [
+      "O=C1CCc2ccccc2CN1"
+    ],
+    "case": "2630_1",
+    "file": "native/2630_benzazepinone.textproto",
+    "source_group": 0,
+    "source_variant": 0
+  },
+  {
+    "id": 2684,
+    "reactants": [
+      "COc1ccccc1C#CC",
+      "CC(=O)Cl"
+    ],
+    "products": [
+      "CC(=O)c1c(C)oc2ccccc12"
+    ],
+    "case": "2684_1",
+    "file": "native/2684_acyl_benzofuran.textproto",
+    "source_group": 0,
+    "source_variant": 0
+  },
+  {
+    "id": 2630,
+    "reactants": [
+      "CNC(=O)CCc1ccccc1",
+      "CC=O"
+    ],
+    "products": [
+      "O=C1CCc2ccccc2C(C)N1C"
+    ],
+    "case": "2630_2",
+    "file": "native/2630_benzazepinone.textproto",
+    "source_group": 0,
+    "source_variant": 0
+  },
+  {
+    "id": 2684,
+    "reactants": [
+      "CCCOc1ccccc1C#CC",
+      "O=C(Cl)c1ccccc1"
+    ],
+    "products": [
+      "Cc1oc2ccccc2c1C(=O)c1ccccc1"
+    ],
+    "case": "2684_2",
+    "file": "native/2684_acyl_benzofuran.textproto",
+    "source_group": 0,
+    "source_variant": 0
+  },
+  {
+    "id": 6005,
+    "reactants": [
+      "Ic1ccc(Br)cc1",
+      "OB(O)c1ccccc1"
+    ],
+    "products": [
+      "Brc1ccc(-c2ccccc2)cc1"
+    ],
+    "case": "6005_2",
+    "file": "native/6005_suzuki_i.textproto",
+    "source_group": 0,
+    "source_variant": 0
+  },
+  {
+    "id": 6026,
+    "reactants": [
+      "O=S(=O)(Cl)c1ccccc1",
+      "CNC"
+    ],
+    "products": [
+      "CN(C)S(=O)(=O)c1ccccc1"
+    ],
+    "case": "6026_2",
+    "file": "native/6026_aryl_sulfonyl_chloride_amine.textproto",
+    "source_group": 0,
+    "source_variant": 0
+  },
+  {
+    "id": 6027,
+    "reactants": [
+      "CNC",
+      "CS(=O)(=O)[O-]"
+    ],
+    "products": [
+      "CN(C)S(C)(=O)=O"
+    ],
+    "case": "6027_2",
+    "file": "native/6027_sulfonic_acid_amine.textproto",
+    "source_group": 0,
+    "source_variant": 0
+  },
+  {
+    "id": 7009,
+    "reactants": [
+      "NS(=O)(=O)c1ccccc1",
+      "CC(=O)O"
+    ],
+    "products": [
+      "CC(=O)NS(=O)(=O)c1ccccc1"
+    ],
+    "case": "7009_2",
+    "file": "native/7009_acylsulfonamide.textproto",
+    "source_group": 0,
+    "source_variant": 0
+  },
+  {
+    "id": 7009,
+    "reactants": [
+      "NS(=O)(=O)C(O)CCS(N)(=O)=O",
+      "CC(=O)O"
+    ],
+    "products": [
+      "NS(=O)(=O)C(O)CCS(=O)(=O)NC(C)=O"
+    ],
+    "case": "7009_3",
+    "file": "native/7009_acylsulfonamide.textproto",
+    "source_group": 0,
+    "source_variant": 0,
+    "requires_kill_filter": true
+  }
+]

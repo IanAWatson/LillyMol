@@ -1,0 +1,16 @@
+This material is part of the SAVI-Space created by Malte Korn and Matthias Rarey
+at the Center for Bioinformatics, University of Hamburg, with support from
+Marc Nicklaus (NIH,NCI), Phil Judson, Raphael Klein (BioSolveIT GmbH) and
+Christian Lemmen (BioSolveIT GmbH).
+Philip Judson and Marc Nicklaus provided the LHASA transform rules and assisted with their knowledge about SAVI-2020.
+SAVI-Space and all its components including
+this file/directory is licensed under CC-BY 4.0.
+
+When using or redistributing, please cite the following publication and data
+repositories:
+
+Publication:
+Korn, M., Judson, P., Klein, R. et al. SAVI Space—combinatorial encoding of the billion-size synthetically accessible virtual inventory. Sci Data 12, 1064 (2025). https://doi.org/10.1038/s41597-025-05384-z
+
+Dataset:
+Korn, Malte. (2025). SAVI-Space (Version 1.0.0) [Data set]. http://doi.org/10.25592/uhhfdm.15990

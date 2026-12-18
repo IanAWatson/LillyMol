@@ -1,0 +1,747 @@
+{
+  "rdkit_version": "2026.09.2",
+  "templates": [
+    {
+      "id": 1031,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 1031,
+      "group": 0,
+      "variant": 1,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 1031,
+      "group": 1,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 1031,
+      "group": 1,
+      "variant": 1,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 1039,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 1171,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 1171,
+      "group": 1,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 1171,
+      "group": 2,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 1391,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 1439,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 1439,
+      "group": 1,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 1439,
+      "group": 2,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 2201,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 2201,
+      "group": 1,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 2201,
+      "group": 2,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 2218,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 2218,
+      "group": 1,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 2218,
+      "group": 2,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 2218,
+      "group": 3,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 2218,
+      "group": 4,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 2218,
+      "group": 5,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 2230,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 2230,
+      "group": 1,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 2238,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 2238,
+      "group": 0,
+      "variant": 1,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 2267,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 2267,
+      "group": 1,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 2269,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 2630,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 2630,
+      "group": 1,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 2684,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 2684,
+      "group": 0,
+      "variant": 1,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 2684,
+      "group": 0,
+      "variant": 2,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 2684,
+      "group": 0,
+      "variant": 3,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 2875,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 6003,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 6004,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 6005,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 6006,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 6008,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 6009,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 6013,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 6014,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 6014,
+      "group": 1,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 6015,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 6016,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 6017,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 6022,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 6024,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 6025,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 6025,
+      "group": 1,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 6026,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 6027,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 6028,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 6029,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 6031,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 6032,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 6033,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 6034,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 6034,
+      "group": 1,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 6035,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 6036,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 6038,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 6039,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 6041,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 6041,
+      "group": 0,
+      "variant": 1,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 6043,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 7005,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 7009,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 7013,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 7013,
+      "group": 1,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 7014,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 7015,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 7017,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 7018,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 7019,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 7019,
+      "group": 1,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 7019,
+      "group": 2,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 7019,
+      "group": 3,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 7019,
+      "group": 4,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 7019,
+      "group": 5,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 7020,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 7021,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 7022,
+      "group": 0,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    },
+    {
+      "id": 7022,
+      "group": 1,
+      "variant": 0,
+      "parsed": true,
+      "reactants": 2
+    }
+  ],
+  "examples": [
+    {
+      "case": "6004_1",
+      "expected_present": true,
+      "requires_separate_kill_filter": false,
+      "products": [
+        "c1ccc(-c2ccccc2)cc1"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "6005_1",
+      "expected_present": true,
+      "requires_separate_kill_filter": false,
+      "products": [
+        "c1ccc(-c2ccccc2)cc1"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "6006_1",
+      "expected_present": true,
+      "requires_separate_kill_filter": false,
+      "products": [
+        "c1ccc(-c2ccccc2)cc1"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "6026_1",
+      "expected_present": true,
+      "requires_separate_kill_filter": false,
+      "products": [
+        "CNS(=O)(=O)c1ccccc1"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "6027_1",
+      "expected_present": true,
+      "requires_separate_kill_filter": false,
+      "products": [
+        "CNS(C)(=O)=O"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "6029_1",
+      "expected_present": true,
+      "requires_separate_kill_filter": false,
+      "products": [
+        "CNS(=O)(=O)c1ccccc1"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "7009_1",
+      "expected_present": true,
+      "requires_separate_kill_filter": false,
+      "products": [
+        "CC(=O)NS(C)(=O)=O"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "2630_1",
+      "expected_present": true,
+      "requires_separate_kill_filter": false,
+      "products": [
+        "O=C1CCc2ccccc2CN1"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "2684_1",
+      "expected_present": true,
+      "requires_separate_kill_filter": false,
+      "products": [
+        "CC(=O)c1c(C)oc2ccccc12"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "2630_2",
+      "expected_present": true,
+      "requires_separate_kill_filter": false,
+      "products": [
+        "CC1c2ccccc2CCC(=O)N1C"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "2684_2",
+      "expected_present": true,
+      "requires_separate_kill_filter": false,
+      "products": [
+        "Cc1oc2ccccc2c1C(=O)c1ccccc1"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "6005_2",
+      "expected_present": true,
+      "requires_separate_kill_filter": false,
+      "products": [
+        "Brc1ccc(-c2ccccc2)cc1"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "6026_2",
+      "expected_present": true,
+      "requires_separate_kill_filter": false,
+      "products": [
+        "CN(C)S(=O)(=O)c1ccccc1"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "6027_2",
+      "expected_present": true,
+      "requires_separate_kill_filter": false,
+      "products": [
+        "CN(C)S(C)(=O)=O"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "7009_2",
+      "expected_present": true,
+      "requires_separate_kill_filter": false,
+      "products": [
+        "CC(=O)NS(=O)(=O)c1ccccc1"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "7009_3",
+      "expected_present": true,
+      "requires_separate_kill_filter": true,
+      "products": [
+        "CC(=O)NS(=O)(=O)C(O)CCS(N)(=O)=O",
+        "CC(=O)NS(=O)(=O)CCC(O)S(N)(=O)=O"
+      ],
+      "invalid_products": 0
+    }
+  ]
+}

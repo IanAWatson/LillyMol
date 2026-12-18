@@ -4506,6 +4506,9 @@ Molecule::remove_explicit_hydrogens() {
   int* is_hydrogen = hcount + _number_elements;
   int* xref = hcount + _number_elements + _number_elements;
   std::fill_n(xref, _number_elements, -1);
+  // Implicit Hydrogen count each atom carries before any of its Hydrogen
+  // bonds are removed, or -1 if the count is not known.
+  std::vector<int> carried_h(_number_elements, -1);
 
 // #define DEBUG_REMOVE_EXPLICIT_HYDROGENS
 #ifdef DEBUG_REMOVE_EXPLICIT_HYDROGENS
@@ -4537,6 +4540,13 @@ Molecule::remove_explicit_hydrogens() {
 
     const atom_number_t j = a->other(i, 0);
 
+    // Removing a bond clears what is stored about j's Hydrogens, so record
+    // them now, before the first Hydrogen is taken from j.
+    if (0 == hcount[j]) {
+      carried_h[j] = _things[j]->implicit_hydrogens_known()
+                         ? _things[j]->implicit_hydrogens()
+                         : -1;
+    }
     hcount[j]++;
 
     _things[j]->remove_bonds_to_atom(i);
@@ -4586,15 +4596,21 @@ Molecule::remove_explicit_hydrogens() {
       continue;
     }
 
+    // The removed Hydrogens are added to whatever the atom already carries.
+    // A bracketed atom such as the C in [H][CH3] carries 3 Hydrogens in its
+    // brackets, and the removed Hydrogen makes 4. Overwriting that count
+    // instead gave [CH3] -> [CH].
+    const bool known = carried_h[i] >= 0;
+    const int carried = known ? carried_h[i] : 0;
+
     if (!_things[i]->element()->organic())  // non organic, must set the known flag
     {
-      _things[i]->set_implicit_hydrogens(hcount[i], 1);
+      _things[i]->set_implicit_hydrogens(carried + hcount[i], 1);
       _things[i]->set_implicit_hydrogens_known(1);
-    } else if (_things[i]
-                   ->implicit_hydrogens_known())  // wow, organic, implicit Hydrogens
-                                                  // known, but had an explicit H.
+    } else if (known)  // wow, organic, implicit Hydrogens
+                       // known, but had an explicit H.
     {
-      _things[i]->set_implicit_hydrogens(hcount[i], 1);
+      _things[i]->set_implicit_hydrogens(carried + hcount[i], 1);
       _things[i]->set_implicit_hydrogens_known(1);
     } else {  // let it go free
       _things[i]->set_implicit_hydrogens_known(0);

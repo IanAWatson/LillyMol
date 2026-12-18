@@ -1115,6 +1115,19 @@ $$$$
         equivalents = ethane.symmetry_equivalents(0)
         self.assertIn(1, equivalents)
 
+    def test_remove_explicit_hydrogens_keeps_bracket_count(self):
+        # A removed Hydrogen adds to the Hydrogens an atom carries in its brackets.
+        # Previously [H:1][CH:2] became [CH:2] and [H:1][CH3:2] became [CH:2].
+        mol = lillymol.MolFromSmiles("[H:1][CH:2]1CCCCC1=O deuterated_ketone")
+        mol.remove_explicit_hydrogens()
+        self.assertTrue(mol.valence_ok())
+        self.assertEqual(mol.natoms(), 7)
+
+        mol = lillymol.MolFromSmiles("[H:1][CH3:2] methane")
+        mol.remove_explicit_hydrogens()
+        self.assertTrue(mol.valence_ok())
+        self.assertEqual(mol.natoms(), 1)
+
     def test_remove_helpers(self):
         mol = lillymol.MolFromSmiles("[Na]OC sodium_ethoxide")
         self.assertEqual(mol.non_organic_atom_count(), 1)

@@ -638,6 +638,8 @@ Remove substituents and label the core atoms.
 Remove atoms identified by a query.
 
 ## retrosynthesis
+[Worked workflow: recorded reactions to single-step retrosynthesis](Workflows/reaction_retrosynthesis.md).
+
 Infrastructure. Part of reaction informatics.
 
 ## rgroup

@@ -1,0 +1,246 @@
+{
+  "rdkit_version": "2026.09.2",
+  "examples": [
+    {
+      "case": "source_3358",
+      "passed": true,
+      "categories_match": [
+        true,
+        true
+      ],
+      "products": [
+        "Cc1ccccc1CCCCCc1ccccc1Br"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "source_3360",
+      "passed": true,
+      "categories_match": [
+        true,
+        true
+      ],
+      "products": [
+        "CCC(CCCCc1ccccc1Br)c1ccccc1C"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "source_3361",
+      "passed": true,
+      "categories_match": [
+        true,
+        true
+      ],
+      "products": [
+        "Cc1ccccc1C1C2CCCCC2C2CCC(Cc3ccccc3Br)CC21"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "source_2750",
+      "passed": true,
+      "categories_match": [
+        true,
+        true
+      ],
+      "products": [
+        "CCCCCCCCBr"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "source_2752",
+      "passed": true,
+      "categories_match": [
+        true,
+        true
+      ],
+      "products": [
+        "CCCc1ccccc1CCCBr"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "source_2780",
+      "passed": true,
+      "categories_match": [
+        true,
+        true
+      ],
+      "products": [
+        "Cc1ccccc1-c1ccccc1Cc1ccccc1Br"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "deox_methanol",
+      "passed": true,
+      "categories_match": [
+        true,
+        true
+      ],
+      "products": [
+        "Cc1ccccc1"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "deox_s",
+      "passed": true,
+      "categories_match": [
+        true,
+        true
+      ],
+      "products": [
+        "CCCCCCC(C)c1ccc(OC)cc1"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "deox_r",
+      "passed": true,
+      "categories_match": [
+        true,
+        true
+      ],
+      "products": [
+        "CCCCCCC(C)c1ccc(OC)cc1"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "deox_remote_ss",
+      "passed": true,
+      "categories_match": [
+        true,
+        true
+      ],
+      "products": [
+        "CC[C@@H](C)C(C)c1ccc(OC)cc1"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "deox_remote_rs",
+      "passed": true,
+      "categories_match": [
+        true,
+        true
+      ],
+      "products": [
+        "CC[C@@H](C)C(C)c1ccc(OC)cc1"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "alkyl_both_chiral",
+      "passed": true,
+      "categories_match": [
+        true,
+        true
+      ],
+      "products": [
+        "CCCCCCC(C)C(C)CC"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "alkyl_phenyl_chiral",
+      "passed": true,
+      "categories_match": [
+        true,
+        true
+      ],
+      "products": [
+        "CCCCCCC(C)c1ccc(OC)cc1"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "phenyl_iodine_retained",
+      "passed": true,
+      "categories_match": [
+        true,
+        true
+      ],
+      "products": [
+        "Ic1ccc(-c2ccccc2)cc1"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "deox_cyclohexanol",
+      "passed": true,
+      "categories_match": [
+        true,
+        true
+      ],
+      "products": [
+        "c1ccc(C2CCCCC2)cc1"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "deox_phenethyl",
+      "passed": true,
+      "categories_match": [
+        true,
+        true
+      ],
+      "products": [
+        "c1ccc(CCc2ccccc2)cc1"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "alkyl_phenyl_unrelated_chiral",
+      "passed": true,
+      "categories_match": [
+        true,
+        true
+      ],
+      "products": [
+        "CCc1ccc([C@H](C)O)cc1"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "alkyl_remote_chiral",
+      "passed": true,
+      "categories_match": [
+        true,
+        true
+      ],
+      "products": [
+        "CCC(C)[C@H](C)CC"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "alkyl_remote_chiral_other",
+      "passed": true,
+      "categories_match": [
+        true,
+        true
+      ],
+      "products": [
+        "CCC(C)[C@H](C)CC"
+      ],
+      "invalid_products": 0
+    },
+    {
+      "case": "phenyl_two_sites",
+      "passed": true,
+      "categories_match": [
+        true,
+        true
+      ],
+      "products": [
+        "Cc1cc(-c2ccccc2)ccc1Br",
+        "Cc1cc(Br)ccc1-c1ccccc1"
+      ],
+      "invalid_products": 0
+    }
+  ]
+}

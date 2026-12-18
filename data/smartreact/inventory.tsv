@@ -1,0 +1,38 @@
+family	rows	unique_smarts	example_id	expected_examples_reproduced	examples_with_invalid_outcomes	priority	native_files	related_collections
+imidazole_Xketone_synthesis	10	10	1	10	0	chemical_or_mapping_review		Imidazole endpoint; carbon-to-nitrogen connectivity needs chemical review
+reductive_amination_ketone	252	252	11	252	0	review_existing_scope		Related reductive amination; different carbonyl scope
+imidazole_condensation_amine	60	60	263	60	0	review_existing_scope		Imidazole endpoint; compare Hartenfeller 52 by actual products
+chan_lam	333	333	323	333	0	review_existing_scope		SAVI inventory 7022 (not yet native)
+sn2_nheterocycle	16	16	656	16	0	candidate_after_review		Related N-alkylation chemistry; substrate restrictions may be useful
+amide_coupling	288	288	672	288	0	review_existing_scope		Hartenfeller 47; AutoClickChem 13
+amine_sulfonation	432	432	960	432	0	review_existing_scope		Hartenfeller 48; SAVI 6027
+snar_thiol	468	468	1392	468	0	review_existing_scope		Related substitution family; compare scaffold activation requirements
+reductive_amination_aldehyde	144	144	1860	144	0	review_existing_scope		Hartenfeller 30
+ester_schotten_baumann	260	260	2004	260	0	review_existing_scope		AutoClickChem 19
+heck	44	44	2264	44	0	review_existing_scope		Related C-C coupling, not represented by an explicitly named native Hartenfeller reaction
+horner_wadsworth_emmons	8	8	2308	8	0	review_existing_scope		SAVI inventory 7021; Hartenfeller 50 is related Wittig chemistry
+negishi_insitu	176	176	2316	176	0	candidate_after_review		Negishi endpoint, different inputs; source documents overlap with cross_electrophile_coupling
+sonogashira	90	90	2492	90	0	review_existing_scope		SAVI inventory 2267; native Hartenfeller 25-27 use related tandem chemistry
+triazole_synthesis_2	12	12	2582	12	0	review_existing_scope		Different triazole-forming precursors; examine ring substitution and tautomer choice
+urea_formation	144	144	2594	144	0	review_existing_scope		Hartenfeller 57; AutoClickChem 31
+ART	12	12	2738	12	0	review_existing_scope		Boronate/aryl-halide C-C coupling; related Suzuki-like endpoints
+cross_electrophile_coupling	196	196	2750	196	0	candidate_first	native/02_cross_electrophile_alkyl_bromides.textproto,native/03_cross_electrophile_alkyl_phenyl_bromides.textproto,native/04_cross_electrophile_phenyl_bromides.textproto	New precursor pairing relative to imported Suzuki/Negishi examples
+esterification	104	104	2946	104	0	review_existing_scope		AutoClickChem 14
+imidazole_condensation_acid	60	60	3050	60	0	review_existing_scope		Imidazole endpoint; compare Hartenfeller 52 by actual products
+oxadiazole_condensation	8	8	3110	8	0	review_existing_scope		Hartenfeller 28
+tetrazole_synthesis	4	4	3118	0	0	review_existing_scope		Hartenfeller 9-11; SAVI inventory 2218
+ullmann_phenol	132	132	3122	132	0	review_existing_scope		Related aryl ether endpoint; compare native SAVI 6003 source inventory
+williamson	104	104	3254	104	0	review_existing_scope		Hartenfeller 29; source includes stereoinversion semantics
+deoxygenative_coupling	120	120	3358	120	0	candidate_first	native/01_deoxygenative_phenyl_bromide_alcohol.textproto	Aryl halide/alcohol C-C formation; useful addition to examine
+suzuki	264	264	3478	264	0	review_existing_scope		Hartenfeller 31; native SAVI 6004-6006
+amine_acetylation	720	720	3742	720	0	review_existing_scope		Hartenfeller 47; AutoClickChem 18
+B-H	1584	1584	4462	1584	0	review_existing_scope		Hartenfeller 51; SAVI inventory 6041
+snar_alcohol	468	468	6046	468	0	review_existing_scope		Related ether endpoint; compare scaffold activation requirements
+snar_amine	864	864	6514	864	0	review_existing_scope		Hartenfeller 54-56; different activation requirements need review
+C_C_decarboxylation	220	220	7378	220	0	candidate_after_review		Related to Hartenfeller 53 at a broad reaction-family level; different ester/alkyl scope
+ester_sulfonic_schotten_baumann	130	130	7598	130	0	review_existing_scope		Sulfonate ester endpoint; assess source substrate scope
+mitsunobu	60	60	7728	60	0	review_existing_scope		Hartenfeller 35; source includes stereoinversion semantics
+negishi_batch	44	44	7788	44	0	review_existing_scope		Hartenfeller 33
+pinacolatoborylation	1	1	7832	1	0	chemical_or_mapping_review		Mapped boron becomes carbon in the source product; chemical review needed
+triazole_synthesis_1	2	2	7833	0	0	review_existing_scope		Hartenfeller 12-14; AutoClickChem 5
+ullmann_X	1936	1936	7835	1936	4	chemical_or_mapping_review		Biaryl endpoint from two electrophiles; triflate anchor ambiguity needs correction

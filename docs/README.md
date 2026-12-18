@@ -485,6 +485,11 @@ Use the [initial nine native synthesis templates](Molecule_Tools/savi_reactions.
 for building-block enumeration, with source substrate restrictions and examples.
 Includes a full inventory of the 53-family source collection and CC BY 4.0 attribution.
 
+## SMARTReact couplings
+Use [four representative native C-C couplings](Molecule_Tools/smartreact_reactions.md)
+for deoxygenative and cross-electrophile transformations, with documented substrate
+scope, stereochemistry tests and an inventory of the larger source collection.
+
 ## mispredicted
 Across prediction files, identify molecules with large average prediction errors.
 See [mispredicted](Utilities/mispredicted.md) for input formats, minimum prediction

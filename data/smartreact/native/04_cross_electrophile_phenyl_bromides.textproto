@@ -1,0 +1,17 @@
+# Native SMARTReact adaptation, Apache-2.0; see ../NOTICE.md.
+# Representative source ID 2780. Unrelated stereocentres are retained.
+# Both components: 0=leaving Br/O, 1=coupling carbon. Maps are annotations only.
+# Phenyl components require an isolated all-carbon six-membered aromatic ring.
+name: "smartreact_04_cross_electrophile_phenyl_bromides"
+scaffold {
+  id: 0
+  smarts: "[Br:1]-[/IWfss1/IWrh0cr6:2]"
+  remove_atom: 0
+  match_conditions { find_unique_embeddings: false embeddings_can_overlap: true combinatorial_expansion_of_scaffold_hits: -1 }
+}
+sidechain {
+  id: 1
+  smarts: "[Br:3]-[/IWfss1/IWrh0cr6:4]"
+  remove_atom: 0
+  join { a1: 1 a2: 1 btype: SS_SINGLE_BOND }
+}

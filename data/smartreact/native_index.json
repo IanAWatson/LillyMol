@@ -1,0 +1,36 @@
+[
+  {
+    "id": 1,
+    "file": "native/01_deoxygenative_phenyl_bromide_alcohol.textproto",
+    "family": "deoxygenative_coupling",
+    "representative_source_ids": [
+      3358,
+      3360,
+      3361
+    ]
+  },
+  {
+    "id": 2,
+    "file": "native/02_cross_electrophile_alkyl_bromides.textproto",
+    "family": "cross_electrophile_coupling",
+    "representative_source_ids": [
+      2750
+    ]
+  },
+  {
+    "id": 3,
+    "file": "native/03_cross_electrophile_alkyl_phenyl_bromides.textproto",
+    "family": "cross_electrophile_coupling",
+    "representative_source_ids": [
+      2752
+    ]
+  },
+  {
+    "id": 4,
+    "file": "native/04_cross_electrophile_phenyl_bromides.textproto",
+    "family": "cross_electrophile_coupling",
+    "representative_source_ids": [
+      2780
+    ]
+  }
+]

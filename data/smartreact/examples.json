@@ -1,0 +1,263 @@
+[
+  {
+    "case": "source_3358",
+    "native_id": 1,
+    "source_template_id": 3358,
+    "reactants": [
+      "Cc1ccccc1Br",
+      "OCCCCCc1ccccc1Br"
+    ],
+    "products": [
+      "Cc1ccccc1CCCCCc1ccccc1Br"
+    ],
+    "file": "native/01_deoxygenative_phenyl_bromide_alcohol.textproto"
+  },
+  {
+    "case": "source_3360",
+    "native_id": 1,
+    "source_template_id": 3360,
+    "reactants": [
+      "Cc1ccccc1Br",
+      "CCC(O)CCCCc1ccccc1Br"
+    ],
+    "products": [
+      "CCC(CCCCc1ccccc1Br)c1ccccc1C"
+    ],
+    "file": "native/01_deoxygenative_phenyl_bromide_alcohol.textproto"
+  },
+  {
+    "case": "source_3361",
+    "native_id": 1,
+    "source_template_id": 3361,
+    "reactants": [
+      "Cc1ccccc1Br",
+      "OC1C2CCCCC2C2CCC(Cc3ccccc3Br)CC12"
+    ],
+    "products": [
+      "Cc1ccccc1C1C2CCCCC2C2CCC(Cc3ccccc3Br)CC21"
+    ],
+    "file": "native/01_deoxygenative_phenyl_bromide_alcohol.textproto"
+  },
+  {
+    "case": "source_2750",
+    "native_id": 2,
+    "source_template_id": 2750,
+    "reactants": [
+      "CCCBr",
+      "BrCCCCCBr"
+    ],
+    "products": [
+      "CCCCCCCCBr"
+    ],
+    "file": "native/02_cross_electrophile_alkyl_bromides.textproto"
+  },
+  {
+    "case": "source_2752",
+    "native_id": 3,
+    "source_template_id": 2752,
+    "reactants": [
+      "CCCBr",
+      "BrCCCc1ccccc1Br"
+    ],
+    "products": [
+      "CCCc1ccccc1CCCBr"
+    ],
+    "file": "native/03_cross_electrophile_alkyl_phenyl_bromides.textproto"
+  },
+  {
+    "case": "source_2780",
+    "native_id": 4,
+    "source_template_id": 2780,
+    "reactants": [
+      "Cc1ccccc1Br",
+      "Brc1ccccc1Cc1ccccc1Br"
+    ],
+    "products": [
+      "Cc1ccccc1c1ccccc1Cc1ccccc1Br"
+    ],
+    "file": "native/04_cross_electrophile_phenyl_bromides.textproto"
+  },
+  {
+    "case": "deox_methanol",
+    "native_id": 1,
+    "source_template_id": 3358,
+    "reactants": [
+      "Brc1ccccc1",
+      "CO"
+    ],
+    "products": [
+      "Cc1ccccc1"
+    ],
+    "file": "native/01_deoxygenative_phenyl_bromide_alcohol.textproto"
+  },
+  {
+    "case": "deox_s",
+    "native_id": 1,
+    "source_template_id": 3360,
+    "reactants": [
+      "COc1ccc(Br)cc1",
+      "CCCCCC[C@H](C)O"
+    ],
+    "products": [
+      "CCCCCCC(C)c1ccc(OC)cc1"
+    ],
+    "file": "native/01_deoxygenative_phenyl_bromide_alcohol.textproto"
+  },
+  {
+    "case": "deox_r",
+    "native_id": 1,
+    "source_template_id": 3360,
+    "reactants": [
+      "COc1ccc(Br)cc1",
+      "CCCCCC[C@@H](C)O"
+    ],
+    "products": [
+      "CCCCCCC(C)c1ccc(OC)cc1"
+    ],
+    "file": "native/01_deoxygenative_phenyl_bromide_alcohol.textproto"
+  },
+  {
+    "case": "deox_remote_ss",
+    "native_id": 1,
+    "source_template_id": 3360,
+    "reactants": [
+      "COc1ccc(Br)cc1",
+      "C[C@H](O)[C@H](C)CC"
+    ],
+    "products": [
+      "CC[C@@H](C)C(C)c1ccc(OC)cc1"
+    ],
+    "file": "native/01_deoxygenative_phenyl_bromide_alcohol.textproto"
+  },
+  {
+    "case": "deox_remote_rs",
+    "native_id": 1,
+    "source_template_id": 3360,
+    "reactants": [
+      "COc1ccc(Br)cc1",
+      "C[C@@H](O)[C@H](C)CC"
+    ],
+    "products": [
+      "CC[C@@H](C)C(C)c1ccc(OC)cc1"
+    ],
+    "file": "native/01_deoxygenative_phenyl_bromide_alcohol.textproto"
+  },
+  {
+    "case": "alkyl_both_chiral",
+    "native_id": 2,
+    "source_template_id": 2750,
+    "reactants": [
+      "CCCCCC[C@H](C)Br",
+      "CC[C@H](C)Br"
+    ],
+    "products": [
+      "CCCCCCC(C)C(C)CC"
+    ],
+    "file": "native/02_cross_electrophile_alkyl_bromides.textproto"
+  },
+  {
+    "case": "alkyl_phenyl_chiral",
+    "native_id": 3,
+    "source_template_id": 2752,
+    "reactants": [
+      "CCCCCC[C@H](C)Br",
+      "COc1ccc(Br)cc1"
+    ],
+    "products": [
+      "CCCCCCC(C)c1ccc(OC)cc1"
+    ],
+    "file": "native/03_cross_electrophile_alkyl_phenyl_bromides.textproto"
+  },
+  {
+    "case": "phenyl_iodine_retained",
+    "native_id": 4,
+    "source_template_id": 2780,
+    "reactants": [
+      "Brc1ccc(I)cc1",
+      "Brc1ccccc1"
+    ],
+    "products": [
+      "Ic1ccc(-c2ccccc2)cc1"
+    ],
+    "file": "native/04_cross_electrophile_phenyl_bromides.textproto"
+  },
+  {
+    "case": "deox_cyclohexanol",
+    "native_id": 1,
+    "source_template_id": 3361,
+    "reactants": [
+      "Brc1ccccc1",
+      "OC1CCCCC1"
+    ],
+    "products": [
+      "c1ccc(C2CCCCC2)cc1"
+    ],
+    "file": "native/01_deoxygenative_phenyl_bromide_alcohol.textproto"
+  },
+  {
+    "case": "deox_phenethyl",
+    "native_id": 1,
+    "source_template_id": 3358,
+    "reactants": [
+      "Brc1ccccc1",
+      "OCCc1ccccc1"
+    ],
+    "products": [
+      "c1ccc(CCc2ccccc2)cc1"
+    ],
+    "file": "native/01_deoxygenative_phenyl_bromide_alcohol.textproto"
+  },
+  {
+    "case": "alkyl_phenyl_unrelated_chiral",
+    "native_id": 3,
+    "source_template_id": 2752,
+    "reactants": [
+      "CCBr",
+      "C[C@H](O)c1ccc(Br)cc1"
+    ],
+    "products": [
+      "C[C@H](O)c1ccc(CC)cc1"
+    ],
+    "file": "native/03_cross_electrophile_alkyl_phenyl_bromides.textproto"
+  },
+  {
+    "case": "alkyl_remote_chiral",
+    "native_id": 2,
+    "source_template_id": 2750,
+    "reactants": [
+      "C[C@H](Br)[C@H](C)CC",
+      "CCBr"
+    ],
+    "products": [
+      "CCC(C)[C@H](C)CC"
+    ],
+    "file": "native/02_cross_electrophile_alkyl_bromides.textproto"
+  },
+  {
+    "case": "alkyl_remote_chiral_other",
+    "native_id": 2,
+    "source_template_id": 2750,
+    "reactants": [
+      "C[C@@H](Br)[C@H](C)CC",
+      "CCBr"
+    ],
+    "products": [
+      "CCC(C)[C@H](C)CC"
+    ],
+    "file": "native/02_cross_electrophile_alkyl_bromides.textproto"
+  },
+  {
+    "case": "phenyl_two_sites",
+    "native_id": 4,
+    "source_template_id": 2780,
+    "reactants": [
+      "Brc1ccc(Br)c(C)c1",
+      "Brc1ccccc1"
+    ],
+    "products": [
+      "Cc1cc(-c2ccccc2)ccc1Br",
+      "Cc1cc(Br)ccc1-c1ccccc1"
+    ],
+    "file": "native/04_cross_electrophile_phenyl_bromides.textproto"
+  }
+]

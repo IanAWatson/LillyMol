@@ -1,0 +1,25 @@
+# Native SMARTReact adaptation, Apache-2.0; see ../NOTICE.md.
+# Representative source ID 2750. Both reacting sp3 centres lose configuration.
+# Both components: 0=leaving Br/O, 1=coupling carbon. Maps are annotations only.
+# Phenyl components require an isolated all-carbon six-membered aromatic ring.
+name: "smartreact_02_cross_electrophile_alkyl_bromides"
+scaffold {
+  id: 0
+  query { query {
+    smarts: "[Br:1]-[CX4:2]"
+    matched_atom_must_be { atom: 1 smarts: "![CD2]-[CD3]=[O,S]" }
+  } }
+  remove_atom: 0
+  remove_chirality: 1
+  match_conditions { find_unique_embeddings: false embeddings_can_overlap: true combinatorial_expansion_of_scaffold_hits: -1 }
+}
+sidechain {
+  id: 1
+  query { query {
+    smarts: "[Br:3]-[CX4:4]"
+    matched_atom_must_be { atom: 1 smarts: "![CD2]-[CD3]=[O,S]" }
+  } }
+  remove_atom: 0
+  remove_chirality: 1
+  join { a1: 1 a2: 1 btype: SS_SINGLE_BOND }
+}

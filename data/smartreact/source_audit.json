@@ -1,0 +1,361 @@
+{
+  "source_commit": "a87275ab83f7d0726d1c0756369ea99dcb84b71b",
+  "rdkit_version": "2026.09.2",
+  "rows": 9770,
+  "families": 37,
+  "unique_templates": 9230,
+  "keys": 406,
+  "invalid_keys": [],
+  "unknown_categories": [],
+  "summary": {
+    "imidazole_Xketone_synthesis": {
+      "templates": 10,
+      "checked": 10,
+      "expected_present": 10
+    },
+    "reductive_amination_ketone": {
+      "templates": 252,
+      "checked": 252,
+      "expected_present": 252
+    },
+    "imidazole_condensation_amine": {
+      "templates": 60,
+      "checked": 60,
+      "expected_present": 60
+    },
+    "chan_lam": {
+      "templates": 333,
+      "checked": 333,
+      "expected_present": 333
+    },
+    "sn2_nheterocycle": {
+      "templates": 16,
+      "checked": 16,
+      "expected_present": 16
+    },
+    "amide_coupling": {
+      "templates": 288,
+      "checked": 288,
+      "expected_present": 288
+    },
+    "amine_sulfonation": {
+      "templates": 432,
+      "checked": 432,
+      "expected_present": 432
+    },
+    "snar_thiol": {
+      "templates": 468,
+      "checked": 468,
+      "expected_present": 468
+    },
+    "reductive_amination_aldehyde": {
+      "templates": 144,
+      "checked": 144,
+      "expected_present": 144
+    },
+    "ester_schotten_baumann": {
+      "templates": 260,
+      "checked": 260,
+      "expected_present": 260
+    },
+    "heck": {
+      "templates": 44,
+      "checked": 44,
+      "expected_present": 44
+    },
+    "horner_wadsworth_emmons": {
+      "templates": 8,
+      "checked": 8,
+      "expected_present": 8
+    },
+    "negishi_insitu": {
+      "templates": 176,
+      "checked": 176,
+      "expected_present": 176
+    },
+    "sonogashira": {
+      "templates": 90,
+      "checked": 90,
+      "expected_present": 90
+    },
+    "triazole_synthesis_2": {
+      "templates": 12,
+      "checked": 12,
+      "expected_present": 12
+    },
+    "urea_formation": {
+      "templates": 144,
+      "checked": 144,
+      "expected_present": 144
+    },
+    "ART": {
+      "templates": 12,
+      "checked": 12,
+      "expected_present": 12
+    },
+    "cross_electrophile_coupling": {
+      "templates": 196,
+      "checked": 196,
+      "expected_present": 196
+    },
+    "esterification": {
+      "templates": 104,
+      "checked": 104,
+      "expected_present": 104
+    },
+    "imidazole_condensation_acid": {
+      "templates": 60,
+      "checked": 60,
+      "expected_present": 60
+    },
+    "oxadiazole_condensation": {
+      "templates": 8,
+      "checked": 8,
+      "expected_present": 8
+    },
+    "tetrazole_synthesis": {
+      "templates": 4,
+      "checked": 4,
+      "expected_missing": 4
+    },
+    "ullmann_phenol": {
+      "templates": 132,
+      "checked": 132,
+      "expected_present": 132
+    },
+    "williamson": {
+      "templates": 104,
+      "checked": 104,
+      "expected_present": 104
+    },
+    "deoxygenative_coupling": {
+      "templates": 120,
+      "checked": 120,
+      "expected_present": 120
+    },
+    "suzuki": {
+      "templates": 264,
+      "checked": 264,
+      "expected_present": 264
+    },
+    "amine_acetylation": {
+      "templates": 720,
+      "checked": 720,
+      "expected_present": 720
+    },
+    "B-H": {
+      "templates": 1584,
+      "checked": 1584,
+      "expected_present": 1584
+    },
+    "snar_alcohol": {
+      "templates": 468,
+      "checked": 468,
+      "expected_present": 468
+    },
+    "snar_amine": {
+      "templates": 864,
+      "checked": 864,
+      "expected_present": 864
+    },
+    "C_C_decarboxylation": {
+      "templates": 220,
+      "checked": 220,
+      "expected_present": 220
+    },
+    "ester_sulfonic_schotten_baumann": {
+      "templates": 130,
+      "checked": 130,
+      "expected_present": 130
+    },
+    "mitsunobu": {
+      "templates": 60,
+      "checked": 60,
+      "expected_present": 60
+    },
+    "negishi_batch": {
+      "templates": 44,
+      "checked": 44,
+      "expected_present": 44
+    },
+    "pinacolatoborylation": {
+      "templates": 1,
+      "checked": 1,
+      "expected_present": 1
+    },
+    "triazole_synthesis_1": {
+      "templates": 2,
+      "checked": 2,
+      "expected_missing": 2
+    },
+    "ullmann_X": {
+      "templates": 1936,
+      "checked": 1936,
+      "expected_present": 1936,
+      "examples_with_invalid_products": 4
+    }
+  },
+  "expected_examples_reproduced": 9764,
+  "findings": [
+    {
+      "template_id": 3118,
+      "family": "tetrazole_synthesis",
+      "reactant_count": 2,
+      "category_match": [
+        true,
+        true
+      ],
+      "status": "checked",
+      "expected_present": false,
+      "valid_products": 1,
+      "invalid_products": 0,
+      "expected": "[N]=[N+]=NCCCCCc1nn[nH]n1",
+      "products": [
+        "[N-]=[N+]=NCCCCCc1nn[nH]n1"
+      ]
+    },
+    {
+      "template_id": 3119,
+      "family": "tetrazole_synthesis",
+      "reactant_count": 2,
+      "category_match": [
+        true,
+        true
+      ],
+      "status": "checked",
+      "expected_present": false,
+      "valid_products": 1,
+      "invalid_products": 0,
+      "expected": "[N]=[N+]=NCCCCC=Cc1nn[nH]n1",
+      "products": [
+        "[N-]=[N+]=NCCCCC=Cc1nn[nH]n1"
+      ]
+    },
+    {
+      "template_id": 3120,
+      "family": "tetrazole_synthesis",
+      "reactant_count": 2,
+      "category_match": [
+        true,
+        true
+      ],
+      "status": "checked",
+      "expected_present": false,
+      "valid_products": 1,
+      "invalid_products": 0,
+      "expected": "[N]=[N+]=NCCCCc1ccccc1-c1nn[nH]n1",
+      "products": [
+        "[N-]=[N+]=NCCCCc1ccccc1-c1nn[nH]n1"
+      ]
+    },
+    {
+      "template_id": 3121,
+      "family": "tetrazole_synthesis",
+      "reactant_count": 2,
+      "category_match": [
+        true,
+        true
+      ],
+      "status": "checked",
+      "expected_present": false,
+      "valid_products": 1,
+      "invalid_products": 0,
+      "expected": "[N]=[N+]=NCCCCc1cnccc1-c1nn[nH]n1",
+      "products": [
+        "[N-]=[N+]=NCCCCc1cnccc1-c1nn[nH]n1"
+      ]
+    },
+    {
+      "template_id": 7833,
+      "family": "triazole_synthesis_1",
+      "reactant_count": 2,
+      "category_match": [
+        true,
+        true
+      ],
+      "status": "checked",
+      "expected_present": false,
+      "valid_products": 1,
+      "invalid_products": 0,
+      "expected": "CCCn1nncc1-c1ccccc1CCCCN=[N+]=[N]",
+      "products": [
+        "CCCn1nncc1-c1ccccc1CCCCN=[N+]=[N-]"
+      ]
+    },
+    {
+      "template_id": 7834,
+      "family": "triazole_synthesis_1",
+      "reactant_count": 2,
+      "category_match": [
+        true,
+        true
+      ],
+      "status": "checked",
+      "expected_present": false,
+      "valid_products": 1,
+      "invalid_products": 0,
+      "expected": "CCCn1nncc1CCCCCN=[N+]=[N]",
+      "products": [
+        "CCCn1nncc1CCCCCN=[N+]=[N-]"
+      ]
+    },
+    {
+      "template_id": 9635,
+      "family": "ullmann_X",
+      "reactant_count": 2,
+      "category_match": [
+        true,
+        true
+      ],
+      "status": "checked",
+      "expected_present": true,
+      "valid_products": 3,
+      "invalid_products": 2
+    },
+    {
+      "template_id": 9638,
+      "family": "ullmann_X",
+      "reactant_count": 2,
+      "category_match": [
+        true,
+        true
+      ],
+      "status": "checked",
+      "expected_present": true,
+      "valid_products": 3,
+      "invalid_products": 1
+    },
+    {
+      "template_id": 9767,
+      "family": "ullmann_X",
+      "reactant_count": 2,
+      "category_match": [
+        true,
+        true
+      ],
+      "status": "checked",
+      "expected_present": true,
+      "valid_products": 3,
+      "invalid_products": 1
+    },
+    {
+      "template_id": 9770,
+      "family": "ullmann_X",
+      "reactant_count": 2,
+      "category_match": [
+        true,
+        true
+      ],
+      "status": "checked",
+      "expected_present": true,
+      "valid_products": 3,
+      "invalid_products": 2
+    }
+  ],
+  "lillymol_query_parser": {
+    "distinct_reactant_queries": 420,
+    "failed_reactant_queries": [],
+    "keys": 406,
+    "failed_keys": []
+  }
+}

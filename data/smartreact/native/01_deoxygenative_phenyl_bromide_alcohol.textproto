@@ -1,0 +1,21 @@
+# Native SMARTReact adaptation, Apache-2.0; see ../NOTICE.md.
+# Representative source IDs 3358, 3360 and 3361. Primary/secondary non-benzylic alcohols.
+# Both components: 0=leaving Br/O, 1=coupling carbon. Maps are annotations only.
+# Phenyl components require an isolated all-carbon six-membered aromatic ring.
+name: "smartreact_01_deoxygenative_phenyl_bromide_alcohol"
+scaffold {
+  id: 0
+  smarts: "[Br:1]-[/IWfss1/IWrh0cr6:2]"
+  remove_atom: 0
+  match_conditions { find_unique_embeddings: false embeddings_can_overlap: true combinatorial_expansion_of_scaffold_hits: -1 }
+}
+sidechain {
+  id: 1
+  query { query {
+    smarts: "[OH1D1:3]-[CX4;D1,D2,D3:4]"
+    matched_atom_must_be { atom: 1 smarts: "!C[a]" }
+  } }
+  remove_atom: 0
+  remove_chirality: 1
+  join { a1: 1 a2: 1 btype: SS_SINGLE_BOND }
+}

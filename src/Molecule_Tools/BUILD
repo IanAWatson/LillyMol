@@ -2152,6 +2152,14 @@ cc_binary(
     ],
 )
 
+py_test(
+    name = "rxn_reverse_test",
+    size = "small",
+    srcs = ["rxn_reverse_test.py"],
+    args = ["$(location :rxn_reverse)"],
+    data = [":rxn_reverse"],
+)
+
 cc_binary(
     name = "rxn_signature",
     srcs = [
@@ -2168,6 +2176,14 @@ cc_binary(
         "//Molecule_Lib:moleculeio",
         "//Molecule_Lib:substructure_cc_proto",
     ],
+)
+
+py_test(
+    name = "rxn_signature_test",
+    size = "small",
+    srcs = ["rxn_signature_test.py"],
+    args = ["$(location :rxn_signature)"],
+    data = [":rxn_signature"],
 )
 
 cc_binary(

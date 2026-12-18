@@ -100,9 +100,7 @@ WriteReversedReaction(RXN_File& rxn,
 
   options.reactions_written++;
 
-  output.write_if_buffer_holds_more_than(4096);
-
-  return 1;
+  return output.write_if_buffer_holds_more_than(4096);
 }
 
 int
@@ -126,7 +124,7 @@ rxn_reverse(RXN_File& rxn,
     if (verbose > 1)
       cerr << rxn.name() << " reaction eliminated due to unchanging items\n";
     options.reactions_discarded_for_nothing_changing++;
-    return 0;
+    return 1;
   }
 
   if (options.discard_reactions_with_isotopes && rxn.contains_isotopic_product_atoms())
@@ -134,7 +132,7 @@ rxn_reverse(RXN_File& rxn,
     if (verbose > 1)
       cerr << rxn.name() << " contains isotopic atoms\n";
     options.reactions_discarded_for_isotopic_atoms++;
-    return 0;
+    return 1;
   }
 
   if (rxn.contains_duplicate_atom_map_numbers())
@@ -142,13 +140,13 @@ rxn_reverse(RXN_File& rxn,
     if (verbose > 1)
       cerr << rxn.name() << " contains duplicate atom map numbers\n";
     options.reactions_containing_duplicate_atom_map_numbers++;
-    return 0;
+    return 1;
   }
 
   if (! rxn.at_least_some_mapped_atoms_common_btw_reagents_and_products()) {
     if (verbose > 1)
       cerr << rxn.name() << " no matched atoms across reaction\n";
-    return 0;
+    return 1;
   }
 
   // Reaction is still a forward reaction. If there are multiple products with atom maps
@@ -158,14 +156,14 @@ rxn_reverse(RXN_File& rxn,
     if (verbose > 1)
       cerr << rxn.name() << " multi component product, cannot be reversed\n";
     options.reactions_containing_multi_component_products++;
-    return 0;
+    return 1;
   }
 
   if (rxn.product(0).number_fragments() > 1) {
     if (verbose > 1)
       cerr << rxn.name() << " multi fragment product, cannot be reversed\n";
     options.reactions_containing_multi_fragment_products++;
-    return 0;
+    return 1;
   }
 
   return WriteReversedReaction(rxn, options, *options.output);
@@ -213,7 +211,6 @@ next_reaction_smiles(iwstring_data_source & input,
   if (! input.next_record(buffer))
     return eof;
 
-  cerr << "SMILES INPUT '" << buffer << "'\n";
 
   if (rxn.build_from_reaction_smiles(buffer, options.component_grouping_is_plus))
     return valid_reaction;
@@ -278,7 +275,11 @@ rxn_reverse(iwstring_data_source& input,
         return 0;
     }
 
-    (void) rxn_reverse(rxn, options);  // No checking return code.
+    ++options.reactions_read;
+    if (!rxn_reverse(rxn, options)) {
+      cerr << "Cannot write reversed reaction '" << rxn.name() << "'\n";
+      return 0;
+    }
   }
 
   return 1;
@@ -299,6 +300,11 @@ int rxn_reverse(const char * fname,
 void
 usage(int rc)
 {
+  cerr << "Reverse mapped reactions, removing nonparticipating material\n"
+       << " -i rsmi  read reaction SMILES (default: RXN files)\n"
+       << " -p       input components are separated by +\n"
+       << " -S file  write reversed reaction SMILES (default: stdout)\n"
+       << " -v       report processing statistics\n";
   std::exit(rc);
 }
 
@@ -311,7 +317,7 @@ display_discard_options(int rc) {
 int
 rxn_reverse(int argc, char ** argv)
 {
-  Command_Line cl(argc, argv, "vA:E:i:D:p");
+  Command_Line cl(argc, argv, "vA:E:i:D:pS:");
 
   if (cl.unrecognised_options_encountered())
   {
@@ -344,6 +350,11 @@ rxn_reverse(int argc, char ** argv)
   }
   else
     set_auto_create_new_elements(1);
+
+  if (cl.empty()) {
+    cerr << "Must specify one or more reaction files\n";
+    usage(1);
+  }
 
   RxnReverseOptions options;
 
@@ -386,6 +397,18 @@ rxn_reverse(int argc, char ** argv)
 
   if (cl.option_present('S')) {
     const char * s = cl.option_value('S');
+    if (IWString(s) != "-") {
+      for (const char* input : cl) {
+        if (IWString(input) == "-") {
+          continue;
+        }
+        const auto same = iwmisc::SameFile(IWString(s), IWString(input));
+        if (!same || *same) {
+          cerr << "Cannot use output '" << s << "': input path conflict or comparison failure\n";
+          return 1;
+        }
+      }
+    }
     options.output = std::make_unique<IWString_and_File_Descriptor>();
     if (! options.output->open(s)) {
       cerr << "Cannot open output file '" << s << "'\n";
@@ -406,6 +429,10 @@ rxn_reverse(int argc, char ** argv)
     }
   }
 
+  if (!options.output->flush()) {
+    cerr << "Cannot flush reversed reactions\n";
+    return 1;
+  }
   if (verbose) {
     Report(options, cerr);
   }

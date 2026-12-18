@@ -277,7 +277,7 @@ class SignatureListItem
 static IWString
 get_unique_smiles_core(ISIS_RXN_FILE_Molecule & r,
                          int radius,
-                         atype_t * atype,
+                         const atype_t * atype,
                          const int *changed)
 {
 
@@ -293,14 +293,8 @@ get_unique_smiles_core(ISIS_RXN_FILE_Molecule & r,
   
   identify_atoms_in_signature(r, radius, changed, inFrag);
    
-  for (int i = 0; i < matoms; ++i)
-  {
-    if (0 == changed[i])
-      continue;
-
-    atype[i] += 1702;
-  }
-  
+  // Keep atom types unchanged: the same array is reused for every radius.
+  // The changing-atom offset is applied only to the subset isotopes below.
   r.create_subset(subset, inFrag, 1, xref);
 
   const int nb = r.nedges();
@@ -321,10 +315,10 @@ get_unique_smiles_core(ISIS_RXN_FILE_Molecule & r,
     //cerr << "Atom " << a1 << " mapped to " << x1 << " a2 " << a2 << " to " << x2 << endl;
 
     if (x1 >= 0)    // in the subset
-      subset.set_isotope(x1, atype[a1]);
+      subset.set_isotope(x1, atype[a1] + (changed[a1] ? 1702 : 0));
 
     if (x2 >= 0)
-      subset.set_isotope(x2, atype[a2]);
+      subset.set_isotope(x2, atype[a2] + (changed[a2] ? 1702 : 0));
 
     if (x1 < 0 || x2 < 0)    // not in the subset
       continue;
@@ -485,7 +479,9 @@ leftSideSignature(RXN_File & rxn,
   // We need to create a reaction in order for the reagent and product locator arrays
   // to be filled
 
-    ensure_locator_arrays_filled(rxn, xx);
+    if (!ensure_locator_arrays_filled(rxn, xx)) {
+      return 0;
+    }
 
     Changing_Atom_Conditions cac;
     cac.set_is_changing_if_different_neighbours(1);
@@ -565,7 +561,9 @@ rightSideSignature(RXN_File & rxn,
     
   // We need to create a reaction in order for the reagent and product locator arrays to be filled
 
-    ensure_locator_arrays_filled(rxn, xx);
+    if (!ensure_locator_arrays_filled(rxn, xx)) {
+      return 0;
+    }
 
     Changing_Atom_Conditions cac;
     cac.set_is_changing_if_different_neighbours(1);
@@ -578,12 +576,12 @@ rightSideSignature(RXN_File & rxn,
  
     if (! rxn.at_least_some_mapped_atoms_common_btw_reagents_and_products()) {
       reactions_with_no_reagent_atoms_in_products++;
-      return 1;
+      return 0;
     }
 
     if (rxn.contains_duplicate_atom_map_numbers()) {
       reactions_containing_duplicate_atom_map_numbers++;
-      return 1;
+      return 0;
     }
 
     if (thisMol->number_fragments() > 1) {
@@ -627,6 +625,18 @@ rxn_signature(RXN_File & rxn,
     return 1;
   }
   
+  // Validate mapping before constructing queries or locating changed atoms.
+  if (rxn.contains_duplicate_atom_map_numbers()) {
+    reactions_containing_duplicate_atom_map_numbers++;
+    cerr << "Duplicate atom maps in reaction '" << rxn.name() << "'\n";
+    return 0;
+  }
+  if (!rxn.at_least_some_mapped_atoms_common_btw_reagents_and_products()) {
+    reactions_with_no_reagent_atoms_in_products++;
+    cerr << "No shared atom maps in reaction '" << rxn.name() << "'\n";
+    return 0;
+  }
+
   std::vector<SignatureListItem> signatures;
   
   for (int i = 0; i < nr; ++i) {

@@ -275,6 +275,7 @@ display_all_smiles_options(char flag, std::ostream& os) {
   os << "  -" << flag << " noD         do NOT include the D operator in smarts generated\n";
   os << "  -" << flag << " iso01       when computing unique smiles, isotopes are zero or non zero\n";
   os << "  -" << flag << " rcsbd       include directionality in ring closure single bonds\n";
+  os << "  -" << flag << " nrcsbd      do NOT include directionality in ring closure single bonds (Corina)\n";
   os << "  -" << flag << " nd4h        four connected neutral Nitrogen atoms have a Hydrogen\n";
   os << "  -" << flag << " fcnum       write formal charges as +[number] rather than ++\n";
   // clang-format on
@@ -352,6 +353,8 @@ process_standard_smiles_options(Command_Line& cl, int verbose, const char sflag)
       set_consider_isotopes_as_zero_and_non_zero(1);
     } else if ("rcsbd" == tmp) {
       set_include_directionality_in_ring_closure_bonds(1);
+    } else if ("nrcsbd" == tmp) {
+      set_include_directionality_in_ring_closure_bonds(0);
     } else if ("nd4h" == tmp) {
       set_four_connected_neutral_nitrogen_has_h(1);
     } else if ("help" == tmp) {

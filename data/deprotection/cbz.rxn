@@ -1,7 +1,7 @@
 name: "cbz - remove Cbz from nitrogen or oxygen"
 scaffold {
   id: 0
-  smarts: "[#7,#8;+0]!@[CD3](=O)-[OD2]-[CH2D2]-c1ccccc1"
+  smarts: "[#7,#8;+0]!@[CD3](=O)-[OD2]-{a<12}[CH2D2]-[/IWfss1c]1ccccc1"
   break_bond { a1: 0 a2: 1 }
   remove_fragment: 1
 }

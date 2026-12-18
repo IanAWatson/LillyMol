@@ -11,7 +11,11 @@ using std::endl;
 #include "tbb/scalable_allocator.h"
 #endif
 
-static int FileScope_include_directionality_in_ring_closure_bonds = 0;
+// Directional bonds on ring closures are written by default. A double bond
+// whose two directional bonds are split between the chain and a ring closure
+// otherwise loses its stereo in the output, e.g. C1CCCCC/C=C\1 was written as
+// C1CCCCC/C=C1. Use -K nrcsbd to suppress them (see the Corina note below).
+static int FileScope_include_directionality_in_ring_closure_bonds = 1;
 
 int
 include_directionality_in_ring_closure_bonds()
@@ -242,10 +246,14 @@ Ring_Number_Manager::_append_ring_closure_digits (IWString & smiles,
   else if (! b->is_single_bond())
     append_bond_type (smiles, b);*/
 
-// Oct 2009. Do not include directional bonds when closing rings - corina hates it
+// Oct 2009. Corina complained about directional ring closure bonds:
 //  C1(=C/N(C)C)/C(=O)NN=C1 PBCHM737863           OK
 //  C1(=C/N(C)C)/C(=O)NN=C/1 PBCHM737863          Corina complains incomplete specification and ignores
 //  C1(=C/N(C)C)/C(=O)NN=C\1 PBCHM737863          Corina complains inconsistent and fails
+// Directional ring closures are now written by default (see
+// FileScope_include_directionality_in_ring_closure_bonds). Dropping them is
+// only correct when the double bond's other side is not directional, so the
+// old behaviour is available only through -K nrcsbd.
 
   if (nullptr == b)   // is a ring opening
     ;

@@ -1,7 +1,7 @@
 name: "benzyl_ether - remove benzyl from alcohols and phenols"
 scaffold {
   id: 0
-  smarts: "[c,CX4]-[OD2+0]!@[CH2D2]-c1ccccc1"
+  smarts: "[c,CX4]-[OD2+0]!@{a<12}[CH2D2]-[/IWfss1c]1ccccc1"
   break_bond { a1: 1 a2: 2 }
   remove_fragment: 2
 }

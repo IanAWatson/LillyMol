@@ -208,6 +208,11 @@ it as starting context and verify details locally before changing behavior.
   A "Python ABI mismatch" message means the wrong interpreter is in use.
   See `docs/python/Build.md` for wheel building and installation guidance.
 
+- Most tools read stdin when the file name is `-`. When reading SMILES from
+  stdin, give the input type explicitly rather than relying on the default, e.g.
+  `printf 'CCO c1\n' | tsubstructure -i smi -s 'c' -` or
+  `printf 'CCO c1\n' | multiple_reactions -i smi -R rules.rxn -S out -` (`-S` is required).
+
 ## Practical workflow for agents
 
 1. Inspect the relevant source, tests, and existing docs before proposing edits.

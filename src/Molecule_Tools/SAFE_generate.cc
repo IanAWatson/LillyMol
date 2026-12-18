@@ -83,6 +83,8 @@ See the proto definition file for all options recognised.
 The following options are recognised.
 
  -C <fname>             safe_generate textproto configuration file.
+ -f <n>                 maximum formula difference between swapped fragments (nonnegative).
+                        Overrides max_formula_difference in -C.
  -a <ncon>              ignore library fragments with more than <ncon> connections (default 10).
  -L <fname>             fragment library of SAFE fragments
  -j <iso>               recognise only this isotope as an attachment point.
@@ -584,7 +586,7 @@ class Options {
     std::optional<uint32_t> _extra_rings;
     std::optional<uint32_t> _fewer_rings;
 
-    // Derived from the proto if set.
+    // Derived from the proto, with an optional command-line override.
     std::optional<uint32_t> _max_formula_difference;
 
     std::optional<uint32_t> _max_distance_difference;
@@ -815,6 +817,19 @@ Options::Initialise(Command_Line& cl) {
     }
     if (!TransferFromConfig(*maybe_config)) {
       return 0;
+    }
+  }
+
+  if (cl.option_present('f')) {
+    uint32_t difference;
+    if (!cl.value('f', difference)) {
+      cerr << "The maximum formula difference (-f) must be a nonnegative whole number\n";
+      return 0;
+    }
+    _max_formula_difference = difference;
+    _config.set_max_formula_difference(difference);
+    if (_verbose) {
+      cerr << "Maximum formula difference between swapped fragments " << difference << '\n';
     }
   }
 
@@ -1938,7 +1953,7 @@ Options::MakeAllLibrary(const SafedMolecule& m,
 
 int
 SafeGenerate(int argc, char** argv) {
-  Command_Line cl(argc, argv, "vE:T:A:lcg:i:L:Y:N:a:C:z:X:F:x:n:pb:se:Ij:k:");
+  Command_Line cl(argc, argv, "vE:T:A:lcg:i:L:Y:N:a:C:z:X:F:x:n:pb:se:Ij:k:f:");
 
   if (cl.unrecognised_options_encountered()) {
     cerr << "Unrecognised options encountered\n";

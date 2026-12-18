@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <fstream>
 
+#include "Foundational/cmdline/cmdline.h"
 #include "Molecule_Lib/molecule.h"
 
 #include "gtest/gtest.h"
@@ -18,6 +19,12 @@ TEST(RingReplacementLibrary, ReturnedProductsOutliveSourceStorage) {
   }
   ring_replacement::RingReplacement replacement;
   replacement.set_remove_isotopes(true);
+  // A cutoff of one is valid even though many ring changes have larger differences.
+  const std::string ring_file = path.string();
+  const char* argv[] = {"ring_replacement", "-R", ring_file.c_str(), "-f", "1"};
+  Command_Line cl(5, const_cast<char**>(argv), "R:f:");
+  ring_replacement::RingReplacement from_command_line;
+  ASSERT_TRUE(from_command_line.Initialise(cl));
   ASSERT_EQ(replacement.ReadReplacementRings(path.string()), 1u);
   Molecule starting;
   ASSERT_TRUE(starting.build_from_smiles("Nc1ccc(C)cc1 parent"));

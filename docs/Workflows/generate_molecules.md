@@ -157,6 +157,7 @@ all defaults. These are the complete set of accepted top-level keys:
 | `provenance` | String | `"methods"` | `"none"`, `"methods"` or `"parents"`; controls the names and provenance records described in [Provenance](#provenance). |
 | `prefix` | String | `"GEN"` | Prefix for sequential product IDs, for example `GEN000000001`. Must be nonempty and contain only letters `A–Z`/`a–z`, digits, `_`, `.` or `-`. |
 | `include_start` | Boolean | `false` | Include the prepared starting molecules in the final set. Otherwise exclude them, even if a generator rediscovers them. |
+| `max_formula_difference` | Nonnegative integer up to 4294967295, or `null` | `null` | Apply a common native formula cutoff to supported generators. `--max-formula-difference N` overrides this field; the common value overrides per-generator cutoff flags. See [Maximum formula difference](#maximum-formula-difference). |
 | `dedup_threads` | Integer greater than zero | `8` | Worker count for final parallel grouping/deduplication. Set to `1` for serial grouping. This is independent of local generator-job concurrency. |
 | `parallel_min_records` | Integer greater than zero | `10000` | Minimum number of combined records before using parallel final grouping. Parallel grouping also requires at least twice `dedup_threads` records. This counts records before final deduplication, including provenance/acceptance records. |
 | `ring_files` | Array of filename strings, or `null` | All installed `data/ring_replacement/rings_*.smi` files | Replacement-ring files pooled into one library shared by both ring generators. An explicit list replaces the installed collection. `null` also selects the installed collection; an empty list is an error when a ring generator is enabled. |
@@ -228,6 +229,49 @@ Each object in `filters` accepts exactly these fields:
 `-z`, which would alter the driver's acceptance/output semantics. Different
 stages can match different starting molecules; see
 [Modular proximity filters](#modular-proximity-filters) for the full behaviour.
+
+### Maximum formula difference
+
+Apply a common cutoff to every enabled generator that supports one:
+
+```shell
+generate_molecules.sh --input start.smi --run-dir generated --config config.json \
+  --max-formula-difference 4
+```
+
+Alternatively set `"max_formula_difference": 4` in the JSON configuration.
+The CLI value takes precedence over JSON. Either common setting overrides native
+cutoff flags in `options`, including duplicate cutoff flags. Other native options
+and presets are retained. Zero is a real cutoff, not a request to disable the
+check. Omission or JSON `null` leaves existing native cutoff settings unchanged.
+
+| Generator | Native option | Reference used by the native check |
+| --- | --- | --- |
+| `medchem_wizard` | `-f N` | Preprocessed starting parent, including recursive generation |
+| `minor_changes` | `-f N` | Preprocessed starting parent |
+| `sidechain_switcheroo` | `-f N` | Any preprocessed starting molecule in the collection |
+| `substituent_identification` | `-Y maxfdiff=N` | Preprocessed starting parent |
+| `ring_replacement` | `-f N` | Ring/region being replaced versus its replacement |
+| `safe_generate` | `-f N` | Fragment pair being swapped, including breeding comparisons |
+
+These retain the tools' native `MFormula::Diff` semantics, including aromatic
+atom distinctions and additional molecular properties; the value is not simply
+an atom-count difference. Fragment-pair checks and each tool's recursion rules
+retain their native scope rather than imposing a common whole-product filter.
+A cutoff of 1 is valid, including when atoms are added or removed.
+
+`random_molecular_permutations` and `ring_replacement_inexact` have no supported
+native formula cutoff and remain unchanged. This option does not enable a
+generator or a proximity filter. Both ring generators still bypass proximity
+filters, while exact ring replacement receives this formula cutoff.
+
+The resolved setting and generated arguments are saved during `prepare`/`run`,
+so local execution and cluster jobs use the same limit. To change the limit for
+an already prepared run, prepare a new run; `execute` and `collect` reject this
+CLI option. SAFE's `-f` overrides its `-C` textproto field without modifying the
+user's configuration file. `substituent_identification` retains its unrelated
+native `-f` fingerprint option; its formula cutoff is passed only to lookup,
+not to the automatic database-building stage.
 
 ### Execution settings are command-line options
 

@@ -41,6 +41,8 @@ DEFAULTS = {
 }
 RING = {'ring_replacement', 'ring_replacement_inexact'}
 PARENT = {'minor_changes', 'medchem_wizard'}
+FORMULA_LIMIT_GENERATORS = {'medchem_wizard', 'minor_changes', 'sidechain_switcheroo',
+                            'substituent_identification', 'ring_replacement', 'safe_generate'}
 CLEAN = shlex.split('-V -g all -I change -f lod')
 CHECKSUM_ALGORITHM = 'blake2b-64'
 # Stable codes, not hashes: provenance tokens cannot collide. Keep these codes
@@ -94,6 +96,57 @@ def option_arguments(value, field):
     if isinstance(value, list) and all(isinstance(x, str) for x in value):
         return list(value)
     raise ValueError(f'{field} must be an option string or an array of strings')
+
+
+def validate_formula_difference(value):
+    if value is not None and (type(value) is not int or not 0 <= value <= 4294967295):
+        raise ValueError('max_formula_difference must be null or an integer from 0 to 4294967295')
+    return value
+
+
+def formula_difference_argument(value):
+    try:
+        return validate_formula_difference(int(value))
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(
+            'maximum formula difference must be an integer from 0 to 4294967295') from exc
+
+
+def formula_limit_options(name, arguments, maximum):
+    """Apply one common cutoff, replacing only this generator's native cutoff."""
+    arguments = list(arguments)
+    if maximum is None or name not in FORMULA_LIMIT_GENERATORS:
+        return arguments
+    end = arguments.index('--') if '--' in arguments else len(arguments)
+    before, after = arguments[:end], arguments[end:]
+    result = []
+    index = 0
+    while index < len(before):
+        argument = before[index]
+        if name == 'substituent_identification':
+            if argument == '-Y' and index + 1 < len(before) and before[index + 1].startswith('maxfdiff='):
+                index += 2
+                continue
+            if argument.startswith('-Ymaxfdiff='):
+                index += 1
+                continue
+        else:
+            if argument == '-f':
+                if index + 1 == len(before):
+                    raise ValueError(f'options.{name}: -f requires a value')
+                try:
+                    int(before[index + 1])
+                except ValueError as exc:
+                    raise ValueError(f'options.{name}: -f requires an integer value') from exc
+                index += 2
+                continue
+            if argument.startswith('-f'):
+                index += 1
+                continue
+        result.append(argument)
+        index += 1
+    cutoff = ['-Y', f'maxfdiff={maximum}'] if name == 'substituent_identification' else ['-f', str(maximum)]
+    return result + cutoff + after
 
 
 def checksum(path, algorithm=CHECKSUM_ALGORITHM):
@@ -464,7 +517,7 @@ def prepare(args):
     config = json.loads(args.config.read_text()) if args.config else {}
     allowed = {'generators', 'options', 'filters', 'provenance', 'prefix', 'include_start',
                'dedup_threads', 'parallel_min_records', 'ring_files', 'substituent_database',
-               'safe_libraries'}
+               'safe_libraries', 'max_formula_difference'}
     if not isinstance(config, dict):
         raise ValueError('Configuration must be an object')
     if set(config) - allowed:
@@ -480,12 +533,18 @@ def prepare(args):
         raise ValueError('Unknown generator in options')
     options = {name: option_arguments(value, f'options.{name}')
                for name, value in options.items()}
+    maximum = validate_formula_difference(config.get('max_formula_difference'))
+    if getattr(args, 'max_formula_difference', None) is not None:
+        maximum = validate_formula_difference(args.max_formula_difference)
+    for name in enabled:
+        options[name] = formula_limit_options(name, options.get(name, DEFAULTS[name]), maximum)
     home = args.home.resolve()
     bindir = (args.bindir or home / 'bin' / platform.system()).resolve()
     manifest = dict(checksum_algorithm=CHECKSUM_ALGORITHM, home=str(home), bindir=str(bindir), python=sys.executable,
                     python_version=sys.version, created_unix=time.time(),
                     provenance=config.get('provenance', 'methods'), prefix=config.get('prefix', 'GEN'),
                     include_start=config.get('include_start', False),
+                    max_formula_difference=maximum,
                     dedup_threads=config.get('dedup_threads', 8),
                     parallel_min_records=config.get('parallel_min_records', 10000),
                     filters=config.get('filters', []), jobs={}, tools={}, resources={})
@@ -691,9 +750,15 @@ def main():
     parser.add_argument('--bindir', type=Path, help='Override installed binary directory')
     parser.add_argument('--substituent-database', type=Path,
                         help='Existing substituent database, overriding JSON; otherwise build from starting molecules')
+    parser.add_argument('--max-formula-difference', type=formula_difference_argument, metavar='N',
+                        help='Maximum native formula difference for supported generators (prepare/run); '
+                             'overrides JSON and per-generator cutoffs; otherwise retain native settings')
     parser.add_argument('-parallel', '--parallel', type=int, default=1, help='Concurrent generator jobs (default 1)')
     parser.add_argument('--generator', choices=GENERATORS, help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.max_formula_difference is not None and args.mode not in ('run', 'prepare'):
+        parser.error('--max-formula-difference applies only during prepare/run; '
+                     'prepare a new run to change this setting')
     if args.parallel < 1:
         parser.error('parallel must be positive')
     if args.mode == '_tag':

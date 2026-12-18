@@ -274,6 +274,11 @@ Carbon atoms, etc. In order for a fragment swap to occur, the total absolute dif
 the two formulae must be 3 or fewer. This could be a difference of 3 in just aliphatic
 Oxygens, or differences spread across atom types.
 
+The command-line `-f <n>` sets this same fragment-pair formula cutoff and
+overrides `max_formula_difference` from the `-C` file. It accepts nonnegative
+whole numbers; `-f 0` requires zero formula difference. Omitting `-f` retains
+the configured cutoff, or no formula cutoff when neither is specified.
+
 The `max_distance_difference` is only used on fragments with more than
 1 connection.  Fragments with more than one connections have a
 distance attribute - the shortest bond separation distance between
@@ -363,6 +368,7 @@ mol2SAFE ... -S library.textproto file.smi > file.safe.smi
 safe_generate ... -L library.textproto -C generate.config file.safe.smi > new_molecules.smi
 
  -C <fname>             safe_generate textproto configuration file.
+ -f <n>                 maximum formula difference between swapped fragments; overrides -C.
  -a <ncon>              maximum value for number of connections processed - applied to library.
  -L <fname>             fragment library of SAFE fragments
  -j <iso>               recognise only this isotope as an attachment point.

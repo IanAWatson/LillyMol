@@ -887,10 +887,6 @@ RingReplacement::Initialise(Command_Line& cl) {
       cerr << "Replacement::Initialise:the max formula difference (-f) must be a whole +ve number\n";
       return 0;
     }
-    if (d == 1) {
-      cerr << "Replacement::Initialise:a formula diff of 1 is impossible, must be at least 2\n";
-      return 0;
-    }
     _max_formula_difference = d;
     if (_verbose) {
       cerr << "Will only replace rings that differ in formula by " << *_max_formula_difference << '\n';

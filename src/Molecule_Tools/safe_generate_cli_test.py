@@ -56,6 +56,29 @@ class AttachmentIsotopes(unittest.TestCase):
         self.assertEqual(self.labels(self.run_tool(
             "-C", str(config), "-j", "1", "-I", library=False)), [2, 13, 15])
 
+    def test_formula_limit_and_config_override(self):
+        self._input.write_text("[1CH3]%10.[1CH2]%10CC parent\n")
+        self._library.write_text('smi: "[1NH]CC" par: "replacement"\n')
+        for configured, override, expected in ((None, None, 1), (None, 0, 0),
+                                                (None, 3, 0), (None, 4, 1),
+                                                (None, 100, 1), (0, 100, 1), (100, 0, 0)):
+            with self.subTest(configured=configured, override=override):
+                options = ["-j", "1"]
+                if configured is not None:
+                    options += ["-C", self.config(f"max_formula_difference: {configured}\n")]
+                if override is not None:
+                    options += ["-f", str(override)]
+                result = self.run_tool(*options)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(len(result.stdout.splitlines()), expected, result.stdout)
+
+    def test_invalid_formula_limit(self):
+        for value in ("-1", "bad", "1.5", "4294967296"):
+            with self.subTest(value=value):
+                result = self.run_tool("-j", "1", "-f", value)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("maximum formula difference", result.stderr)
+
     def test_default_behavior_is_preserved(self):
         self._input.write_text("[1CH3]%10.[1CH2]%10CC parent\n")
         self._library.write_text('smi: "[1NH]CC" par: "replacement"\n')

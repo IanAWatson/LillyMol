@@ -22,6 +22,23 @@ spec.loader.exec_module(driver)
 
 
 class DriverTest(unittest.TestCase):
+    def test_formula_limit_native_options(self):
+        for name in driver.FORMULA_LIMIT_GENERATORS:
+            for maximum in (0, 1, 4, 4294967295):
+                with self.subTest(generator=name, maximum=maximum):
+                    original = ['-v', '-f', '8', '-f9']
+                    expected = ['-v', '-f', str(maximum)]
+                    if name == 'substituent_identification':
+                        original = ['-v', '-f', '-Y', 'maxgen=20', '-Y', 'maxfdiff=8', '-Ymaxfdiff=9']
+                        expected = ['-v', '-f', '-Y', 'maxgen=20', '-Y', f'maxfdiff={maximum}']
+                    self.assertEqual(driver.formula_limit_options(name, original, maximum), expected)
+                    self.assertEqual(driver.formula_limit_options(name, original, None), original)
+        for name in ('random_molecular_permutations', 'ring_replacement_inexact'):
+            original = ['-f', '17']
+            self.assertEqual(driver.formula_limit_options(name, original, 4), original)
+        self.assertEqual(driver.formula_limit_options('minor_changes', ['-v', '--'], 4),
+                         ['-v', '-f', '4', '--'])
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix='generator tests ')
         self.addCleanup(self.temp.cleanup)
@@ -336,13 +353,21 @@ class RingListPreparationTest(unittest.TestCase):
         self.bindir.mkdir(parents=True)
         for name in ('fileconv', 'unique_molecules', 'common_names',
                      'unique_molecules_parallel.sh', 'msort_parallel',
-                     'ring_replacement', 'ring_replacement_inexact'):
+                     'ring_replacement', 'ring_replacement_inexact', 'medchemwizard',
+                     'minor_changes', 'sidechain_switcheroo', 'safe_generate',
+                     'mol2SAFE', 'substituent_identification'):
             tool = self.bindir / name
             tool.write_text('#!/bin/sh\nexit 0\n')
             tool.chmod(0o755)
         for relative in ('contrib/bin/unique_molecules_parallel.rb',
                          'contrib/bin/lib/iwcmdline_v2.rb',
                          'contrib/bin/lib/parallel_support.rb'):
+            path = self.home / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('# test resource\n')
+        for relative in ('data/MedchemWizard/REACTIONS',
+                         'data/minor_changes/fragments.textproto',
+                         'data/minor_changes/minor_changes.textproto'):
             path = self.home / relative
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text('# test resource\n')
@@ -354,18 +379,94 @@ class RingListPreparationTest(unittest.TestCase):
         self.source = self.root / 'input.smi'
         self.source.write_text('CC parent\n')
 
-    def prepare(self, config, label):
+    def prepare(self, config, label, max_formula_difference=None):
         from argparse import Namespace
         filename = self.root / (label + '.json')
         filename.write_text(json.dumps(config))
         args = Namespace(config=filename, home=self.home, bindir=self.bindir,
-                         input=self.source, run_dir=self.root / label)
+                         input=self.source, run_dir=self.root / label,
+                         substituent_database=None,
+                         max_formula_difference=max_formula_difference)
+
 
         def clean(commands, directory, output, manifest, **kwargs):
             (directory / output).write_text(self.source.read_text())
 
         with patch.object(driver, 'pipeline', side_effect=clean), contextlib.redirect_stdout(io.StringIO()):
             return driver.prepare(args)
+
+    def test_formula_limit_applies_to_supported_jobs_and_is_saved(self):
+        enabled = [n for n in driver.GENERATORS if n in driver.FORMULA_LIMIT_GENERATORS]
+        enabled.append('ring_replacement_inexact')
+        for index, (configured, override, expected) in enumerate(
+                [(None, None, None), (4, None, 4), (8, 0, 0)]):
+            config = {'generators': enabled}
+            if configured is not None:
+                config['max_formula_difference'] = configured
+            root = self.prepare(config, f'formula_{index}', max_formula_difference=override)
+            manifest = json.loads((root / 'manifest.json').read_text())
+            self.assertEqual(manifest['max_formula_difference'], expected)
+            for name, job in manifest['jobs'].items():
+                argv = job['argv']
+                if name == 'substituent_identification':
+                    self.assertEqual(f'maxfdiff={expected}' in argv, expected is not None)
+                    self.assertNotIn('-f', argv)
+                    self.assertFalse(any(x.startswith('maxfdiff=')
+                                         for x in job['preparation'][0]['argv']))
+                else:
+                    self.assertEqual('-f' in argv,
+                                     expected is not None and name in driver.FORMULA_LIMIT_GENERATORS)
+                    if '-f' in argv:
+                        self.assertEqual(argv[argv.index('-f') + 1], str(expected))
+                self.assertEqual(argv[-1], 'start.safe.smi' if name == 'safe_generate'
+                                 else '../prepared_start.smi')
+
+    def test_formula_config_validation_and_cutoff_one(self):
+        for value in (-1, 1.5, True, '4', 4294967296):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, 'max_formula_difference'):
+                self.prepare({'generators': ['minor_changes'], 'max_formula_difference': value},
+                             'invalid_formula')
+        for name in ('ring_replacement', 'minor_changes'):
+            root = self.prepare({'generators': [name], 'max_formula_difference': 1}, name + '_one')
+            argv = json.loads((root / 'manifest.json').read_text())['jobs'][name]['argv']
+            self.assertEqual(argv[argv.index('-f') + 1], '1')
+
+    def test_common_formula_limit_replaces_native_cutoffs_without_changing_database_mode(self):
+        enabled = [n for n in driver.GENERATORS if n in driver.FORMULA_LIMIT_GENERATORS]
+        options = {name: [*driver.DEFAULTS[name], '-f', '20'] for name in enabled}
+        options['substituent_identification'] = [
+            *driver.DEFAULTS['substituent_identification'], '-f', '-Y', 'maxfdiff=20']
+        root = self.prepare({'generators': enabled, 'options': options,
+                             'max_formula_difference': 4}, 'replace_formula')
+        jobs = json.loads((root / 'manifest.json').read_text())['jobs']
+        for name, job in jobs.items():
+            argv = job['argv']
+            self.assertEqual(argv.count('-f'), 1)
+            if name == 'substituent_identification':
+                self.assertIn('maxfdiff=4', argv)
+                self.assertNotIn('maxfdiff=20', argv)
+                build = job['preparation'][0]['argv']
+                self.assertIn('-f', build)
+                self.assertFalse(any(x.startswith('maxfdiff=') for x in build))
+            else:
+                self.assertEqual(argv[argv.index('-f') + 1], '4')
+
+    def test_formula_command_line_switch(self):
+        argv = [str(SCRIPT), 'prepare', '--input', str(self.source),
+                '--run-dir', str(self.root / 'cli'), '--max-formula-difference', '4']
+        captured = []
+        with patch.object(sys, 'argv', argv), patch.object(driver, 'prepare',
+                side_effect=lambda args: captured.append(args.max_formula_difference)):
+            driver.main()
+        self.assertEqual(captured, [4])
+        for value in ('-1', '1.5', 'bad', '4294967296'):
+            with self.subTest(value=value), patch.object(sys, 'argv', argv[:-1] + [value]), \
+                    contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                driver.main()
+        with patch.object(sys, 'argv', [str(SCRIPT), 'execute', '--run-dir', str(self.root),
+                                       '--max-formula-difference', '4']), \
+                contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            driver.main()
 
     def test_default_and_explicit_ring_files_use_one_pooled_stage(self):
         for explicit in (False, True):

@@ -1896,6 +1896,7 @@ cc_binary(
     ],
     deps = [
         ":reaction_context",
+        ":retrosynthesis_noop",
         ":retrosynthesis_cc_proto",
         "//Foundational/accumulator",
         "//Foundational/cmdline:iwcmdline",
@@ -1908,6 +1909,35 @@ cc_binary(
         "//Molecule_Lib:moleculeio",
         "//Molecule_Lib:substructure_cc_proto",
         "@com_google_protobuf//:protobuf",
+    ],
+)
+
+cc_library(
+    name = "retrosynthesis_noop",
+    srcs = [
+        "retrosynthesis_noop.cc",
+    ],
+    hdrs = [
+        "retrosynthesis_noop.h",
+    ],
+    deps = [
+        "//Molecule_Lib:iwmolecule",
+        "//Molecule_Lib:moleculeio",
+    ],
+)
+
+cc_test(
+    name = "retrosynthesis_noop_test",
+    size = "small",
+    srcs = [
+        "retrosynthesis_noop_test.cc",
+    ],
+    deps = [
+        ":retrosynthesis_noop",
+        "//Molecule_Lib:iwmolecule",
+        "//Molecule_Lib:moleculeio",
+        "@googletest//:gtest",
+        "@googletest//:gtest_main",
     ],
 )
 

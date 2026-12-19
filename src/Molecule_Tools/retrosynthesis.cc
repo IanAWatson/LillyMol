@@ -32,6 +32,7 @@
 #include "Molecule_Lib/molecule_to_query.h"
 #include "Molecule_Lib/rxn_file.h"
 #include "Molecule_Lib/smiles.h"
+#include "Molecule_Tools/retrosynthesis_noop.h"
 #include "Molecule_Lib/standardise.h"
 #include "Molecule_Tools/reaction_context.h"
 #include "Molecule_Lib/target.h"
@@ -1506,58 +1507,8 @@ handle_molecules_skipped_for_multiple_scaffold_embeddings(Molecule& m)
 enum class Noop_Mode { kDrop, kKeep, kWarn };
 static Noop_Mode noop_mode = Noop_Mode::kDrop;
 
-enum class Noop_Match { kNone, kExact, kChiralityOnly };
-
 static int noop_exact_matches = 0;
 static int noop_chirality_only_matches = 0;
-
-// Is the target one of the precursors? The whole precursor set and each of its
-// fragments are compared with the target's unique smiles. Atom maps are removed
-// from copies, so the caller's molecules are unchanged. The chirality-free
-// comparison is only tried when the target or a precursor has chiral centres.
-static Noop_Match
-IsNoopDecomposition(const Molecule& parent, const Molecule& result) {
-  Molecule target(parent);
-  target.reset_all_atom_map_numbers();
-
-  Molecule whole(result);
-  whole.reset_all_atom_map_numbers();
-
-  resizable_array_p<Molecule> frags;
-  whole.create_components(frags);
-
-  std::vector<Molecule*> candidates;
-  candidates.push_back(&whole);
-  for (int i = 0; i < frags.number_elements(); ++i) {
-    candidates.push_back(frags[i]);
-  }
-
-  const IWString target_smi = target.unique_smiles();
-  for (Molecule* c : candidates) {
-    if (c->unique_smiles() == target_smi) {
-      return Noop_Match::kExact;
-    }
-  }
-
-  // whole holds every chiral centre of every fragment, so this is the full test.
-  if (target.chiral_centres() == 0 && whole.chiral_centres() == 0) {
-    return Noop_Match::kNone;
-  }
-
-  // Compare again with chirality excluded. The guard restores the global setting
-  // when it goes out of scope. invalidate_smiles() forces regeneration.
-  Temporarily_Set_Include_Chiral_Info_in_Smiles no_chirality(0);
-  target.invalidate_smiles();
-  const IWString target_smi_nc = target.unique_smiles();
-  for (Molecule* c : candidates) {
-    c->invalidate_smiles();
-    if (c->unique_smiles() == target_smi_nc) {
-      return Noop_Match::kChiralityOnly;
-    }
-  }
-
-  return Noop_Match::kNone;
-}
 
 int
 Set_of_Reactions::_process(Molecule& m, Molecule_to_Match& target, const int radius,

@@ -2,10 +2,11 @@
 """Runs retrosynthesis over a set of radius specific template files.
 
 Usage:
-  retrosynthesis_driver.py [-r RADII] [-t TEMPLATE_DIR] [-U UNMATCHED]
-                           [-j JOBS] [-b RETROSYNTHESIS] [-v] targets.smi
+  retrosynthesis_driver.py -s SET [-S MIN_SUPPORT] [-r RADII] [-t TEMPLATE_DIR]
+                           [-U UNMATCHED] [-j JOBS] [-b RETROSYNTHESIS] [-v] targets.smi
 
-Every option also has a long form: --radii, --template-dir, --unmatched,
+Every option also has a long form: --set, --min-support, --radii,
+--template-dir, --unmatched,
 --jobs, --binary, --verbose, --retro-args, --matched, --min-change,
 --exact-connections.
 
@@ -31,8 +32,10 @@ The targets file is passed straight through to retrosynthesis. Molecules
 must already carry names; retrosynthesis reports and stops on unnamed input.
 Names need not be unique.
 
-For each radius R, the template file TEMPLATE_DIR/selected_min12_rR.rsmi is
-used. Radii are run in parallel, and their output is written to stdout in
+For each radius R, the template file TEMPLATE_DIR/selected_SET_sS_rR.rsmi is
+used. SET is the collection name (-s) and S the minimum support (-S, default 2).
+These are the files written by contrib/admin/retrosynthesis/make_templates.sh;
+see data/retrosynthesis/README.md. Radii are run in parallel, and their output is written to stdout in
 radius order.
 
 A molecule is unmatched if it produced no decomposition at any radius. If -U
@@ -59,7 +62,8 @@ import tempfile
 import time
 
 DEFAULT_RADII = [2, 3, 4]
-TEMPLATE_PATTERN = "selected_min12_r{radius}.rsmi"
+TEMPLATE_PATTERN = "selected_{set}_s{support}_r{radius}.rsmi"
+DEFAULT_MIN_SUPPORT = 2
 DEFAULT_TEMPLATE_DIR = "."
 BAZEL_BINARY_PATH = os.path.join("src", "bazel-bin", "Molecule_Tools", "retrosynthesis")
 ALTERNATE_BINARY = "retrosynthesis"
@@ -107,6 +111,11 @@ def parse_args(argv):
   parser.add_argument("-t", "--template-dir", default=DEFAULT_TEMPLATE_DIR,
                       help="directory holding %s files, default: %%(default)s"
                       % TEMPLATE_PATTERN)
+  parser.add_argument("-s", "--set", required=True, metavar="SET",
+                      help="collection name; template files are selected_SET_sS_rR.rsmi")
+  parser.add_argument("-S", "--min-support", type=int, default=DEFAULT_MIN_SUPPORT,
+                      metavar="N",
+                      help="minimum support of the templates used, default: %(default)s")
   parser.add_argument("-U", "--unmatched", metavar="FILE",
                       help="write molecules that matched at no radius to FILE")
   parser.add_argument("-j", "--jobs", type=int, default=None,
@@ -150,14 +159,15 @@ def find_binary(requested):
   return None
 
 
-def template_path(template_dir, radius):
-  return os.path.join(template_dir, TEMPLATE_PATTERN.format(radius=radius))
+def template_path(template_dir, template_set, min_support, radius):
+  return os.path.join(template_dir, TEMPLATE_PATTERN.format(
+      set=template_set, support=min_support, radius=radius))
 
 
-def check_templates(template_dir, radii):
+def check_templates(template_dir, template_set, min_support, radii):
   """Returns an error message for the first missing template, or None."""
   for radius in radii:
-    path = template_path(template_dir, radius)
+    path = template_path(template_dir, template_set, min_support, radius)
     if not os.path.isfile(path):
       return MISSING_TEMPLATE_MESSAGE.format(radius=radius, path=path)
   return None
@@ -167,7 +177,7 @@ RadiusResult = collections.namedtuple(
     "RadiusResult", ["radius", "rc", "out_path", "unmatched_path", "report_path", "stderr"])
 
 
-def run_radius(binary, targets, radius, template_dir, workdir, verbose, extra_args):
+def run_radius(binary, targets, radius, template_file, workdir, verbose, extra_args):
   """Runs retrosynthesis at one radius and returns a RadiusResult."""
   out_path = os.path.join(workdir, "out_r%d.txt" % radius)
   unmatched_path = os.path.join(workdir, "unmatched_r%d.smi" % radius)
@@ -176,7 +186,7 @@ def run_radius(binary, targets, radius, template_dir, workdir, verbose, extra_ar
 
   command = [
       binary, "-S", "-s", "-R", str(radius),
-      "-I", template_path(template_dir, radius),
+      "-I", template_file,
       "-P", "UST:AZUCORS", "-u", "reac", "-X", "smirks", "-X", "nsmfp",
       "-X", "report=" + report_path,
       "-U", unmatched_path,
@@ -261,7 +271,11 @@ def main(argv):
     sys.stderr.write("retrosynthesis_driver: no radii given\n")
     return 1
 
-  message = check_templates(args.template_dir, radii)
+  if args.min_support < 1:
+    sys.stderr.write("retrosynthesis_driver: min-support must be at least 1\n")
+    return 1
+
+  message = check_templates(args.template_dir, args.set, args.min_support, radii)
   if message is not None:
     sys.stderr.write(message + "\n")
     return 1
@@ -292,7 +306,9 @@ def main(argv):
   with tempfile.TemporaryDirectory(prefix="retro_driver_") as workdir:
     with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
       futures = [pool.submit(run_radius, binary, args.targets, radius,
-                             args.template_dir, workdir, args.verbose,
+                             template_path(args.template_dir, args.set, args.min_support,
+                                           radius),
+                             workdir, args.verbose,
                              extra_args)
                  for radius in radii]
       results = [future.result() for future in futures]

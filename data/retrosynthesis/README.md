@@ -1,7 +1,9 @@
 # Retrosynthesis data
 
-This directory holds reaction collections for building retrosynthesis templates,
-one directory per collection:
+This directory holds reaction collections for building retrosynthesis templates.
+These templates are used by [retrosynthesis](../../docs/Workflows/reaction_retrosynthesis.md).
+
+Reaction templates from different sources should be stored in separate directories:
 
 ```
 data/retrosynthesis/

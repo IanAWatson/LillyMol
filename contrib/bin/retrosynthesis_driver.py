@@ -14,7 +14,9 @@ ISO in the SMIRKS records (retrosynthesis -X matched=ISO).
 
 --min-change=N skips reactions with fewer than N changed atoms, not counting
 atoms that disappear (retrosynthesis -X minchange=N). Zero, the default, uses
-every reaction.
+every reaction. On a 500 molecule ChEMBL sample, N=2 removes almost nothing,
+N=3 keeps about a fifth of the decompositions and N=5 keeps a few percent.
+The filter does not remove reagent-only precursors.
 
 By default the driver relaxes the connection count of query atoms (retrosynthesis
 -X relaxncon), so a template atom matches a target atom with more neighbours

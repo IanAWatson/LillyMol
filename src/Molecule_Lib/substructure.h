@@ -3460,6 +3460,7 @@ class Single_Substructure_Query
     int _create_from_molecule(MDL_Molecule & m, Molecule_to_Query_Specifications & mqs, const int * include_these_atoms = nullptr);
     int _build_element_hits_needed(const MDL_Molecule & m, const Molecule_to_Query_Specifications & mqs, const int * include_these_atoms);
 
+    int _chiral_centre_in_query(const Chiral_Centre & c) const;
     int _add_chiral_centre(const Molecule & m, const Chiral_Centre & c);
     int _build_chirality_specification_from_msi_attribute(const IWString & s);
     int _build_chirality_component(const SubstructureSearch::SubstructureChiralCenter& proto,

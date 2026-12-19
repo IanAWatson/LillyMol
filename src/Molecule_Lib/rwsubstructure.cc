@@ -3755,6 +3755,9 @@ Single_Substructure_Query::_create_from_molecule(MDL_Molecule &m,
 
   for (int i = 0; i < m.chiral_centres(); i++) {
     const Chiral_Centre *c = m.chiral_centre_in_molecule_not_indexed_by_atom_number(i);
+    if (!_chiral_centre_in_query(*c)) {
+      continue;
+    }
     _add_chiral_centre(m, *c);
   }
 

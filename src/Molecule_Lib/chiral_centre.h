@@ -18,10 +18,10 @@ inline constexpr int kChiralConnectionIsImplicitHydrogen = (kInvalidAtomNumber -
 inline constexpr int kChiralConnectionIsLonePair = (kInvalidAtomNumber - 5);
 
 enum class ChiralPoint {
-  kTopFront,
-  kTopBack,
-  kLeftDown,
-  kRightDown
+  kTopFront = 0,
+  kTopBack = 1,
+  kLeftDown = 2,
+  kRightDown = 3
 };
 
 /*
@@ -77,6 +77,12 @@ class Chiral_Centre
     atom_number_t _a;
 
     atom_number_t _top_front, _top_back, _left_down, _right_down;
+
+    //  Pointers to the four attachment fields, indexed by ChiralPoint. This lets
+    //  operator[] index them without a switch, and keeps the named fields as they are.
+    static constexpr atom_number_t Chiral_Centre::* kAttachmentMembers[4] = {
+        &Chiral_Centre::_top_front, &Chiral_Centre::_top_back,
+        &Chiral_Centre::_left_down, &Chiral_Centre::_right_down};
 
     int _chirality_known;
 
@@ -143,6 +149,36 @@ class Chiral_Centre
     int top_back  () const { return _top_back;}
     int left_down () const { return _left_down;}
     int right_down () const { return _right_down;}
+
+    //  The four attachment points, in ChiralPoint order: index 0 is top front,
+    //  1 top back, 2 left down, 3 right down. The centre is not included, use
+    //  centre(). Entries may be negative (implicit hydrogen or lone pair).
+    static constexpr int kNumberOfAttachments = 4;
+
+    atom_number_t operator[](ChiralPoint p) const;
+
+    class const_iterator {
+      public:
+        const_iterator(const Chiral_Centre* c, int i) : _c(c), _i(i) {}
+
+        atom_number_t operator*() const {
+          return (*_c)[static_cast<ChiralPoint>(_i)];
+        }
+        const_iterator& operator++() { ++_i; return *this; }
+        bool operator!=(const const_iterator& rhs) const { return _i != rhs._i; }
+
+      private:
+        const Chiral_Centre* _c;
+        int _i;
+    };
+
+    const_iterator begin() const { return const_iterator(this, 0); }
+    const_iterator end() const { return const_iterator(this, kNumberOfAttachments); }
+
+    //  Names for messages. Short: "TF", "TB", "LD", "RD".
+    //  Long: "top front", "top back", "left down", "right down".
+    static const char* short_name(ChiralPoint p);
+    static const char* long_name(ChiralPoint p);
 
     int set_top_front (atom_number_t ntf);
     int set_top_back  (atom_number_t ntb);

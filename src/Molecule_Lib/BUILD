@@ -1485,3 +1485,14 @@ cc_test(
         "@googletest//:gtest_main",
     ],
 )
+
+cc_test(
+    name = "chiral_centre_test",
+    timeout = "short",
+    srcs = ["chiral_centre_test.cc"],
+    deps = [
+        ":iwmolecule",
+        ":moleculeio",
+        "@googletest//:gtest_main",
+    ],
+)

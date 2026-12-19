@@ -2997,6 +2997,26 @@ Molecule::SetChiralCentres(SetOfChiralCentres&& from) {
   return _chiral_centres.number_elements();
 }
 
+atom_number_t
+Chiral_Centre::operator[](ChiralPoint p) const {
+  return this->*kAttachmentMembers[static_cast<int>(p)];
+}
+
+namespace {
+constexpr const char* kShortNames[4] = {"TF", "TB", "LD", "RD"};
+constexpr const char* kLongNames[4] = {"top front", "top back", "left down", "right down"};
+}  // namespace
+
+const char*
+Chiral_Centre::short_name(ChiralPoint p) {
+  return kShortNames[static_cast<int>(p)];
+}
+
+const char*
+Chiral_Centre::long_name(ChiralPoint p) {
+  return kLongNames[static_cast<int>(p)];
+}
+
 int
 Chiral_Centre::swap_atoms(ChiralPoint a1, ChiralPoint a2) {
   if ((a1 == ChiralPoint::kTopFront && a2 == ChiralPoint::kTopBack) ||

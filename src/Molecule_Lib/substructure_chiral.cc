@@ -651,6 +651,34 @@ Substructure_Chiral_Centre::write_msi(std::ostream& os, const IWString& ind,
   return os.good();
 }
 
+// Returns 1 if the centre and every specified neighbour of `c` are atoms in
+// this query, so that a Substructure_Chiral_Centre can be built from it.
+// A centre that is not in the query is expected, and is returned as 0
+// silently. A missing neighbour drops the whole stereo specification, so it
+// is reported.
+int
+Single_Substructure_Query::_chiral_centre_in_query(const Chiral_Centre& c) const {
+  if (nullptr == query_atom_with_initial_atom_number(c.a())) {
+    return 0;
+  }
+
+  int i = 0;
+  for (atom_number_t zatom : c) {
+    const ChiralPoint point = static_cast<ChiralPoint>(i);
+    ++i;
+    if (zatom < 0) {
+      continue;
+    }
+    if (nullptr == query_atom_with_initial_atom_number(zatom)) {
+      cerr << "Single_Substructure_Query::_add_chiral_centre:no "
+           << Chiral_Centre::short_name(point) << " atom " << zatom << '\n';
+      return 0;
+    }
+  }
+
+  return 1;
+}
+
 int
 Single_Substructure_Query::_add_chiral_centre(const Molecule& m, const Chiral_Centre& c) {
   Substructure_Chiral_Centre* tmp = new Substructure_Chiral_Centre();

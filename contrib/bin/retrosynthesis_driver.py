@@ -6,7 +6,8 @@ Usage:
                            [-j JOBS] [-b RETROSYNTHESIS] [-v] targets.smi
 
 Every option also has a long form: --radii, --template-dir, --unmatched,
---jobs, --binary, --verbose, --retro-args, --matched, --min-change.
+--jobs, --binary, --verbose, --retro-args, --matched, --min-change,
+--exact-connections.
 
 --matched=ISO labels the target atoms matched by each template with isotope
 ISO in the SMIRKS records (retrosynthesis -X matched=ISO).
@@ -14,6 +15,10 @@ ISO in the SMIRKS records (retrosynthesis -X matched=ISO).
 --min-change=N skips reactions with fewer than N changed atoms, not counting
 atoms that disappear (retrosynthesis -X minchange=N). Zero, the default, uses
 every reaction.
+
+By default the driver relaxes the connection count of query atoms (retrosynthesis
+-X relaxncon), so a template atom matches a target atom with more neighbours
+than the template shows. --exact-connections restores the exact count.
 
 --retro-args passes further options to retrosynthesis. Each value is split
 the way a shell splits a command line, quotes included, so
@@ -116,6 +121,10 @@ def parse_args(argv):
   parser.add_argument("-m", "--matched", type=parse_isotope, default=None, metavar="ISO",
                       help="label atoms matched by the template with isotope ISO in the "
                       "SMIRKS records")
+  parser.add_argument("-E", "--exact-connections", action="store_true",
+                      help="require query atoms to have exactly the connection count "
+                      "of the template (retrosynthesis default); otherwise the count "
+                      "is relaxed to a minimum")
   parser.add_argument("--retro-args", action="append", default=[], metavar="ARGS",
                       help="options passed to retrosynthesis, split like a shell command "
                       "line; may be repeated, e.g. --retro-args='-i do=5'")
@@ -265,7 +274,8 @@ def main(argv):
     sys.stderr.write("retrosynthesis_driver: no targets file %s\n" % args.targets)
     return 1
 
-  extra_args = list(args.retro_args)
+  extra_args = [] if args.exact_connections else ["-X", "relaxncon"]
+  extra_args += list(args.retro_args)
   if args.matched is not None:
     extra_args += ["-X", "matched=%d" % args.matched]
   if args.min_change:

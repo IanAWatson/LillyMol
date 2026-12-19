@@ -1883,6 +1883,11 @@ retrosynthesis(data_source_and_type<Molecule>& input,
 
     std::unique_ptr<Molecule> free_m(m);
 
+    if (m->name().empty()) {
+      cerr << "retrosynthesis:molecule " << molecules_read << " has no name\n";
+      return 0;
+    }
+
     preprocess(*m);
 
     if (!retrosynthesis(*m, rxn, max_radius, output)) {
@@ -2150,6 +2155,11 @@ run_self_react_test(data_source_and_type<Molecule>& input,
     molecules_read++;
 
     std::unique_ptr<Molecule> free_m(m);
+
+    if (m->name().empty()) {
+      cerr << "retrosynthesis:molecule " << molecules_read << " has no name\n";
+      return 0;
+    }
 
     preprocess(*m);
 

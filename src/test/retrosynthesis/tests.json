@@ -20,6 +20,36 @@
           "May 2025. The bug is now detected during the internal consistency check"
       ],
       "broken_do_not_evaluate": true
+    },
+    {
+      "name": "chirality_only_keep",
+      "shell_script": {
+        "script_name": "check_noop.sh",
+        "args": [ "keep" ]
+      },
+      "comment": [ "keep: the chirality-only no-op decomposition is written as before",
+          "Reaction: one template whose precursor set contains an unmapped achiral reagent equal to the chiral target with its stereocentre removed. Input in data/chirality_only.rsmi and data/chirality_only_targets.smi."
+      ]
+    },
+    {
+      "name": "chirality_only_warn",
+      "shell_script": {
+        "script_name": "check_noop.sh",
+        "args": [ "warn" ]
+      },
+      "comment": [ "warn: the chirality-only no-op decomposition is written and reported as kept",
+          "Reaction: one template whose precursor set contains an unmapped achiral reagent equal to the chiral target with its stereocentre removed. Input in data/chirality_only.rsmi and data/chirality_only_targets.smi."
+      ]
+    },
+    {
+      "name": "chirality_only_drop",
+      "shell_script": {
+        "script_name": "check_noop.sh",
+        "args": [ "drop" ]
+      },
+      "comment": [ "drop (default): the chirality-only no-op decomposition is removed and reported",
+          "Reaction: one template whose precursor set contains an unmapped achiral reagent equal to the chiral target with its stereocentre removed. Input in data/chirality_only.rsmi and data/chirality_only_targets.smi."
+      ]
     }
   ]
 }

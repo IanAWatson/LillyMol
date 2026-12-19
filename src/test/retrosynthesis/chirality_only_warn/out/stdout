@@ -1,0 +1,6 @@
+C[C@H](N)C(=O)O t_chir PARENT
+O.OC(=O)C(N)C.COC(=O)[C@@H](N)C t_chir via chirtest R 1 ALL
+O.OC(=O)C(N)C.COC(=O)[C@@H](N)C>>O=C(O)[C@@H](N)C t_chir via chirtest R 1 SMIRKS
+O=C(OC)[C@@H](N)C t_chir via chirtest R 1
+O t_chir via chirtest R 1
+O=C(O)C(N)C t_chir via chirtest R 1

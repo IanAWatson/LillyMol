@@ -1168,6 +1168,9 @@ DoOutput(const MultipleReactions& reactions, const Options& options, Molecule& m
          Molecule_Output_Object& output)
 {
   if (options.write_starting_molecule) {
+    // unique_smiles() leaves a map-free form in the SMILES cache, and smiles()
+    // returns that cache. Invalidate so the atom map numbers are written.
+    m.invalidate_smiles();
     if (!output.write(m)) {
       return 0;
     }
@@ -1179,6 +1182,9 @@ DoOutput(const MultipleReactions& reactions, const Options& options, Molecule& m
       continue;
     }
     reactions.MaybeAppendChanged(m, *r);
+    // The duplicate check and MaybeAppendChanged call unique_smiles(), which
+    // leaves a map-free form in the cache. See AGENTS.md.
+    r->invalidate_smiles();
     if (!output.write(*r)) {
       return 0;
     }

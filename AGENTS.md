@@ -173,6 +173,15 @@ it as starting context and verify details locally before changing behavior.
 - SMARTS/substructure code includes LillyMol-specific extensions such as global
   ids (`/IWgid...`) and proto-based query features. Verify behavior in
   `Molecule_Lib` before documenting or changing it.
+- `Molecule::unique_smiles()` and `Molecule::smiles()` share one cached string
+  (`_smiles_information`). `unique_smiles()` ignores atom map numbers and leaves
+  its map-free text in that cache. The map numbers stay on the atoms, but a
+  later `smiles()` call returns the cached map-free text. When atom maps must
+  appear in the output after a `unique_smiles()` call, call
+  `invalidate_smiles()` first. Do not change the caching policy itself: other
+  tools depend on it. Seen in `multiple_reactions`, where duplicate checking
+  runs before the products are written, so deprotected products lost their
+  maps.
 - Ring and ring-system substituent matching is greedy by design; ordering of
   query specifications can matter.
 - Ring-system shape tools identify exit vectors as ring-system atoms connected

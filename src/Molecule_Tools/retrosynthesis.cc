@@ -9,6 +9,7 @@
 #include <atomic>
 #include <exception>
 #include <cstdlib>
+#include <fstream>
 #include <iostream>
 #include <limits>
 #include <memory>
@@ -1507,6 +1508,9 @@ handle_molecules_skipped_for_multiple_scaffold_embeddings(Molecule& m)
 enum class Noop_Mode { kDrop, kKeep, kWarn };
 static Noop_Mode noop_mode = Noop_Mode::kDrop;
 
+// -X report=<fname>: write a tab separated table of counts by radius.
+static IWString report_fname;
+
 static int noop_exact_matches = 0;
 static int noop_chirality_only_matches = 0;
 
@@ -1639,12 +1643,12 @@ Set_of_Reactions::report() const
       continue;
     }
 
-    cerr << _molecules_deconstructed_at_radius[i] << " molecules deconstructed at radius "
+    cerr << _molecules_deconstructed_at_radius[i] << " decompositions at radius "
          << i << '\n';
     molecules_deconstructed += _molecules_deconstructed_at_radius[i];
   }
 
-  cerr << molecules_deconstructed << " molecules deconstructed\n";
+  cerr << molecules_deconstructed << " decompositions\n";
 
   return 1;
 }
@@ -1676,12 +1680,12 @@ Set_of_Reactions::reaction_statistics() const
            << " searches, " << r->matches_found() << " matches found\n";
     }
 
-    cerr << _molecules_deconstructed_at_radius[i] << " molecules deconstructed at radius "
+    cerr << _molecules_deconstructed_at_radius[i] << " decompositions at radius "
          << i << '\n';
     molecules_deconstructed += _molecules_deconstructed_at_radius[i];
   }
 
-  cerr << molecules_deconstructed << " molecules deconstructed\n";
+  cerr << molecules_deconstructed << " decompositions\n";
 
   return 1;
 }
@@ -2307,6 +2311,8 @@ display_misc_dash_X_options(int rc) {
           "precursor: drop (default) removes them, keep writes them, warn writes and "
           "reports them. Chirality-only matches are always reported\n";
   cerr << " -X rpt=<n>      report progress every <n> molecules processed\n";
+  cerr << " -X report=<fname>  write a tab separated table of molecules read, matched "
+          "and unmatched, by radius, plus a total of molecules matched at any radius\n";
   cerr << " -X rmwidow      remove widow atoms\n";
 
   std::exit(rc);
@@ -2549,6 +2555,12 @@ retrosynthesis(int argc, char** argv)
         write_results_as_proto = 1;
         if (verbose) {
           cerr << "Results will be written in proto form\n";
+        }
+      } else if (x.starts_with("report=")) {
+        x.remove_leading_chars(7);
+        report_fname = x;
+        if (verbose) {
+          cerr << "Report written to '" << report_fname << "'\n";
         }
       } else if (x.starts_with("noop=")) {
         x.remove_leading_chars(5);
@@ -2954,6 +2966,25 @@ retrosynthesis(int argc, char** argv)
   }
   if (reactantOnly1Stream.is_open()) {
     reactantOnly1Stream.flush();
+  }
+
+  if (report_fname.length() > 0) {
+    std::ofstream report(report_fname.null_terminated_chars());
+    if (!report.is_open()) {
+      cerr << "Cannot open report file '" << report_fname << "'\n";
+      return 1;
+    }
+    report << "radius\tmolecules\tmatched\tunmatched\n";
+    for (int i = 0; i <= max_radius; ++i) {
+      if (!radius.contains(i)) {
+        continue;
+      }
+      const int matched = molecules_deconstructed_at_radius[i];
+      report << i << '\t' << molecules_read << '\t' << matched << '\t'
+             << molecules_read - matched << '\n';
+    }
+    report << "any\t" << molecules_read << '\t' << molecules_deconstructed << '\t'
+           << molecules_read - molecules_deconstructed << '\n';
   }
 
   if (verbose) {

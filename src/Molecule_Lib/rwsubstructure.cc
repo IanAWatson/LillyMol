@@ -2777,6 +2777,8 @@ Substructure_Atom::create_from_molecule(
 
   if (smarts_specified.length() > 0) {
     ;
+  } else if (1 == mdlad->exact_change() && mqs.relax_exact_connections()) {
+    set_min_ncon(acon);
   } else if (1 == mdlad->exact_change()) {
     _ncon.add(acon);
     _nbonds.add(a->nbonds());

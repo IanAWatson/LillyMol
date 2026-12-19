@@ -58,6 +58,10 @@ class Molecule_to_Query_Specifications : public MDL_File_Data
 {
   private:
     int _make_embedding;
+
+    //  Atoms whose connections are specified exactly, as in a reaction template,
+    //  match atoms with at least that many connections when this is set.
+    int _relax_exact_connections;
     int _all_ring_bonds_become_undefined;
     int _non_ring_atoms_become_nrings_0;
     int _atoms_conserve_ring_membership;
@@ -261,6 +265,8 @@ class Molecule_to_Query_Specifications : public MDL_File_Data
     void set_nrings_is_ring_bond_count(int s) { _nrings_is_ring_bond_count = s;}
 
     int make_embedding() const { return _make_embedding;}
+    int relax_exact_connections() const { return _relax_exact_connections;}
+    void set_relax_exact_connections(int s) { _relax_exact_connections = s;}
     int all_ring_bonds_become_undefined() const { return _all_ring_bonds_become_undefined;}
     int non_ring_atoms_become_nrings_0() const { return _non_ring_atoms_become_nrings_0;}
     int atoms_conserve_ring_membership() const { return _atoms_conserve_ring_membership;}

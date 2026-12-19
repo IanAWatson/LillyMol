@@ -156,6 +156,10 @@ static int regressionFlag = 0;
 static int aromatic_only_matches_aromatic_aliphatic_only_matches_aliphatic = 0;
 static int atoms_conserve_ring_membership = 0;
 static int preserve_saturation = 0;
+
+// -X relaxncon: template atoms match atoms with at least as many connections,
+// rather than exactly the same number.
+static int relax_exact_connections = 0;
 static int preserve_ring_size = 0;
 
 std::ofstream* queryEchoStreamPtr = nullptr;
@@ -989,6 +993,7 @@ Set_of_Reactions::_build(const const_IWSubstring& buffer,
     mqs.set_non_ring_atoms_become_nrings_0(1);
   }
   mqs.set_preserve_saturation(preserve_saturation);
+  mqs.set_relax_exact_connections(relax_exact_connections);
   if (preserve_ring_size) {
     mqs.set_preserve_smallest_ring_size(1);
   }
@@ -2412,6 +2417,8 @@ display_misc_dash_X_options(int rc) {
           "precursor: drop (default) removes them, keep writes them, warn writes and "
           "reports them. Chirality-only matches are always reported\n";
   cerr << " -X rpt=<n>      report progress every <n> molecules processed\n";
+  cerr << " -X relaxncon      template atoms match atoms with at least as many "
+          "connections, rather than exactly the same number; hydrogen counts are unchanged\n";
   cerr << " -X minchange=<n>  do not use reactions with fewer than <n> changing atoms\n";
   cerr << " -X matched=<iso>  label the target atoms matched by the template with "
           "isotope <iso> in SMIRKS records (implies smirks)\n";
@@ -2659,6 +2666,11 @@ retrosynthesis(int argc, char** argv)
         write_results_as_proto = 1;
         if (verbose) {
           cerr << "Results will be written in proto form\n";
+        }
+      } else if ("relaxncon" == x) {
+        relax_exact_connections = 1;
+        if (verbose) {
+          cerr << "Template atoms match atoms with at least their number of connections\n";
         }
       } else if (x.starts_with("minchange=")) {
         x.remove_leading_chars(10);

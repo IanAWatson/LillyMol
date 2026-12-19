@@ -119,6 +119,7 @@ set_only_aromatic_atoms_match_aromatic_atoms(int s)
 Molecule_to_Query_Specifications::Molecule_to_Query_Specifications()
 {
   _make_embedding = 1;
+  _relax_exact_connections = 0;
   _built_from_isis_reaction_file = 0;
   _all_ring_bonds_become_undefined = 0;
   _non_ring_atoms_become_nrings_0 = 0;

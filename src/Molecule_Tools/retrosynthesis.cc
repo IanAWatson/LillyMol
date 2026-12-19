@@ -365,7 +365,6 @@ usage(int rc)
   cerr << "  -a <natoms>   do NOT write products with  fewer than <natoms> atoms\n";
 //cerr << "  -l            reduce to largest fragment\n";
   cerr << "  -L            strip products to largest fragment\n";
-  cerr << "  -r <number>   report progress every <number> molecules processed\n";
   cerr << "  -u prod       unfix redundant implicit hydrogens in product molecules\n";
   cerr << "  -u reac       remove redundant square brackets on input molecules (for testing)\n";
   cerr << "  -z            ignore reactions with no changing atoms\n";
@@ -2216,6 +2215,7 @@ display_misc_dash_X_options(int rc) {
   cerr << " -X proto        write results in retros::Output proto form\n";
   cerr << " -X smirks       also write each decomposition as a reaction SMILES "
           "(precursors>>target, valid SMIRKS when read with useSmiles), atom maps removed\n";
+  cerr << " -X rpt=<n>      report progress every <n> molecules processed\n";
   cerr << " -X rmwidow      remove widow atoms\n";
 
   std::exit(rc);
@@ -2399,6 +2399,17 @@ retrosynthesis(int argc, char** argv)
         if (verbose) {
           cerr << "Will preserve Kekule forms\n";
         }
+      } else if (x.starts_with("rpt=")) {
+        x.remove_leading_chars(4);
+        int report_every = 0;
+        if (!x.numeric_value(report_every) || report_every <= 0) {
+          cerr << "-X rpt=<n> requires a positive whole number\n";
+          return 1;
+        }
+        report_progress.set_report_every(report_every);
+        if (verbose) {
+          cerr << "Will report progress every " << report_every << " molecules\n";
+        }
       } else if (x.starts_with("maxr=")) {
         x.remove_leading_chars(5);
         if (!x.numeric_value(max_matches_each_reaction) ||
@@ -2498,13 +2509,6 @@ retrosynthesis(int argc, char** argv)
     if (verbose) {
       cerr << "Reaction queries will be saved with names that start with: "
            << rxn_name_header << "'\n";
-    }
-  }
-
-  if (cl.option_present('r')) {
-    if (!report_progress.initialise(cl, 'r', verbose)) {
-      cerr << "Cannot initialis progress reporting (-r)\n";
-      return 1;
     }
   }
 

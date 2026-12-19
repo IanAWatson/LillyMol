@@ -18,6 +18,7 @@
 #include "Molecule_Lib/atom_typing.h"
 #include "Molecule_Lib/molecule_to_query.h"
 #include "Molecule_Lib/rxn_file.h"
+#include "Molecule_Lib/smiles.h"
 #include "Molecule_Lib/standardise.h"
 #include "Molecule_Tools/reaction_context.h"
 
@@ -84,6 +85,8 @@ usage (int rc)
   cerr << "  -O <type>     one of 'l', 'r', 'b' to output the signatures for the left-side parts of the reaction, the right-side parts, or both, respectively.  (Default 'l')\n";
   cerr << "  -a            all parts are reported in the signature (otherwise only the first reactant or product is reported \n";
   cerr << "Context always includes atoms across nonaromatic double/triple bonds.\n";
+  cerr << "  -n            do not report 'Unusual hcount' warnings. Atoms at the edge of the radius\n";
+  cerr << "                 carry the H count of the full molecule, so these are expected.\n";
   cerr << "  -v            verbose output\n";
 
   exit(rc);
@@ -678,9 +681,13 @@ echo_bad_data(iwstring_data_source & input,
   return input.tellg() == current_offset;
 }
 
+// Reads the next reaction SMILES record. Returns 1 if a reaction was built, 0 at
+// end of input, and -1 if the record could not be interpreted. The record is
+// consumed in every case, and a -1 return leaves it in bad_record.
 static int
 next_reaction_smiles(iwstring_data_source & input,
-                     RXN_File & rxn)
+                     RXN_File & rxn,
+                     IWString & bad_record)
 {
   const_IWSubstring buffer;
 
@@ -689,12 +696,11 @@ next_reaction_smiles(iwstring_data_source & input,
 
 //cerr << "SMILES INPUT '" << buffer << "'\n";
 
-  if (! rxn.build_from_reaction_smiles(buffer, 1)) {
-    cerr << "Cannot interpret " << buffer << endl;
-    return 0;
-  }
+  if (rxn.build_from_reaction_smiles(buffer, 1))
+    return 1;
 
-  return 1;
+  bad_record << buffer;
+  return -1;
 }
 
 
@@ -747,7 +753,25 @@ rxn_signature(const char * fname,
 
     const auto initial_offset = input.tellg();
 
-    if (! next_reaction_smiles(input, rxn)) {
+    IWString bad_record;
+    const int rc = next_reaction_smiles(input, rxn, bad_record);
+    if (rc < 0) {   // could not be interpreted: report, skip or stop
+      cerr << "rxn_signature:cannot interpret reaction at line " << input.lines_read() << ": '" << bad_record << "'\n";
+
+      if (! ignore_bad_reactions) {
+        return 0;
+      }
+
+      bad_reactions_ignored++;
+
+      if (stream_for_bad_reactions.is_open()) {
+        stream_for_bad_reactions << bad_record << '\n';
+      }
+
+      continue;
+    }
+
+    if (rc == 0) {
       if (input.eof()) {
         return 1;
       }
@@ -825,7 +849,7 @@ get_radii(const Command_Line & cl,
 
 static int rxn_signature (int argc, char ** argv) 
 { 
-  Command_Line cl(argc, argv, "vr:C:F:P:O:a");
+  Command_Line cl(argc, argv, "vr:C:F:P:O:an");
 
   if (cl.unrecognised_options_encountered())
   {
@@ -954,6 +978,13 @@ static int rxn_signature (int argc, char ** argv)
   }
   
   
+  if (cl.option_present('n'))
+  {
+    set_display_unusual_hcount_warning_messages(0);
+    if (verbose)
+      cerr << "Unusual hcount warnings suppressed\n";
+  }
+
   if (cl.option_present('F'))
   {
     IWString f = cl.string_value('F');

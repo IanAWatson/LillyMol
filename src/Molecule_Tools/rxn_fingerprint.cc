@@ -1428,9 +1428,13 @@ echo_bad_data(iwstring_data_source & input,
   return input.tellg() == current_offset;
 }
 
+// Reads the next reaction SMILES record. Returns 1 if a reaction was built, 0 at
+// end of input, and -1 if the record could not be interpreted. The record is
+// consumed in every case, and a -1 return leaves it in bad_record.
 static int
 next_reaction_smiles(iwstring_data_source & input,
-                     RXN_File & rxn)
+                     RXN_File & rxn,
+                     IWString & bad_record)
 {
   const_IWSubstring buffer;
 
@@ -1439,13 +1443,11 @@ next_reaction_smiles(iwstring_data_source & input,
 
 //cerr << "SMILES INPUT '" << buffer << "'\n";
 
-  if (! rxn.build_from_reaction_smiles(buffer, 1))
-  {
-    cerr << "Cannot interpret " << buffer << endl;
-    return 0;
-  }
+  if (rxn.build_from_reaction_smiles(buffer, 1))
+    return 1;
 
-  return 1;
+  bad_record << buffer;
+  return -1;
 }
 
 static int
@@ -1454,7 +1456,24 @@ get_next_reaction(iwstring_data_source & input,
                   RXN_File & rxn)
 {
   if (input_is_reaction_smiles)
-    return next_reaction_smiles(input, rxn);
+  {
+    IWString bad_record;
+    const int rc = next_reaction_smiles(input, rxn, bad_record);
+    if (rc >= 0)
+      return rc;
+
+    cerr << "rxn_fingerprint:cannot interpret reaction at line " << input.lines_read() << ": '" << bad_record << "'\n";
+
+    if (! ignore_bad_reactions)
+      return 0;
+
+    bad_reactions_ignored++;
+
+    if (stream_for_bad_reactions.is_open())
+      stream_for_bad_reactions << bad_record << '\n';
+
+    return -1;   // skipped, caller continues with the next record
+  }
 
   const auto initial_offset = input.tellg();
 
@@ -1494,7 +1513,11 @@ rxn_fingerprint(iwstring_data_source & input,
 
     const auto initial_offset = input.tellg();
 
-    if (! get_next_reaction(input, fname, rxn))
+    const int rc = get_next_reaction(input, fname, rxn);
+    if (rc < 0)     // bad reaction, already reported and skipped
+      continue;
+
+    if (rc == 0)
     {
       if (input.eof())
         return 1;

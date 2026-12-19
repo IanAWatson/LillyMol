@@ -11,6 +11,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
+#include <set>
 #include <limits>
 #include <memory>
 #include <vector>
@@ -95,6 +96,10 @@ static int* deconstructions_at_radius = nullptr;
 // -X matched=<iso>: atoms of the target that the template matched are given
 // this isotope in the SMIRKS records. Zero means no labelling.
 static isotope_t matched_isotope = 0;
+
+// -X minchange=<n>: reactions with fewer than <n> changing atoms are not used.
+static int minimum_changing_atoms = 0;
+static int reactions_below_minimum_changing_atoms = 0;
 
 // static resizable_array_p<IWReaction> * rxn;
 
@@ -198,8 +203,24 @@ class Reaction_With_Stats : public IWReaction
   int _searches_done;
   int _matches_found;
 
+  // The reaction as it was read, when the input was reaction SMILES. Written
+  // with each decomposition under -X smirks.
+  IWString _reaction_smiles;
+
  public:
   Reaction_With_Stats();
+
+  void
+  set_reaction_smiles(const const_IWSubstring& s)
+  {
+    _reaction_smiles = s;
+  }
+
+  const IWString&
+  reaction_smiles() const
+  {
+    return _reaction_smiles;
+  }
 
   void
   another_search()
@@ -456,6 +477,46 @@ identify_changing_atoms_reagent(RXN_File& rxn, const int reagent, int* changed)
                                              cac);
 }
 
+// The number of changing atoms in a reaction, summed over its reagents.
+// Atoms of a reagent that do not appear in any product (leaving groups, for
+// example) are not counted, so that deprotections are not mistaken for
+// significant changes. They are still part of the template.
+static int
+number_changing_atoms(RXN_File& rxn)
+{
+  std::set<int> product_maps;
+  for (int p = 0; p < rxn.number_products(); ++p) {
+    const auto& product = rxn.product(p);
+    for (int j = 0; j < product.natoms(); ++j) {
+      if (product.atom_map(j) > 0) {
+        product_maps.insert(product.atom_map(j));
+      }
+    }
+  }
+
+  int total = 0;
+  for (int reagentIndex = 0; reagentIndex < rxn.number_reagents(); ++reagentIndex) {
+    const auto& reagent = rxn.reagent(reagentIndex);
+    const int matoms = reagent.natoms();
+    int* changed = new_int(matoms + matoms);
+    std::unique_ptr<int[]> free_changed(changed);
+    identify_changing_atoms_reagent(rxn, reagentIndex, changed);
+
+    for (int i = 0; i < matoms; ++i) {
+      if (0 == changed[i]) {
+        continue;
+      }
+      const int amap = reagent.atom_map(i);
+      if (amap > 0 && 0 == product_maps.count(amap)) {
+        continue;  // disappears in the products
+      }
+      ++total;
+    }
+  }
+
+  return total;
+}
+
 class Set_of_Reactions
 {
  private:
@@ -635,7 +696,10 @@ Set_of_Reactions::build(iwstring_data_source& input, const resizable_array<int>&
     }
   }
 
-  return _determine_number_reactions();
+  _determine_number_reactions();
+
+  //  No reactions is an error, unless the -X minchange filter removed them.
+  return _number_reactions > 0 || reactions_below_minimum_changing_atoms > 0;
 }
 
 int
@@ -656,7 +720,10 @@ Set_of_Reactions::build_from_reaction_files(const const_IWSubstring& buffer,
     }
   }
 
-  return _determine_number_reactions();
+  _determine_number_reactions();
+
+  //  No reactions is an error, unless the -X minchange filter removed them.
+  return _number_reactions > 0 || reactions_below_minimum_changing_atoms > 0;
 }
 
 #ifdef IF_WE_EVER_SUPPORT_SMIRKS
@@ -929,6 +996,25 @@ Set_of_Reactions::_build(const const_IWSubstring& buffer,
   int* include_atom_map = new int[highest_atom_map_number + 1];
   std::unique_ptr<int[]> free_include_atom_map(include_atom_map);
 
+  if (minimum_changing_atoms > 0 || verbose > 1) {
+    const int nchanging = number_changing_atoms(rxn);
+    if (verbose > 1) {
+      cerr << "Reaction '" << rxn.name() << "' has " << nchanging
+           << " changed atoms, not counting atoms that disappear (see -X minchange)\n";
+    }
+    if (minimum_changing_atoms > 0 && nchanging < minimum_changing_atoms) {
+      ++reactions_below_minimum_changing_atoms;
+      return 1;
+    }
+  }
+
+  // The reaction SMILES is the first word of the input line.
+  const_IWSubstring reaction_smiles;
+  if (input_is_reaction_smiles) {
+    int i = 0;
+    buffer.nextword(reaction_smiles, i);
+  }
+
   for (const auto r : radius) {
     std::fill_n(include_atom_map, highest_atom_map_number + 1, 0);
 
@@ -946,7 +1032,8 @@ Set_of_Reactions::_build(const const_IWSubstring& buffer,
       const int c = identify_changing_atoms_reagent(rxn, reagentIndex, changed);
 
       if (verbose > 1) {
-        cerr << "Reaction '" << rxn.name() << "' has " << c << " changing atoms\n";
+        cerr << "Reaction '" << rxn.name() << "' reagent " << reagentIndex << " has " << c
+             << " changed atoms, including any that disappear\n";
       }
 
 // #define ECHO_CHANGED 1
@@ -1078,6 +1165,9 @@ Set_of_Reactions::_build(const const_IWSubstring& buffer,
     rxn.set_auto_fix_orphans(1);
 
     std::unique_ptr<Reaction_With_Stats> t = std::make_unique<Reaction_With_Stats>();
+    if (input_is_reaction_smiles) {
+      t->set_reaction_smiles(reaction_smiles);
+    }
 
     if (!rxn.create_reaction(*t, rxnfcro, mqs, include_atom_map)) {
       cerr << "Reaction " << rxn.name() << " cannot create reaction object\n";
@@ -1338,6 +1428,9 @@ do_output(Molecule& parent, Molecule& result, const IWString& reaction_family,
       precursors.reset_all_atom_map_numbers();
       output << precursors.unique_smiles() << ">>" << target.unique_smiles() << ' '
              << desc << " SMIRKS\n";
+      if (rxn.reaction_smiles().length() > 0) {
+        output << rxn.reaction_smiles() << ' ' << desc << " REACTION\n";
+      }
     }
   }
 
@@ -2319,6 +2412,7 @@ display_misc_dash_X_options(int rc) {
           "precursor: drop (default) removes them, keep writes them, warn writes and "
           "reports them. Chirality-only matches are always reported\n";
   cerr << " -X rpt=<n>      report progress every <n> molecules processed\n";
+  cerr << " -X minchange=<n>  do not use reactions with fewer than <n> changing atoms\n";
   cerr << " -X matched=<iso>  label the target atoms matched by the template with "
           "isotope <iso> in SMIRKS records (implies smirks)\n";
   cerr << " -X report=<fname>  write a tab separated table of molecules read, matched "
@@ -2566,6 +2660,14 @@ retrosynthesis(int argc, char** argv)
         if (verbose) {
           cerr << "Results will be written in proto form\n";
         }
+      } else if (x.starts_with("minchange=")) {
+        x.remove_leading_chars(10);
+        int n = 0;
+        if (!x.numeric_value(n) || n < 0) {
+          cerr << "-X minchange=<n> requires a whole number, zero or more\n";
+          return 1;
+        }
+        minimum_changing_atoms = n;
       } else if (x.starts_with("matched=")) {
         x.remove_leading_chars(8);
         int iso = 0;
@@ -3013,6 +3115,11 @@ retrosynthesis(int argc, char** argv)
   if (verbose) {
     cerr << "Read " << molecules_read << " molecules, " << molecules_deconstructed
          << " deconstructed\n";
+    if (minimum_changing_atoms > 0) {
+      cerr << reactions_below_minimum_changing_atoms
+           << " reactions have fewer than " << minimum_changing_atoms
+           << " changing atoms and were not used\n";
+    }
     if (skip_molecules_with_multiple_scaffold_embeddings) {
       cerr << molecules_skipped_for_multiple_scaffold_embeddings
            << " molecules skipped for multiple scaffold substructure matches\n";

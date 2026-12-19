@@ -1,6 +1,7 @@
 C[C@H](N)C(=O)O t_chir PARENT
 O.OC(=O)C(N)C.COC(=O)[C@@H](N)C t_chir via chirtest R 1 ALL
 O.OC(=O)C(N)C.COC(=O)[C@@H](N)C>>O=C(O)[C@@H](N)C t_chir via chirtest R 1 SMIRKS
+[CH3:1][CH:2]([NH2:3])[C:4](=O)[OH:5]>>[CH3:1][CH:2]([NH2:3])[C:4](=O)[O:5][CH3:6].CC(N)C(=O)O t_chir via chirtest R 1 REACTION
 O=C(OC)[C@@H](N)C t_chir via chirtest R 1
 O t_chir via chirtest R 1
 O=C(O)C(N)C t_chir via chirtest R 1

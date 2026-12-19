@@ -6,10 +6,14 @@ Usage:
                            [-j JOBS] [-b RETROSYNTHESIS] [-v] targets.smi
 
 Every option also has a long form: --radii, --template-dir, --unmatched,
---jobs, --binary, --verbose, --retro-args, --matched.
+--jobs, --binary, --verbose, --retro-args, --matched, --min-change.
 
 --matched=ISO labels the target atoms matched by each template with isotope
 ISO in the SMIRKS records (retrosynthesis -X matched=ISO).
+
+--min-change=N skips reactions with fewer than N changed atoms, not counting
+atoms that disappear (retrosynthesis -X minchange=N). Zero, the default, uses
+every reaction.
 
 --retro-args passes further options to retrosynthesis. Each value is split
 the way a shell splits a command line, quotes included, so
@@ -29,7 +33,7 @@ is given, those molecules are written to that file as "smiles name" lines, in
 input order.
 
 If any template file is missing, the driver stops before running anything.
-By default only the PARENT and SMIRKS records are written, to stdout (-X nsmfp). -v also prints a
+By default only the PARENT, SMIRKS and REACTION records are written, to stdout (-X nsmfp). -v also prints a
 summary, and retrosynthesis messages, to stderr.
 
 This driver is intended for use by the person who builds the template files.
@@ -75,6 +79,17 @@ def parse_isotope(text):
   return value
 
 
+def parse_min_change(text):
+  try:
+    value = int(text)
+  except ValueError:
+    raise argparse.ArgumentTypeError("min-change must be a whole number, zero or more: %s"
+                                     % text)
+  if value < 0:
+    raise argparse.ArgumentTypeError("min-change must be zero or more: %s" % text)
+  return value
+
+
 def parse_args(argv):
   parser = argparse.ArgumentParser(
       description="Run retrosynthesis at several radii and combine the output.")
@@ -94,6 +109,10 @@ def parse_args(argv):
                       "LILLYMOL_HOME, else retrosynthesis on PATH")
   parser.add_argument("-v", "--verbose", action="store_true",
                       help="print a summary and retrosynthesis messages to stderr")
+  parser.add_argument("-c", "--min-change", type=parse_min_change, default=None,
+                      metavar="N",
+                      help="skip reactions with fewer than N changed atoms, not counting "
+                      "atoms that disappear")
   parser.add_argument("-m", "--matched", type=parse_isotope, default=None, metavar="ISO",
                       help="label atoms matched by the template with isotope ISO in the "
                       "SMIRKS records")
@@ -249,6 +268,8 @@ def main(argv):
   extra_args = list(args.retro_args)
   if args.matched is not None:
     extra_args += ["-X", "matched=%d" % args.matched]
+  if args.min_change:
+    extra_args += ["-X", "minchange=%d" % args.min_change]
 
   jobs = args.jobs if args.jobs else len(radii)
   start = time.time()

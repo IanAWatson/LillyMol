@@ -692,6 +692,10 @@ Set_of_Reactions::build(iwstring_data_source& input, const resizable_array<int>&
 
   const_IWSubstring buffer;
   while (input.next_record(buffer)) {
+    // Records beginning with '#' are metadata, such as provenance. Skip them.
+    if (buffer.length() > 0 && '#' == buffer[0]) {
+      continue;
+    }
     // cerr << "Set_of_Reactions::build:processing '" << buffer << "',
     // input_is_reaction_smiles " << input_is_reaction_smiles << endl;
     if (!_build(buffer, radius)) {
@@ -754,6 +758,9 @@ Set_of_Reactions::build_from_smirks(iwstring_data_source& input, int radius)
 {
   const_IWSubstring buffer;
   while (input.next_record(buffer)) {
+    if (buffer.length() > 0 && '#' == buffer[0]) {  // metadata, such as provenance
+      continue;
+    }
     if (!build_rxn_from_smirks(buffer, radius)) {
       cerr << "Set_of_Reactions::build_from_smirks:invalid smirks '" << buffer << "'\n";
       return 0;
@@ -2064,6 +2071,9 @@ read_reactions(iwstring_data_source& input, const resizable_array<int>& radius,
   const_IWSubstring buffer;
 
   while (input.next_record(buffer)) {
+    if (buffer.length() > 0 && '#' == buffer[0]) {  // metadata, such as provenance
+      continue;
+    }
     if (!read_reactions_buffer(buffer, radius, rxn)) {
       cerr << "Fatal error processing reaction specification '" << buffer << "'\n";
       return 0;

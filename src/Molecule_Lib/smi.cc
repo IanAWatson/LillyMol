@@ -1956,6 +1956,12 @@ Molecule::_build_from_smiles(const char* smiles, int characters_to_process,
                              "Consecutive bond symbols");
         return 0;
       }
+      // RDKit writes a dative bond as "->", e.g. N->[Cu]. Not supported.
+      if (characters_to_process - characters_processed >= 2 && '>' == s[1]) {
+        smiles_error_message(smiles, characters_to_process, characters_processed,
+                             "Dative bonds (->) are not currently supported by LillyMol");
+        return 0;
+      }
       if (PREVIOUS_TOKEN_DOT == previous_token_was || PREVIOUS_TOKEN_NOT_SPECIFIED) {
         smiles_error_message(smiles, characters_to_process, characters_processed,
                              "Fragment cannot start with bond");

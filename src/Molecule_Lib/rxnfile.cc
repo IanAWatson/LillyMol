@@ -5018,11 +5018,20 @@ RXN_File::_identify_atom_substitutions(
 
       int pj = _product_locator[amap[j]];  // in which product is mapped atom J found
 
-      assert(pj >= 0);
+      // A mapped reagent atom that is absent from every product, such as a leaving
+      // group that carries a map number, cannot be a substitution. This was an assert,
+      // which is compiled out of optimised builds, leading to an out of range read.
+      if (pj < 0) {
+        continue;
+      }
 
       const ISIS_RXN_FILE_Molecule &p = _product[pj];
 
       atom_number_t k = p.which_is_mapped_atom(amap[j]);
+
+      if (k < 0) {
+        continue;
+      }
 
       if (p.nbonds(k) > p.ncon(k)) {  // unsaturated, can't have a chiral centre, no atom
                                       // replacements possible

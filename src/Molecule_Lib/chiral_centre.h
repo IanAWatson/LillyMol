@@ -35,6 +35,42 @@ enum class ChiralPoint {
 
 */
 
+// Design notes (not implemented; recorded for later consideration).
+//
+// Indexed access to the centre and its connections, e.g. c[k] for k in 0..4, was
+// considered. The five atom members (_a, _top_front, _top_back, _left_down,
+// _right_down) are kept as separate named fields. Options considered:
+//
+//   * operator[] with index 0 = centre and 1..4 = connections, or index 0..3 =
+//     attached atoms only. Index 0 meaning differs between the two, so the
+//     meaning would need to be stated explicitly. Implicit hydrogens and lone
+//     pairs are stored as the negative sentinels above, so an iterator must
+//     either skip them or report them.
+//
+//   * Storing the five values as atom_number_t _atoms[5] in the order centre,
+//     top_front, top_back, left_down, right_down. The named accessors would then
+//     return _atoms[kCentre], _atoms[kTopFront] and so on. This makes operator[]
+//     a single indexed load with no branch. Rejected for now because every member
+//     function that uses the named fields would need to change.
+//
+//   * Keeping the named fields and requiring them to be contiguous, so that
+//     cbegin()/cend() can view them as an array. This avoids touching the member
+//     functions, but depends on the layout. If implemented:
+//       - keep all data members private, with no virtual functions or base
+//         classes, so that std::is_standard_layout_v<Chiral_Centre> holds;
+//       - add static_asserts that sizeof(Chiral_Centre) and the offsets of the
+//         five atom members match the array layout, so that a change to the
+//         member order or a new member between them fails the build;
+//       - add a unit test that writes each named field and reads it back
+//         through the array index;
+//       - do not use a union with an anonymous struct, since reading an
+//         inactive union member is undefined behaviour in standard C++.
+//     std::span<const atom_number_t, 5> is a non-owning view of the five values.
+//
+// Python exposure was also considered. It is probably of little value, since
+// Python code gets the centre through the molecule and can call the named
+// accessors directly.
+
 class Chiral_Centre
 {
   private:

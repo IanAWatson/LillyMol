@@ -1268,7 +1268,10 @@ do_output(Molecule& parent, Molecule& result, const IWString& reaction_family,
     SetRxnName(rxn.comment(), *res);
     SetReactionFamily(reaction_family, *res);
   } else {
-    output << result.unique_smiles() << ' ' << desc << " ALL\n";
+    // -X nsmfp suppresses the ALL line along with the individual components.
+    if (split_products_into_separate_molecules) {
+      output << result.unique_smiles() << ' ' << desc << " ALL\n";
+    }
     if (write_smirks_without_atom_maps) {
       // Forward reaction: all precursors on the left, the target on the right.
       // Written as reaction SMILES, which is also valid SMIRKS when read with
@@ -1352,7 +1355,8 @@ do_output(Molecule& parent, Molecule& result, const IWString& reaction_family,
         output << partSmiles << ' ' << desc << '\n';
       }
     }
-  } else if (!write_results_as_proto) {
+  } else if (!write_results_as_proto && split_products_into_separate_molecules) {
+    // Not written under -X nsmfp, so only the parent and SMIRKS records remain.
     output << thisUniqSmiles << ' ' << desc << '\n';
   }
 
@@ -2197,8 +2201,8 @@ gather_radii(const const_IWSubstring& buffer, resizable_array<int>& radius)
 static void
 display_misc_dash_X_options(int rc) {
   cerr << " -X ersfrm       add an extra output with small fragments (-a) removed\n";
-  cerr << " -X nsmfp        do NOT split multi fragment products into individual "
-          "components\n";
+  cerr << " -X nsmfp        do NOT write the ALL line or the individual components of "
+          "multi fragment products (parent and -X smirks records remain)\n";
   cerr << " -X kekule       preserve Kekule forms\n";
   cerr << " -X test         test self reaction - must provide reaction as both Reaction "
           "and input\n";

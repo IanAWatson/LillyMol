@@ -1231,6 +1231,9 @@ WriteProto(const IWString& smiles, const retros::Output& proto,
   return 1;
 }
 
+// -X smirks: also write each decomposition as a reaction SMILES, without maps.
+static int write_smirks_without_atom_maps = 0;
+
 int
 do_output(Molecule& parent, Molecule& result, const IWString& reaction_family,
           Reaction_With_Stats& rxn, const int radius,
@@ -1266,6 +1269,18 @@ do_output(Molecule& parent, Molecule& result, const IWString& reaction_family,
     SetReactionFamily(reaction_family, *res);
   } else {
     output << result.unique_smiles() << ' ' << desc << " ALL\n";
+    if (write_smirks_without_atom_maps) {
+      // Forward reaction: all precursors on the left, the target on the right.
+      // Written as reaction SMILES, which is also valid SMIRKS when read with
+      // useSmiles. Atom-map numbers are removed from copies, so the target and
+      // precursors are not changed.
+      Molecule target(parent);
+      target.reset_all_atom_map_numbers();
+      Molecule precursors(result);
+      precursors.reset_all_atom_map_numbers();
+      output << precursors.unique_smiles() << ">>" << target.unique_smiles() << ' '
+             << desc << " SMIRKS\n";
+    }
   }
 
   const int nf = result.number_fragments();
@@ -2195,6 +2210,8 @@ display_misc_dash_X_options(int rc) {
   cerr << " -X fastexit     immediate exit - do not de-allocate data structures\n";
   cerr << " -X rmiso        remove isotopes from incoming molecules\n";
   cerr << " -X proto        write results in retros::Output proto form\n";
+  cerr << " -X smirks       also write each decomposition as a reaction SMILES "
+          "(precursors>>target, valid SMIRKS when read with useSmiles), atom maps removed\n";
   cerr << " -X rmwidow      remove widow atoms\n";
 
   std::exit(rc);
@@ -2426,6 +2443,11 @@ retrosynthesis(int argc, char** argv)
         write_results_as_proto = 1;
         if (verbose) {
           cerr << "Results will be written in proto form\n";
+        }
+      } else if (x == "smirks") {
+        write_smirks_without_atom_maps = 1;
+        if (verbose) {
+          cerr << "Will write each decomposition as a reaction SMILES without atom maps\n";
         }
       } else if (x.starts_with("rproto=")) {
         x.remove_leading_chars(7);

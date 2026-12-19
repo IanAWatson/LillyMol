@@ -1454,6 +1454,65 @@ handle_molecules_skipped_for_multiple_scaffold_embeddings(Molecule& m)
   return 1;  // always
 }
 
+// -X noop=<drop|keep|warn>. A decomposition in which the target is itself one
+// of the precursors is a no-op. drop (default) removes it, keep writes it as
+// before, warn writes it and reports it.
+enum class Noop_Mode { kDrop, kKeep, kWarn };
+static Noop_Mode noop_mode = Noop_Mode::kDrop;
+
+enum class Noop_Match { kNone, kExact, kChiralityOnly };
+
+static int noop_exact_matches = 0;
+static int noop_chirality_only_matches = 0;
+
+// Is the target one of the precursors? The whole precursor set and each of its
+// fragments are compared with the target's unique smiles. Atom maps are removed
+// from copies, so the caller's molecules are unchanged. The chirality-free
+// comparison is only tried when the target or a precursor has chiral centres.
+static Noop_Match
+IsNoopDecomposition(const Molecule& parent, const Molecule& result) {
+  Molecule target(parent);
+  target.reset_all_atom_map_numbers();
+
+  Molecule whole(result);
+  whole.reset_all_atom_map_numbers();
+
+  resizable_array_p<Molecule> frags;
+  whole.create_components(frags);
+
+  std::vector<Molecule*> candidates;
+  candidates.push_back(&whole);
+  for (int i = 0; i < frags.number_elements(); ++i) {
+    candidates.push_back(frags[i]);
+  }
+
+  const IWString target_smi = target.unique_smiles();
+  for (Molecule* c : candidates) {
+    if (c->unique_smiles() == target_smi) {
+      return Noop_Match::kExact;
+    }
+  }
+
+  // whole holds every chiral centre of every fragment, so this is the full test.
+  if (target.chiral_centres() == 0 && whole.chiral_centres() == 0) {
+    return Noop_Match::kNone;
+  }
+
+  // Compare again with chirality excluded. The guard restores the global setting
+  // when it goes out of scope. invalidate_smiles() forces regeneration.
+  Temporarily_Set_Include_Chiral_Info_in_Smiles no_chirality(0);
+  target.invalidate_smiles();
+  const IWString target_smi_nc = target.unique_smiles();
+  for (Molecule* c : candidates) {
+    c->invalidate_smiles();
+    if (c->unique_smiles() == target_smi_nc) {
+      return Noop_Match::kChiralityOnly;
+    }
+  }
+
+  return Noop_Match::kNone;
+}
+
 int
 Set_of_Reactions::_process(Molecule& m, Molecule_to_Match& target, const int radius,
                            Reaction_With_Stats* rxn, IW_STL_Hash_Set& usmi_here,
@@ -1512,6 +1571,28 @@ Set_of_Reactions::_process(Molecule& m, Molecule_to_Match& target, const int rad
     }
 
     usmi_here.insert(thisSmi);
+
+    if (noop_mode != Noop_Mode::kKeep) {
+      const Noop_Match nm = IsNoopDecomposition(m, result);
+      if (nm == Noop_Match::kExact) {
+        noop_exact_matches++;
+      } else if (nm == Noop_Match::kChiralityOnly) {
+        noop_chirality_only_matches++;
+      }
+      if (nm != Noop_Match::kNone) {
+        // Chirality-only matches are always reported, since they are less certain.
+        if (nm == Noop_Match::kChiralityOnly || noop_mode == Noop_Mode::kWarn) {
+          cerr << "retrosynthesis: "
+               << (nm == Noop_Match::kExact ? "no-op" : "chirality-only no-op")
+               << " decomposition of " << m.name() << " via " << rxn->comment()
+               << " R " << radius
+               << (noop_mode == Noop_Mode::kDrop ? " removed" : " kept") << '\n';
+        }
+        if (noop_mode == Noop_Mode::kDrop) {
+          continue;
+        }
+      }
+    }
 
     if (echo_initial_molecule_before_each_product) {
       do_echo_initial_molecule_before_each_product(m, output);
@@ -2215,6 +2296,9 @@ display_misc_dash_X_options(int rc) {
   cerr << " -X proto        write results in retros::Output proto form\n";
   cerr << " -X smirks       also write each decomposition as a reaction SMILES "
           "(precursors>>target, valid SMIRKS when read with useSmiles), atom maps removed\n";
+  cerr << " -X noop=<drop|keep|warn>  decompositions where the target is itself a "
+          "precursor: drop (default) removes them, keep writes them, warn writes and "
+          "reports them. Chirality-only matches are always reported\n";
   cerr << " -X rpt=<n>      report progress every <n> molecules processed\n";
   cerr << " -X rmwidow      remove widow atoms\n";
 
@@ -2458,6 +2542,18 @@ retrosynthesis(int argc, char** argv)
         write_results_as_proto = 1;
         if (verbose) {
           cerr << "Results will be written in proto form\n";
+        }
+      } else if (x.starts_with("noop=")) {
+        x.remove_leading_chars(5);
+        if (x == "drop") {
+          noop_mode = Noop_Mode::kDrop;
+        } else if (x == "keep") {
+          noop_mode = Noop_Mode::kKeep;
+        } else if (x == "warn") {
+          noop_mode = Noop_Mode::kWarn;
+        } else {
+          cerr << "-X noop= must be drop, keep or warn\n";
+          return 1;
         }
       } else if (x == "smirks") {
         write_smirks_without_atom_maps = 1;
@@ -2887,6 +2983,12 @@ retrosynthesis(int argc, char** argv)
     }
 
     report_acc_nhits(acc_nhits);
+  }
+
+  if (noop_mode != Noop_Mode::kKeep &&
+      (noop_exact_matches || noop_chirality_only_matches)) {
+    cerr << "noop: " << noop_exact_matches << " exact and " << noop_chirality_only_matches
+         << " chirality-only decompositions where the target is a precursor\n";
   }
 
   if (immediate_exit) {

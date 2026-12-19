@@ -713,10 +713,11 @@ class RXN_File
     int _identify_atom_substitutions (int highest_atom_map,
                                          resizable_array<Replace_Atom *> & atom_substitutions,
                                          resizable_array_p<Bond> & connections_involved_in_substitutions) const;
-    void _specify_stereo_centre_component (Stereo_Centre_Component & s,
+    int _specify_stereo_centre_component (Stereo_Centre_Component & s,
                                             int centre_atom_reagent,
                                             int our_reagent,
-                                            int mapped) const;
+                                            int mapped,
+                                            const Reaction_Subset & subset) const;
     int _remove_unmapped_components(ISIS_RXN_FILE_Molecule * component, int & n);
 
 #ifdef COMPILING_RXN_FILE
@@ -852,7 +853,8 @@ class RXN_File
                       const int * include_these_atoms);
                          
     int _look_for_stereo_centres_made(IWReaction &rxn,
-                        const resizable_array<Replace_Atom*>& atoms_to_replace);
+                        const resizable_array<Replace_Atom*>& atoms_to_replace,
+                        const Reaction_Subset &subset);
 
     int ChiralityFlipped(const ISIS_RXN_FILE_Molecule& reagent, atom_number_t a1,
                             int map2) const;

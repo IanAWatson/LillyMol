@@ -758,6 +758,40 @@ FileName(const IWString& path_name)
   return result;
 }
 
+// A chiral centre in a reaction carries a stereo specification that refers to its
+// neighbours. If the centre, or a neighbour, is not in the query, the reaction stereo
+// specification cannot be applied, and every embedding fails. So mapped chiral centres
+// and their mapped neighbours are included in the query, whatever the radius.
+static void
+include_chiral_centre_atoms(Molecule& m, int* include_atom_map, const int highest,
+                            const bool only_if_centre_included) {
+  auto include = [&](atom_number_t a) {
+    if (a < 0) {  // implicit hydrogen, lone pair or unspecified
+      return;
+    }
+    const int amap = m.atom_map_number(a);
+    if (amap > 0 && amap <= highest) {
+      include_atom_map[amap] = 1;
+    }
+  };
+
+  for (int j = 0; j < m.chiral_centres(); ++j) {
+    const Chiral_Centre* c = m.chiral_centre_in_molecule_not_indexed_by_atom_number(j);
+    if (only_if_centre_included) {
+      // A centre outside the query is not constrained, so nothing is needed.
+      const int amap = m.atom_map_number(c->a());
+      if (amap <= 0 || amap > highest || 0 == include_atom_map[amap]) {
+        continue;
+      }
+    }
+    include(c->a());
+    include(c->top_front());
+    include(c->top_back());
+    include(c->left_down());
+    include(c->right_down());
+  }
+}
+
 int
 Set_of_Reactions::_build(const const_IWSubstring& buffer,
                          const resizable_array<int>& radius)
@@ -977,6 +1011,18 @@ Set_of_Reactions::_build(const const_IWSubstring& buffer,
       }
       cerr << endl;
 #endif
+    }
+
+    // Chiral centres formed by the reaction (product side) must remain in the query,
+    // see include_chiral_centre_atoms(). Reagent chiral centres are constrained only if
+    // they are already in the query, so that their neighbours are present too.
+    for (int productIndex = 0; productIndex < rxn.number_products(); ++productIndex) {
+      include_chiral_centre_atoms(rxn.product(productIndex), include_atom_map,
+                                  highest_atom_map_number, false);
+    }
+    for (int reagentIndex = 0; reagentIndex < rxn.number_reagents(); ++reagentIndex) {
+      include_chiral_centre_atoms(rxn.reagent(reagentIndex), include_atom_map,
+                                  highest_atom_map_number, true);
     }
 
     // if we have added orphans, they will be additional reagents, make sure to include

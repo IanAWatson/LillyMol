@@ -4511,7 +4511,7 @@ RXN_File::_create_reaction(IWReaction &rxn,
 
   // Are there any stereo centres formed in the products
 
-  _look_for_stereo_centres_made(rxn, atoms_to_replace);
+  _look_for_stereo_centres_made(rxn, atoms_to_replace, subset);
 
   // Are there any element transformations
 
@@ -6207,14 +6207,17 @@ set_matched_atom (Stereo_Centre_Component & s,
   atom number corresponds to the mapped atom by which we are known
 */
 
-void
+// Returns 0 if the atom is not in the subset of the reaction being built, in which
+// case the stereo specification cannot be applied.
+int
 RXN_File::_specify_stereo_centre_component(Stereo_Centre_Component &s,
                                            int centre_atom_reagent, int our_reagent,
-                                           int mapped) const {
+                                           int mapped,
+                                           const Reaction_Subset &subset) const {
   if (mapped < 0)  // must be a lone pair or implicit hydrogen
   {
     s.set_implicit_hydrogen(1);
-    return;
+    return 1;
   }
 
   assert(our_reagent >= 0 && our_reagent < _nr);
@@ -6230,7 +6233,16 @@ RXN_File::_specify_stereo_centre_component(Stereo_Centre_Component &s,
        << '\n';
 #endif
 
-  assert(m >= 0);
+  if (m < 0) {
+    return 0;
+  }
+
+  // The reaction stereo specification refers to atoms of the query, which may be a
+  // subset of the reagent. Atom numbers in the reagent must be converted.
+  m = subset.atom_number_in_subset(m, our_reagent);
+  if (m < 0) {
+    return 0;
+  }
 
   if (0 == our_reagent) {
     s.set_in_scaffold();
@@ -6245,7 +6257,7 @@ RXN_File::_specify_stereo_centre_component(Stereo_Centre_Component &s,
 
   s.set_matched_atom(m);
 
-  return;
+  return 1;
 }
 
 /*
@@ -6361,7 +6373,8 @@ AtomIsCentreOfReplacement(int product_number,
 // But we must avoid atoms that are involved with a Replace_Atom.
 int
 RXN_File::_look_for_stereo_centres_made(IWReaction &rxn,
-                        const resizable_array<Replace_Atom*>& atoms_to_replace) {
+                        const resizable_array<Replace_Atom*>& atoms_to_replace,
+                        const Reaction_Subset &subset) {
   int return_code = 0;
 
   for (int i = 0; i < _np; i++) {
@@ -6426,15 +6439,24 @@ RXN_File::_look_for_stereo_centres_made(IWReaction &rxn,
       Reaction_Stereo_Centre *r = new Reaction_Stereo_Centre;
 
       Stereo_Centre_Component &sc = r->centre();
-      _specify_stereo_centre_component(sc, rc, rc, mc);
+      int specified = _specify_stereo_centre_component(sc, rc, rc, mc, subset);
       Stereo_Centre_Component &stf = r->top_front();
-      _specify_stereo_centre_component(stf, rc, rtf, mtf);
+      specified &= _specify_stereo_centre_component(stf, rc, rtf, mtf, subset);
       Stereo_Centre_Component &stb = r->top_back();
-      _specify_stereo_centre_component(stb, rc, rtb, mtb);
+      specified &= _specify_stereo_centre_component(stb, rc, rtb, mtb, subset);
       Stereo_Centre_Component &sld = r->left_down();
-      _specify_stereo_centre_component(sld, rc, rld, mld);
+      specified &= _specify_stereo_centre_component(sld, rc, rld, mld, subset);
       Stereo_Centre_Component &srd = r->right_down();
-      _specify_stereo_centre_component(srd, rc, rrd, mrd);
+      specified &= _specify_stereo_centre_component(srd, rc, rrd, mrd, subset);
+
+      if (!specified) {
+        // The centre or one of its neighbours is not in the query, so the stereo
+        // specification could never be applied.
+        cerr << "RXN_File::_look_for_stereo_centres_made:stereo centre on map " << mc
+             << " not in query, ignored " << _comment << '\n';
+        delete r;
+        continue;
+      }
 
 #ifdef DEBUG_LOOK_FOR_STEREO_CENTRES_MADE
       int pc = _reagent_locator[mc];

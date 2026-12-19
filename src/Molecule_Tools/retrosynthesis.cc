@@ -92,6 +92,9 @@ static Atom_Typing_Specification atom_typing_specification;
 static int* molecules_deconstructed_at_radius = nullptr;
 
 static int* deconstructions_at_radius = nullptr;
+// -X matched=<iso>: atoms of the target that the template matched are given
+// this isotope in the SMIRKS records. Zero means no labelling.
+static isotope_t matched_isotope = 0;
 
 // static resizable_array_p<IWReaction> * rxn;
 
@@ -1284,7 +1287,7 @@ static int write_smirks_without_atom_maps = 0;
 int
 do_output(Molecule& parent, Molecule& result, const IWString& reaction_family,
           Reaction_With_Stats& rxn, const int radius,
-          IWString_and_File_Descriptor& output)
+          const Set_of_Atoms* matched_atoms, IWString_and_File_Descriptor& output)
 {
   IWString desc;
 
@@ -1325,6 +1328,11 @@ do_output(Molecule& parent, Molecule& result, const IWString& reaction_family,
       // useSmiles. Atom-map numbers are removed from copies, so the target and
       // precursors are not changed.
       Molecule target(parent);
+      if (matched_isotope > 0 && nullptr != matched_atoms) {
+        for (int i = 0; i < matched_atoms->number_elements(); ++i) {
+          target.set_isotope((*matched_atoms)[i], matched_isotope);
+        }
+      }
       target.reset_all_atom_map_numbers();
       Molecule precursors(result);
       precursors.reset_all_atom_map_numbers();
@@ -1607,7 +1615,7 @@ Set_of_Reactions::_process(Molecule& m, Molecule_to_Match& target, const int rad
       result.unset_unnecessary_implicit_hydrogens_known_values();
     }
 
-    do_output(m, result, _name, *rxn, radius, output);
+    do_output(m, result, _name, *rxn, radius, sresults.embedding(i), output);
   }
 
   return nhits;
@@ -2311,6 +2319,8 @@ display_misc_dash_X_options(int rc) {
           "precursor: drop (default) removes them, keep writes them, warn writes and "
           "reports them. Chirality-only matches are always reported\n";
   cerr << " -X rpt=<n>      report progress every <n> molecules processed\n";
+  cerr << " -X matched=<iso>  label the target atoms matched by the template with "
+          "isotope <iso> in SMIRKS records (implies smirks)\n";
   cerr << " -X report=<fname>  write a tab separated table of molecules read, matched "
           "and unmatched, by radius, plus a total of molecules matched at any radius\n";
   cerr << " -X rmwidow      remove widow atoms\n";
@@ -2555,6 +2565,19 @@ retrosynthesis(int argc, char** argv)
         write_results_as_proto = 1;
         if (verbose) {
           cerr << "Results will be written in proto form\n";
+        }
+      } else if (x.starts_with("matched=")) {
+        x.remove_leading_chars(8);
+        int iso = 0;
+        if (!x.numeric_value(iso) || iso <= 0) {
+          cerr << "-X matched=<iso> requires a positive whole number\n";
+          return 1;
+        }
+        matched_isotope = iso;
+        write_smirks_without_atom_maps = 1;  // The labelled parent appears in SMIRKS.
+        if (verbose) {
+          cerr << "Atoms matched by the template are labelled with isotope " << iso
+               << " in SMIRKS records\n";
         }
       } else if (x.starts_with("report=")) {
         x.remove_leading_chars(7);

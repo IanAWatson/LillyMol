@@ -6,7 +6,10 @@ Usage:
                            [-j JOBS] [-b RETROSYNTHESIS] [-v] targets.smi
 
 Every option also has a long form: --radii, --template-dir, --unmatched,
---jobs, --binary, --verbose, --retro-args.
+--jobs, --binary, --verbose, --retro-args, --matched.
+
+--matched=ISO labels the target atoms matched by each template with isotope
+ISO in the SMIRKS records (retrosynthesis -X matched=ISO).
 
 --retro-args passes further options to retrosynthesis. Each value is split
 the way a shell splits a command line, quotes included, so
@@ -62,6 +65,16 @@ def parse_radii(text):
     raise argparse.ArgumentTypeError("radii must be comma separated integers: %s" % text)
 
 
+def parse_isotope(text):
+  try:
+    value = int(text)
+  except ValueError:
+    raise argparse.ArgumentTypeError("isotope must be a positive whole number: %s" % text)
+  if value <= 0:
+    raise argparse.ArgumentTypeError("isotope must be a positive whole number: %s" % text)
+  return value
+
+
 def parse_args(argv):
   parser = argparse.ArgumentParser(
       description="Run retrosynthesis at several radii and combine the output.")
@@ -81,6 +94,9 @@ def parse_args(argv):
                       "LILLYMOL_HOME, else retrosynthesis on PATH")
   parser.add_argument("-v", "--verbose", action="store_true",
                       help="print a summary and retrosynthesis messages to stderr")
+  parser.add_argument("-m", "--matched", type=parse_isotope, default=None, metavar="ISO",
+                      help="label atoms matched by the template with isotope ISO in the "
+                      "SMIRKS records")
   parser.add_argument("--retro-args", action="append", default=[], metavar="ARGS",
                       help="options passed to retrosynthesis, split like a shell command "
                       "line; may be repeated, e.g. --retro-args='-i do=5'")
@@ -230,6 +246,10 @@ def main(argv):
     sys.stderr.write("retrosynthesis_driver: no targets file %s\n" % args.targets)
     return 1
 
+  extra_args = list(args.retro_args)
+  if args.matched is not None:
+    extra_args += ["-X", "matched=%d" % args.matched]
+
   jobs = args.jobs if args.jobs else len(radii)
   start = time.time()
   if args.verbose:
@@ -240,7 +260,7 @@ def main(argv):
     with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
       futures = [pool.submit(run_radius, binary, args.targets, radius,
                              args.template_dir, workdir, args.verbose,
-                             args.retro_args)
+                             extra_args)
                  for radius in radii]
       results = [future.result() for future in futures]
 

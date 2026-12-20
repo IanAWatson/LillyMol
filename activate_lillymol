@@ -36,6 +36,17 @@ export _LILLYMOL_TOOLS_ENV_ACTIVE=1
 if [[ -v LILLYMOL_HOME ]] ; then
   export _LILLYMOL_TOOLS_ENV_OLD_LILLYMOL_HOME="${LILLYMOL_HOME}"
 fi
+# Library and Python search paths, restored by deactivate_lillymol. Only the variables
+# that were set are saved, so that deactivation can unset the others.
+if [[ -v LD_LIBRARY_PATH ]] ; then
+  export _LILLYMOL_TOOLS_ENV_OLD_LD_LIBRARY_PATH="${LD_LIBRARY_PATH}"
+fi
+if [[ -v DYLD_LIBRARY_PATH ]] ; then
+  export _LILLYMOL_TOOLS_ENV_OLD_DYLD_LIBRARY_PATH="${DYLD_LIBRARY_PATH}"
+fi
+if [[ -v PYTHONPATH ]] ; then
+  export _LILLYMOL_TOOLS_ENV_OLD_PYTHONPATH="${PYTHONPATH}"
+fi
 
 
 # Directory containing this activate script.
@@ -72,6 +83,31 @@ export PATH
 
 export LILLYMOL_HOME="${_LILLYMOL_TOOLS_ENV_ACTIVATE_DIR}"
 
+# The shared libraries and the Python bindings, set up as run_python.sh sets them, so
+# that LillyMol Python can be imported from an activated shell. No empty entries are
+# added: an empty entry in LD_LIBRARY_PATH means the current directory.
+_LILLYMOL_TOOLS_ENV_LIB="${_LILLYMOL_TOOLS_ENV_ACTIVATE_DIR}/lib"
+_LILLYMOL_TOOLS_ENV_BDB="${_LILLYMOL_TOOLS_ENV_ACTIVATE_DIR}/third_party/BDB/lib"
+
+_LILLYMOL_TOOLS_ENV_LDPATH="${_LILLYMOL_TOOLS_ENV_LIB}"
+if [ -d "${_LILLYMOL_TOOLS_ENV_BDB}" ]; then
+  _LILLYMOL_TOOLS_ENV_LDPATH="${_LILLYMOL_TOOLS_ENV_LDPATH}:${_LILLYMOL_TOOLS_ENV_BDB}"
+fi
+if [ -n "${LD_LIBRARY_PATH:-}" ]; then
+  _LILLYMOL_TOOLS_ENV_LDPATH="${_LILLYMOL_TOOLS_ENV_LDPATH}:${LD_LIBRARY_PATH}"
+fi
+export LD_LIBRARY_PATH="${_LILLYMOL_TOOLS_ENV_LDPATH}"
+if [ "$(uname)" = "Darwin" ]; then
+  export DYLD_LIBRARY_PATH="${_LILLYMOL_TOOLS_ENV_LDPATH}${DYLD_LIBRARY_PATH:+:${DYLD_LIBRARY_PATH}}"
+fi
+
+_LILLYMOL_TOOLS_ENV_PYPATH="${_LILLYMOL_TOOLS_ENV_LIB}:${_LILLYMOL_TOOLS_ENV_ACTIVATE_DIR}/src"
+if [ -n "${PYTHONPATH:-}" ]; then
+  _LILLYMOL_TOOLS_ENV_PYPATH="${_LILLYMOL_TOOLS_ENV_PYPATH}:${PYTHONPATH}"
+fi
+export PYTHONPATH="${_LILLYMOL_TOOLS_ENV_PYPATH}"
+unset _LILLYMOL_TOOLS_ENV_LDPATH _LILLYMOL_TOOLS_ENV_PYPATH
+
 deactivate_lillymol() {
   if [ -n "${_LILLYMOL_TOOLS_ENV_OLD_PATH:-}" ]; then
     export PATH="${_LILLYMOL_TOOLS_ENV_OLD_PATH}"
@@ -88,6 +124,25 @@ deactivate_lillymol() {
   else
     unset LILLYMOL_HOME
   fi
+
+  # Restore or unset the library and Python search paths.
+  if [[ -v _LILLYMOL_TOOLS_ENV_OLD_LD_LIBRARY_PATH ]] ; then
+    export LD_LIBRARY_PATH="${_LILLYMOL_TOOLS_ENV_OLD_LD_LIBRARY_PATH}"
+  else
+    unset LD_LIBRARY_PATH
+  fi
+  if [[ -v _LILLYMOL_TOOLS_ENV_OLD_DYLD_LIBRARY_PATH ]] ; then
+    export DYLD_LIBRARY_PATH="${_LILLYMOL_TOOLS_ENV_OLD_DYLD_LIBRARY_PATH}"
+  else
+    unset DYLD_LIBRARY_PATH
+  fi
+  if [[ -v _LILLYMOL_TOOLS_ENV_OLD_PYTHONPATH ]] ; then
+    export PYTHONPATH="${_LILLYMOL_TOOLS_ENV_OLD_PYTHONPATH}"
+  else
+    unset PYTHONPATH
+  fi
+  unset _LILLYMOL_TOOLS_ENV_OLD_LD_LIBRARY_PATH _LILLYMOL_TOOLS_ENV_OLD_DYLD_LIBRARY_PATH
+  unset _LILLYMOL_TOOLS_ENV_OLD_PYTHONPATH
 
   unset -f deactivate_lillymol
 }

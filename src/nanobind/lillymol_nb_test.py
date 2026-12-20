@@ -1902,6 +1902,19 @@ query {
         self.assertFalse(lillymol.HasSubstructMatch(lillymol.MolFromSmiles("C1CCC1"),
                                                     "C(C1)C1"))
 
+    def test_ignore_chirality_in_smarts_input(self):
+        # Without the setting, [C@H2] only matches a chiral carbon. With it, any CH2.
+        ethanol = lillymol.MolFromSmiles("CCO")
+        lillymol.set_ignore_chirality_in_smarts_input(False)
+        try:
+            self.assertFalse(lillymol.ignore_chirality_in_smarts_input())
+            self.assertFalse(lillymol.HasSubstructMatch(ethanol, "[C@H2]"))
+            lillymol.set_ignore_chirality_in_smarts_input(True)
+            self.assertTrue(lillymol.ignore_chirality_in_smarts_input())
+            self.assertTrue(lillymol.HasSubstructMatch(ethanol, "[C@H2]"))
+        finally:
+            lillymol.set_ignore_chirality_in_smarts_input(False)
+
     def test_smarts_fused_ring_pattern_closure_across_branches(self):
         # Ring 2 is opened inside a branch and closed after it. Written as a
         # linear pattern, this matches the same furo[3,4-c]furan as the branch form.

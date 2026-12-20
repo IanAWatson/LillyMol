@@ -48,6 +48,17 @@ BindTSubstructure(nb::module_& m) {
         "The current value of the aromatic bond matching mode. See "
         "set_aromatic_bonds_lose_kekule_identity.");
 
+  // True means chirality specifications in SMARTS input, such as [C@H], are ignored.
+  // Read when a SMARTS is parsed, so set it before building queries or reactions.
+  m.def("set_ignore_chirality_in_smarts_input",
+        [](bool ignore) { set_ignore_chirality_in_smarts_input(ignore ? 1 : 0); },
+        nb::arg("ignore"),
+        "True to ignore chirality specified in SMARTS input, so that [C@H] matches "
+        "any carbon. Set before building queries or reactions.");
+  m.def("ignore_chirality_in_smarts_input",
+        []() { return ignore_chirality_in_smarts_input() ? true : false; },
+        "The current value of the SMARTS chirality setting.");
+
   nb::class_<TSubstructure>(m, "TSubstructure")
       .def(nb::init<>())
       .def("read_queries", &TSubstructure::ReadQueries, nb::arg("directive"))

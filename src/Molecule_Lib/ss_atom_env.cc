@@ -309,6 +309,13 @@ Substructure_Atom_Environment::_match_component(Target_Atom& target_atom,
       a->add_your_children(matched_atoms);  // does nothing if already added
 
       if (atom_to_process == matched_atoms.number_elements() - 1) {  // all atoms matched
+        // A ring closure bond whose other end was placed later was not checked when
+        // its atoms were placed. Check those now, as the other environment searches
+        // do, and keep looking for another arrangement if they fail.
+        if (!RingClosureBondsSatisfied(matched_atoms) ||
+            !EnvironmentDownTheBondsSatisfied(matched_atoms)) {
+          continue;  // retry the last query atom; atom_to_process is unchanged
+        }
         return 1;
       }
 

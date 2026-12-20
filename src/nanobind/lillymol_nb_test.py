@@ -1928,6 +1928,25 @@ query {
         finally:
             lillymol.set_aromatic_bonds_lose_kekule_identity(False)
 
+    def test_recursive_environment_ring_closure_across_branches(self):
+        # The same fused pattern as a recursive (atom environment) query must give
+        # the same answer as the unanchored query. The pyrazole-phenyl below has no
+        # fused bicycle, so the nested forms must not match it. The ring closure
+        # opened inside the branch was once accepted without being checked.
+        lillymol.set_aromatic_bonds_lose_kekule_identity(True)
+        try:
+            pattern = "a1aa(aaa2)a2a1"
+            pyrazole_phenyl = lillymol.MolFromSmiles("Clc1cc(-c2ccccc2)nn1C")
+            self.assertFalse(lillymol.HasSubstructMatch(pyrazole_phenyl, pattern))
+            self.assertFalse(lillymol.HasSubstructMatch(pyrazole_phenyl, f"[$({pattern})]"))
+            self.assertFalse(lillymol.HasSubstructMatch(pyrazole_phenyl, f"Cl[$({pattern})]"))
+
+            # A genuine branch closure still matches in the nested form.
+            furofuran = lillymol.MolFromSmiles("c1oc2cocc2c1")
+            self.assertTrue(lillymol.HasSubstructMatch(furofuran, "[$(a1a(aaa2)a2aa1)]"))
+        finally:
+            lillymol.set_aromatic_bonds_lose_kekule_identity(False)
+
 
     def test_element_transformations(self):
         etrans = lillymol.ElementTransformations()

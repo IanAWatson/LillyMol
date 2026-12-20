@@ -108,6 +108,12 @@ AddSidechainReagent(IWReaction& reaction, int sidechain, Molecule& mol,
   return reaction.add_sidechain_reagent(sidechain, mol, smc);
 }
 
+bool
+AddFixedSidechainReagent(IWReaction& reaction, int sidechain, const Molecule& mol,
+                         const Sidechain_Match_Conditions& smc) {
+  return reaction.add_fixed_sidechain_reagent(sidechain, mol, smc);
+}
+
 std::vector<std::string>
 ReagentNames(const IWReaction& reaction, const Reaction_Iterator& iter) {
   const int n = iter.number_sidechains();
@@ -220,14 +226,45 @@ CheckNoNullMolecules(const std::vector<Molecule*>& mols, const char* caller) {
 // does not match that sidechain's substructure query, which IS a
 // legitimate "this reagent does not fit this role" result and is left to
 // report as a None/empty return, not an exception.
-void
-CheckSidechainCount(const IWReaction& reaction, size_t n, const char* caller) {
-  const int expected = reaction.number_sidechains();
-  if (static_cast<int>(n) != expected) {
-    throw nb::value_error((std::string(caller) + ":expected " +
-                           std::to_string(expected) + " sidechain reagent(s), got " +
-                           std::to_string(n)).c_str());
+//
+// Returns the sidechain that each of the `n` supplied reagents is added to.
+//
+// A list with one reagent per sidechain is the historical form, and is still
+// accepted. A sidechain with a fixed reagent (from a `reagent:` in the reaction
+// file, or add_fixed_sidechain_reagent) already has its reagent, so when some
+// sidechains are fixed a list covering only the others, in sidechain order, is
+// also accepted. The two lengths differ whenever a fixed reagent is present, so
+// the two forms cannot be confused.
+std::vector<int>
+SidechainsForReagents(const IWReaction& reaction, size_t n, const char* caller) {
+  const int total = reaction.number_sidechains();
+  std::vector<int> result;
+
+  if (static_cast<int>(n) == total) {
+    for (int i = 0; i < total; ++i) {
+      result.push_back(i);
+    }
+    return result;
   }
+
+  const int requiring = reaction.number_sidechains_requiring_reagents();
+  if (static_cast<int>(n) == requiring) {
+    for (int i = 0; i < total; ++i) {
+      const Sidechain_Reaction_Site* sidechain = reaction.sidechain(i);
+      if (sidechain == nullptr || !sidechain->has_fixed_reagent()) {
+        result.push_back(i);
+      }
+    }
+    return result;
+  }
+
+  std::string expected = std::to_string(total) + " sidechain reagent(s)";
+  if (requiring != total) {
+    expected += " (or " + std::to_string(requiring) +
+                " when the sidechains with fixed reagents are omitted)";
+  }
+  throw nb::value_error((std::string(caller) + ":expected " + expected + ", got " +
+                         std::to_string(n)).c_str());
 }
 
 
@@ -236,10 +273,11 @@ PerformReactionWithSidechainVectorAndEmbedding(IWReaction& reaction, const Molec
                                                const Set_of_Atoms& scaffold_embedding,
                                                std::vector<Molecule*> sidechains) {
   CheckNoNullMolecules(sidechains, "perform_reaction");
-  CheckSidechainCount(reaction, sidechains.size(), "perform_reaction");
+  const std::vector<int> where =
+      SidechainsForReagents(reaction, sidechains.size(), "perform_reaction");
   Sidechain_Match_Conditions smc;
   for (uint32_t i = 0; i < sidechains.size(); ++i) {
-    if (!reaction.add_sidechain_reagent(i, *sidechains[i], smc)) {
+    if (!reaction.add_sidechain_reagent(where[i], *sidechains[i], smc)) {
       // Reagent does not match this sidechain's substructure query - a
       // legitimate "this reagent does not fit this role" outcome, not a
       // caller error, so report it via the return value, not an exception.
@@ -262,10 +300,11 @@ std::optional<Molecule>
 PerformReactionWithSidechainVector(IWReaction& reaction, Molecule& scaffold,
                                    std::vector<Molecule*> sidechains) {
   CheckNoNullMolecules(sidechains, "perform_reaction");
-  CheckSidechainCount(reaction, sidechains.size(), "perform_reaction");
+  const std::vector<int> where =
+      SidechainsForReagents(reaction, sidechains.size(), "perform_reaction");
   Sidechain_Match_Conditions smc;
   for (uint32_t i = 0; i < sidechains.size(); ++i) {
-    if (!reaction.add_sidechain_reagent(i, *sidechains[i], smc)) {
+    if (!reaction.add_sidechain_reagent(where[i], *sidechains[i], smc)) {
       reaction.remove_all_reagents();
       return std::nullopt;
     }
@@ -294,7 +333,8 @@ std::vector<Molecule>
 PerformReactionToList(IWReaction& reaction, Molecule& scaffold,
                       std::vector<Molecule*> sidechains) {
   CheckNoNullMolecules(sidechains, "perform_reaction_to_list");
-  CheckSidechainCount(reaction, sidechains.size(), "perform_reaction_to_list");
+  const std::vector<int> where =
+      SidechainsForReagents(reaction, sidechains.size(), "perform_reaction_to_list");
   std::vector<Molecule> result;
 
   Sidechain_Match_Conditions smc;
@@ -302,14 +342,14 @@ PerformReactionToList(IWReaction& reaction, Molecule& scaffold,
 
   int number_reagents = 0;
   for (uint32_t i = 0; i < sidechains.size(); ++i) {
-    if (!reaction.add_sidechain_reagent(i, *sidechains[i], smc)) {
+    if (!reaction.add_sidechain_reagent(where[i], *sidechains[i], smc)) {
       // Reagent does not match this sidechain's query - legitimate
       // outcome, not a caller error; returns an empty/partial list rather
       // than raising.
       reaction.remove_all_reagents();
       return result;
     }
-    const Sidechain_Reaction_Site* sidechain = reaction.sidechain(i);
+    const Sidechain_Reaction_Site* sidechain = reaction.sidechain(where[i]);
     if (sidechain != nullptr) {
       number_reagents += sidechain->number_reagents();
     }
@@ -345,7 +385,8 @@ PerformReactionWithReagents(IWReaction& reaction, std::vector<Molecule*> reagent
   if (reagents.empty()) {
     throw std::invalid_argument("perform_reaction requires at least one reagent");
   }
-  CheckSidechainCount(reaction, reagents.size() - 1, "perform_reaction");
+  const std::vector<int> where =
+      SidechainsForReagents(reaction, reagents.size() - 1, "perform_reaction");
 
   Substructure_Results scaffold_sresults;
   if (reaction.substructure_search(*reagents[0], scaffold_sresults) == 0) {
@@ -358,7 +399,7 @@ PerformReactionWithReagents(IWReaction& reaction, std::vector<Molecule*> reagent
   smc.set_ignore_multiple_substucture_matches(1);
 
   for (size_t i = 1; i < reagents.size(); ++i) {
-    if (!reaction.add_sidechain_reagent(i - 1, *reagents[i], smc)) {
+    if (!reaction.add_sidechain_reagent(where[i - 1], *reagents[i], smc)) {
       return std::nullopt;
     }
   }
@@ -452,6 +493,15 @@ BindReaction(nb::module_& m) {
            nb::arg("fname"), nb::arg("match_conditions"), nb::kw_only(),
            nb::arg("file_type") = nb::none(),
            "Return the number of reagents added, or 0 on failure; infer type from filename unless file_type is supplied")
+      .def("add_fixed_sidechain_reagent", &AddFixedSidechainReagent, nb::arg("sidechain"),
+           nb::arg("mol"), nb::arg("match_conditions"),
+           "Add a reagent that is part of the reaction, so the caller does not supply it")
+      .def("number_sidechains_with_fixed_reagents",
+           &IWReaction::number_sidechains_with_fixed_reagents,
+           "Number of sidechains that have a fixed reagent")
+      .def("number_sidechains_requiring_reagents",
+           &IWReaction::number_sidechains_requiring_reagents,
+           "Number of sidechains that a caller must supply a reagent for")
       .def("add_sidechain_reagent", &AddSidechainReagent, nb::arg("sidechain"),
            nb::arg("mol"), nb::arg("match_conditions"),
            "Add a reagent molecule to a sidechain")
@@ -460,7 +510,7 @@ BindReaction(nb::module_& m) {
       // reaction owns them and not deleting them leaks one Molecule_and_Embedding
       // per reagent.
       .def("remove_all_reagents", &IWReaction::remove_all_reagents,
-           "Destroy all reagents in all sidechains. Returns the number of sidechains")
+           "Destroy the supplied reagents in all sidechains, keeping fixed reagents. Returns the number of sidechains")
       .def("reagent_names", &ReagentNames, nb::arg("iterator"),
            "Return sidechain reagent names at the iterator position")
       .def("substructure_search", &ReactionSubstructureSearch, nb::arg("mol"),

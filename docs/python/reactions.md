@@ -335,6 +335,34 @@ standardisation automatically.
 | `set_one_embedding_per_start_atom(value)` | Limit reagent embeddings by their starting atom. |
 | `set_ignore_symmetry_related_matches(value)` | Ignore symmetry-related reagent matches. |
 
+## Fixed reagents
+
+A sidechain can have a fixed reagent. This is a reagent that is part of the reaction
+definition, so the caller does not supply it. There are three ways to get one:
+
+- a `reagent:` in a reaction textproto file;
+- a single molecule for a sidechain in an MDL `.rxn` file, or an atom that appears in
+  the SMIRKS product but not in the reactants, such as the oxygen of an esterification,
+  which SMIRKS construction turns into a fixed water;
+- `add_fixed_sidechain_reagent(...)`, for a reagent assigned in code.
+
+When some sidechains have a fixed reagent, `perform_reaction` and
+`perform_reaction_to_list` accept a list with one molecule for each sidechain without
+one, in sidechain order. The historical list with one molecule for every sidechain is
+still accepted. The two lengths differ whenever a fixed reagent is present, so they cannot
+be confused. `remove_all_reagents()` removes only the supplied reagents.
+
+```python
+reaction = Reaction()
+assert reaction.construct_from_smirks(
+    "[O;D1;!$(OC(=O)[N,O,S]);$(O[C;D2,D3;$(C(=O));!$(CC=,#C);!$(CC#N);!$(Ca)]):1][*:2]."
+    "[O;H1;D1;$(O[C;D2,D1;!$(C[a])]);!$(OC=*);!$(OC#*):3][#6:4]>>[*:2]O[#6:4]")
+assert reaction.number_sidechains_with_fixed_reagents() == 1  # the water
+product = reaction.perform_reaction([MolFromSmiles("CCCCC(=O)O"),
+                                     MolFromSmiles("OCCCCCCCCC(=O)O")])
+assert product.unique_smiles() == MolFromSmiles("CCCCC(=O)OCCCCCCCCC(=O)O").unique_smiles()
+```
+
 ## Reaction Methods
 
 This table summarizes the entry points used in the examples. Always check
@@ -349,12 +377,15 @@ This table summarizes the entry points used in the examples. Always check
 | `name()` | Reaction name/comment. |
 | `set_name(text)` | Assign the reaction name/comment. |
 | `number_sidechains()` | Number of sidechain components, including empty ones. |
-| `number_sidechains_with_reagents()` | Number of sidechain components holding reagents. |
+| `number_sidechains_with_reagents()` | Number of sidechain components holding reagents, supplied or fixed. |
+| `number_sidechains_with_fixed_reagents()` | Number of sidechain components holding a fixed reagent. |
+| `number_sidechains_requiring_reagents()` | Number of sidechain components without a fixed reagent, which the caller must supply. |
+| `add_fixed_sidechain_reagent(sidechain, mol, match_conditions)` | `bool`; add a reagent that is part of the reaction, so the caller does not supply it. |
 | `sidechain_name(sidechain_number, reagent_number)` | Reagent name, or `None` for an unavailable reagent. |
 | `add_sidechain_reagents(sidechain, fname, match_conditions, *, file_type=None)` | Number of reagents added by this call; `0` on failure or no additions. |
 | `add_sidechain_reagent(sidechain, mol, match_conditions)` | `bool`; add a molecule to one sidechain. |
 | `reagent_names(iterator)` | Names of the currently selected reagents, in sidechain order. |
-| `remove_all_reagents()` | Delete stored reagents; return the number of sidechain components. |
+| `remove_all_reagents()` | Delete the supplied reagents, keeping fixed reagents; return the number of sidechain components. |
 | `substructure_search(mol)` | Number of scaffold matches. |
 | `substructure_search(mol, results)` | `bool`; populate a `SubstructureResults` object. |
 | `substructure_search_embeddings(mol)` | List of scaffold embeddings, or `[]` if unmatched. |

@@ -277,6 +277,29 @@ IWReaction::all_sidechains_have_reagents() const {
 }
 
 int
+IWReaction::number_sidechains_with_fixed_reagents() const {
+  int rc = 0;
+  for (int i = 0; i < _sidechains.number_elements(); i++) {
+    if (_sidechains[i]->has_fixed_reagent()) {
+      rc++;
+    }
+  }
+
+  return rc;
+}
+
+int
+IWReaction::add_fixed_sidechain_reagent(int sidechain, const Molecule& reagent,
+                                        const Sidechain_Match_Conditions& smc) {
+  if (sidechain < 0 || sidechain >= _sidechains.number_elements()) {
+    cerr << "IWReaction::add_fixed_sidechain_reagent:invalid sidechain " << sidechain << '\n';
+    return 0;
+  }
+
+  return _sidechains[sidechain]->add_fixed_reagent(reagent, smc);
+}
+
+int
 IWReaction::number_sidechains_with_reagents() const {
   int rc = 0;
 
@@ -1519,9 +1542,59 @@ Sidechain_Reaction_Site::remove_no_delete_all_reagents() {
   return 1;
 }
 
+// Fixed reagents are part of the reaction definition, so they are kept. Every
+// other reagent was supplied for this run and is destroyed.
 void
 Sidechain_Reaction_Site::remove_all_reagents() {
-  _reagents.resize(0);
+  for (int i = _reagents.number_elements() - 1; i >= 0; --i) {
+    if (!_reagents[i]->is_fixed_reagent()) {
+      _reagents.remove_item(i);
+    }
+  }
+}
+
+int
+Sidechain_Reaction_Site::number_fixed_reagents() const {
+  int rc = 0;
+  for (int i = 0; i < _reagents.number_elements(); ++i) {
+    if (_reagents[i]->is_fixed_reagent()) {
+      ++rc;
+    }
+  }
+
+  return rc;
+}
+
+// add_reagent, marking the reagents it appends as fixed when `fixed` is true.
+// add_reagent takes ownership of `m` on success, and on failure leaves it to us,
+// so the caller's ownership rules are unchanged.
+int
+Sidechain_Reaction_Site::_add_reagent_marked(Molecule_and_Embedding* m,
+                                             const Sidechain_Match_Conditions& smc,
+                                             bool fixed) {
+  const int before = _reagents.number_elements();
+  if (!add_reagent(m, smc)) {
+    return 0;
+  }
+
+  for (int i = before; i < _reagents.number_elements(); ++i) {
+    _reagents[i]->set_is_fixed_reagent(fixed);
+  }
+
+  return 1;
+}
+
+int
+Sidechain_Reaction_Site::add_fixed_reagent(const Molecule& m,
+                                           const Sidechain_Match_Conditions& smc) {
+  std::unique_ptr<Molecule_and_Embedding> tmp =
+      std::make_unique<Molecule_and_Embedding>(m);
+  if (_add_reagent_marked(tmp.get(), smc, true)) {
+    tmp.release();
+    return 1;
+  }
+
+  return 0;
 }
 
 int
@@ -1547,6 +1620,8 @@ Sidechain_Reaction_Site::set_single_reagent(Molecule& m) {
     tmp->add_molecule(&m);
     tmp->set_name(m.name());
     tmp->set_embedding(s);
+    // A single reagent is part of the reaction definition, so it is fixed.
+    tmp->set_is_fixed_reagent(true);
 
     //  cerr << "Sidechain_Reaction_Site::set_single_reagent:added " << tmp->smiles() <<
     //  '\n';
@@ -1576,6 +1651,7 @@ Sidechain_Reaction_Site::set_single_reagent(Molecule& m) {
   tmp->set_name(m.name());
 
   tmp->set_embedding(*sresults.embedding(0));
+  tmp->set_is_fixed_reagent(true);
 
   return _reagents.add(tmp);
 }
@@ -1605,12 +1681,14 @@ Inter_Particle_Bond::adjust_matched_atoms_in_component(
 
 Molecule_and_Embedding::Molecule_and_Embedding() {
   _owning_sidechain = nullptr;
+  _is_fixed_reagent = false;
 
   return;
 }
 
 Molecule_and_Embedding::Molecule_and_Embedding(const Molecule& rhs) : Molecule(rhs) {
   _owning_sidechain = nullptr;
+  _is_fixed_reagent = false;
 }
 
 int

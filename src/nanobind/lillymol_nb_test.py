@@ -2819,6 +2819,92 @@ sidechain {
             self.assertIsNotNone(product)
             self.assertEqual(product.unique_smiles(), "CNc1ccccc1")
 
+    def test_reaction_fixed_reagent_from_textproto_is_not_supplied(self):
+        # A `reagent:` in a reaction file is a fixed reagent. Read back from textproto
+        # the water sidechain of the esterification is still fixed, so the caller
+        # supplies only the alcohol.
+        source = lillymol.Reaction()
+        self.assertTrue(source.construct_from_smirks(
+            "[O;D1;!$(OC(=O)[N,O,S]);$(O[C;D2,D3;$(C(=O));!$(CC=,#C);!$(CC#N);!$(Ca)]):1][*:2]."
+            "[O;H1;D1;$(O[C;D2,D1;!$(C[a])]);!$(OC=*);!$(OC#*):3][#6:4]>>[*:2]O[#6:4]"))
+        reaction = lillymol.Reaction()
+        self.assertTrue(reaction.construct_from_textproto(source.to_textproto()))
+        self.assertEqual(reaction.number_sidechains(), 2)
+        self.assertEqual(reaction.number_sidechains_with_fixed_reagents(), 1)
+        self.assertEqual(reaction.number_sidechains_requiring_reagents(), 1)
+        product = reaction.perform_reaction([lillymol.MolFromSmiles("CCCCC(=O)O"),
+                                             lillymol.MolFromSmiles("OCCCCCCCCC(=O)O")])
+        self.assertIsNotNone(product)
+        self.assertEqual(product.unique_smiles(), "CCCCC(=O)OCCCCCCCCC(=O)O")
+
+    def test_reaction_fixed_sidechain_from_smirks_and_list_of_mobile_reagents(self):
+        # The esterification template has a fixed water sidechain, generated from the
+        # unmapped oxygen of the product.
+        reaction = lillymol.Reaction()
+        self.assertTrue(reaction.construct_from_smirks(
+            "[O;D1;!$(OC(=O)[N,O,S]);$(O[C;D2,D3;$(C(=O));!$(CC=,#C);!$(CC#N);!$(Ca)]):1][*:2]."
+            "[O;H1;D1;$(O[C;D2,D1;!$(C[a])]);!$(OC=*);!$(OC#*):3][#6:4]>>[*:2]O[#6:4]"))
+        self.assertEqual(reaction.number_sidechains(), 2)
+        self.assertEqual(reaction.number_sidechains_with_fixed_reagents(), 1)
+        self.assertEqual(reaction.number_sidechains_requiring_reagents(), 1)
+
+        acid = lillymol.MolFromSmiles("CCCCC(=O)O")
+        alcohol = lillymol.MolFromSmiles("OCCCCCCCCC(=O)O")
+        expected = "CCCCC(=O)OCCCCCCCCC(=O)O"
+
+        # Only the mobile reagent is supplied, and the fixed reagent is kept between calls.
+        for _ in range(2):
+            product = reaction.perform_reaction([acid, alcohol])
+            self.assertIsNotNone(product)
+            self.assertEqual(product.unique_smiles(), expected)
+        self.assertEqual(reaction.number_sidechains_with_fixed_reagents(), 1)
+
+        # Wrong counts are still caller errors, and the message says both accepted forms.
+        with self.assertRaisesRegex(ValueError, "expected 2 sidechain reagent.*or 1 when"):
+            reaction.perform_reaction([acid])
+
+        # The historical form, one reagent per sidechain, is still accepted. The fixed
+        # sidechain already holds its reagent, so this returns no product.
+        self.assertIsNone(reaction.perform_reaction([acid, alcohol, lillymol.MolFromSmiles("O")]))
+
+    def test_reaction_fixed_reagent_assigned_programmatically(self):
+        reaction = lillymol.Reaction()
+        self.assertTrue(reaction.construct_from_smirks(
+            "[C:1](=[O:4])[OH:2].[N;H2:3]>>[C:1](=[O:4])[N:3]"))
+        self.assertEqual(reaction.number_sidechains_requiring_reagents(), 1)
+
+        conditions = lillymol.SidechainMatchConditions()
+        self.assertTrue(reaction.add_fixed_sidechain_reagent(
+            0, lillymol.MolFromSmiles("CN"), conditions))
+        self.assertEqual(reaction.number_sidechains_with_fixed_reagents(), 1)
+        self.assertEqual(reaction.number_sidechains_requiring_reagents(), 0)
+
+        acid = lillymol.MolFromSmiles("CC(=O)O")
+        product = reaction.perform_reaction([acid])
+        self.assertIsNotNone(product)
+        self.assertEqual(product.unique_smiles(), lillymol.MolFromSmiles("CC(=O)NC").unique_smiles())
+
+        iterator = lillymol.ReactionIterator(reaction)
+        products = []
+        for embedding in reaction.substructure_search_embeddings(acid):
+            iterator.reset()
+            while iterator.active():
+                p = reaction.perform_reaction(acid, embedding, iterator)
+                products.append(p.unique_smiles())
+                iterator.increment()
+        self.assertEqual(products, [product.unique_smiles()])
+
+        # remove_all_reagents must not remove the fixed reagent.
+        reaction.remove_all_reagents()
+        self.assertEqual(reaction.number_sidechains_with_fixed_reagents(), 1)
+        self.assertIsNotNone(reaction.perform_reaction([acid]))
+
+        # Reagents that do not match the sidechain query are reported by return value.
+        self.assertFalse(reaction.add_fixed_sidechain_reagent(
+            0, lillymol.MolFromSmiles("CCO"), conditions))
+        self.assertFalse(reaction.add_fixed_sidechain_reagent(
+            5, lillymol.MolFromSmiles("CN"), conditions))
+
     def test_reaction_reagent_file_type(self):
         with tempfile.TemporaryDirectory() as directory:
             for suffix, explicit in [(".smi", False), (".data", True), (".sdf", True)]:

@@ -487,11 +487,19 @@ class Molecule_and_Embedding : public Molecule
 
     Sidechain_Reaction_Site * _owning_sidechain;
 
+    bool _is_fixed_reagent;
+
   public:
     Molecule_and_Embedding ();
     Molecule_and_Embedding (const Molecule& rhs);
 
     const Set_of_Atoms& embedding () const { return _embedding;}
+
+//  True if this reagent is part of the reaction definition - a `reagent:` in a
+//  reaction file, or one assigned with add_fixed_reagent - rather than one that
+//  a caller supplied for this reaction. Fixed reagents survive remove_all_reagents.
+    bool is_fixed_reagent () const { return _is_fixed_reagent;}
+    void set_is_fixed_reagent (bool s) { _is_fixed_reagent = s;}
 
 //  A substructure query has just matched. We need to copy the
 //  appropriate embedding to ourself.
@@ -1292,6 +1300,10 @@ class Sidechain_Reaction_Site : public Reaction_Site
 
     // Used during construction from proto.
     int _add_reagent(const std::string& smiles);
+
+    // add_reagent, marking any reagents it appends as fixed when `fixed` is true.
+    int _add_reagent_marked(Molecule_and_Embedding* m, const Sidechain_Match_Conditions& smc,
+                            bool fixed);
     int AddInterParticleBond(atom_number_t a1, atom_number_t a2, bond_type_t btype);
 
     void MaybeIssueNoHitsWarning(const Molecule_and_Embedding& m,
@@ -1342,6 +1354,7 @@ class Sidechain_Reaction_Site : public Reaction_Site
     // Destroys all reagents in this sidechain. Correct when the reagents were
     // added with add_reagent(const Molecule&) or add_sidechain_reagent, both of
     // which build a Molecule_and_Embedding from a copy, so this sidechain owns it.
+    // Fixed reagents (see add_fixed_reagent) are kept; all others are destroyed.
     void remove_all_reagents();
 
     // Detach the reagents without destroying them. Necessary, not vestigial:
@@ -1357,6 +1370,15 @@ class Sidechain_Reaction_Site : public Reaction_Site
 
     int add_reagent  (Molecule_and_Embedding * m, const Sidechain_Match_Conditions & smc);
     int add_reagent  (const Molecule& m, const Sidechain_Match_Conditions & smc);
+
+    // Add a reagent that is part of the reaction definition. It is kept by
+    // remove_all_reagents, and it means the caller does not supply a reagent for
+    // this sidechain. Used when reading `reagent:` from a reaction file, and by
+    // callers who assign a fixed reagent programmatically.
+    int add_fixed_reagent (const Molecule& m, const Sidechain_Match_Conditions & smc);
+
+    int number_fixed_reagents () const;
+    bool has_fixed_reagent () const { return number_fixed_reagents() > 0;}
     int add_reagents (const char *, FileType, const Sidechain_Match_Conditions &);
     int add_reagents (data_source_and_type<Molecule_and_Embedding> &, const Sidechain_Match_Conditions &);
     int add_reagents_with_stringbuffer (const char * fname, int input_type,
@@ -1727,6 +1749,18 @@ class IWReaction : public Scaffold_Reaction_Site
                         const Sidechain_Match_Conditions& smc);
 
     int number_sidechains_with_reagents () const;
+
+    // Sidechains that have a fixed reagent, see Sidechain_Reaction_Site::add_fixed_reagent.
+    int number_sidechains_with_fixed_reagents () const;
+
+    // Sidechains that a caller must supply a reagent for, ie those without a fixed reagent.
+    int number_sidechains_requiring_reagents () const {
+      return number_sidechains() - number_sidechains_with_fixed_reagents();
+    }
+
+    // Add a fixed reagent to a sidechain, see Sidechain_Reaction_Site::add_fixed_reagent.
+    int add_fixed_sidechain_reagent(int sidechain, const Molecule& reagent,
+                        const Sidechain_Match_Conditions& smc);
     const resizable_array_p<Sidechain_Reaction_Site>& sidechains() const {
       return _sidechains;
     }

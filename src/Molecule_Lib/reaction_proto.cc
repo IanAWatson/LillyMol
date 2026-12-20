@@ -1598,7 +1598,8 @@ Sidechain_Reaction_Site::_add_reagent(const std::string& smiles)
     mae->make_implicit_hydrogens_explicit(mihe);
   }
 
-  if (! add_reagent(mae, _match_conditions)) {
+  // Reagents in a reaction file are part of the reaction definition.
+  if (! _add_reagent_marked(mae, _match_conditions, true)) {
     delete mae;
     cerr << "Sidechain_Reaction_Site::_add_reagent:cannot add reagent " << smiles << "\n";
     return 0;

@@ -629,4 +629,8 @@ message Reaction {
   optional ScaffoldMatchConditions scaffold_match_conditions = 13;   // [deprecated=true];
 
   optional bool noop_reaction = 14;
+
+  // Products are the atoms reachable from the kept scaffold atoms (RDKit semantics).
+  // Default false: historical whole fragment removal.
+  optional bool reachable_product_semantics = 15;
 }

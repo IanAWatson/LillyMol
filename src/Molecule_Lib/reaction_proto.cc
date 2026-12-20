@@ -1705,6 +1705,8 @@ IWReaction::ConstructFromProto(const ReactionProto::Reaction& proto,
 
   _find_kekule_forms_for_bad_valence = proto.find_kekule_forms_for_bad_valence();
 
+  _reachable_product_semantics = proto.reachable_product_semantics();
+
   if (proto.has_noop_reaction()) {
     _noop_reaction = proto.noop_reaction();
   }
@@ -1845,6 +1847,10 @@ IWReaction::BuildProto(ReactionProto::Reaction& proto) const {
   }
 
   proto.mutable_scaffold()->set_id(0);
+
+  if (_reachable_product_semantics) {
+    proto.set_reachable_product_semantics(true);
+  }
 
   // TODO:ianwatson implement these sometime
   for (const Reaction_Stereo_Centre* rsc : _reaction_stereo_centre) {

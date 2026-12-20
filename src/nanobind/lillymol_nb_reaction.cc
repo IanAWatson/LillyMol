@@ -489,6 +489,18 @@ BindReaction(nb::module_& m) {
            "Number of sidechains with reagents")
       .def("set_one_embedding_per_start_atom", &IWReaction::set_one_embedding_per_start_atom,
            nb::arg("value"), "One embedding per start atom")
+      .def("set_reachable_product_semantics",
+           [](IWReaction& reaction, bool value) {
+             reaction.set_reachable_product_semantics(value ? 1 : 0);
+           },
+           nb::arg("value"),
+           "True: the product is the atoms reachable from the kept scaffold atoms, as "
+           "RDKit does. False (default): historical whole fragment removal.")
+      .def("reachable_product_semantics",
+           [](const IWReaction& reaction) {
+             return reaction.reachable_product_semantics() ? true : false;
+           },
+           "Whether reachable product semantics is in effect for this reaction.")
       .def("set_find_kekule_forms_for_bad_valence",
            [](IWReaction& reaction, bool value) {
              reaction.set_find_kekule_forms_for_bad_valence(value ? 1 : 0);

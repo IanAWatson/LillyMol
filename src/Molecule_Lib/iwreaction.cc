@@ -28,22 +28,6 @@ static constexpr isotope_t kReplaced = 888;
 
 static int strip_reagents_to_largest_fragment = 0;
 
-// Opt-in. When set, atoms of the scaffold that are not bonded to the product after
-// the makes and breaks are dropped, so the product is everything reachable from the
-// kept scaffold atoms. Off by default, which keeps the historical whole fragment
-// removal. See IWReaction::_remove_fragments_keeping_product.
-static int reachable_product_semantics_flag = 0;
-
-void
-set_reachable_product_semantics(int s) {
-  reachable_product_semantics_flag = s;
-}
-
-int
-reachable_product_semantics() {
-  return reachable_product_semantics_flag;
-}
-
 static int transfer_text_info = 0;
 
 void
@@ -175,6 +159,8 @@ IWReaction::IWReaction() {
   _query_files_in_current_directory = 1;
 
   _find_kekule_forms_for_bad_valence = 0;
+
+  _reachable_product_semantics = 0;
 
   _make_implicit_hydrogens_explicit = 0;
 
@@ -2479,7 +2465,7 @@ IWReaction::_remove_fragments_keeping_product(Molecule& result,
 int
 IWReaction::_do_directed_atom_removals(Molecule& result,
                                        Enumeration_Temporaries& etmp) const {
-  if (reachable_product_semantics() && etmp.fragments_to_be_removed().number_elements()) {
+  if (_reachable_product_semantics && etmp.fragments_to_be_removed().number_elements()) {
     int handled = 0;
     if (!_remove_fragments_keeping_product(result, etmp, handled)) {
       return 0;
@@ -2975,7 +2961,7 @@ IWReaction::_perform_reaction(Molecule& result, const Set_of_Atoms* scaffold_emb
 
   // The scaffold is the first thing in the product, so its embedding atoms keep their
   // numbers. Record them, see _do_directed_atom_removals.
-  if (reachable_product_semantics()) {
+  if (_reachable_product_semantics) {
     for (int j = 0; j < scaffold_embedding->number_elements(); ++j) {
       etmp.add_matched_atom_in_product((*scaffold_embedding)[j]);
     }

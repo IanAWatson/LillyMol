@@ -1542,6 +1542,10 @@ class IWReaction : public Scaffold_Reaction_Site
 
     int _find_kekule_forms_for_bad_valence;
 
+    // 1: a product is the atoms reachable from the kept scaffold atoms, as RDKit does.
+    // 0 (default): the historical whole fragment removal.
+    int _reachable_product_semantics;
+
 //  Passed to all the sidechains
 
     int _make_implicit_hydrogens_explicit;
@@ -1845,6 +1849,8 @@ class IWReaction : public Scaffold_Reaction_Site
     void set_query_files_in_current_directory (int q) { _query_files_in_current_directory = q;}
 
     void set_find_kekule_forms_for_bad_valence (int f) { _find_kekule_forms_for_bad_valence = f;}
+    void set_reachable_product_semantics(int f) { _reachable_product_semantics = f;}
+    int reachable_product_semantics() const { return _reachable_product_semantics;}
     void set_make_implicit_hydrogens_explicit (int s) { _make_implicit_hydrogens_explicit = s;}
 
     int add_reaction_stereo_centre (Reaction_Stereo_Centre * r) { _reaction_stereo_centre.add (r); return 1;}
@@ -1936,11 +1942,6 @@ extern int write_isotopically_labelled_smiles(Molecule &, std::ostream &);
 extern void set_iwreaction_display_no_atoms_in_query_message (int s);
 
 extern void set_smirks_lost_atom_means_remove_frgment(int s);
-
-// Opt-in. 1: a product is the atoms reachable from the kept scaffold atoms, as RDKit
-// does. 0 (default): the historical whole fragment removal.
-extern void set_reachable_product_semantics(int s);
-extern int reachable_product_semantics();
 
 extern void set_iwreaction_display_take_first_reagent_from_each_sidechain_warning_message(const int s);
 

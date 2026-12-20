@@ -2498,6 +2498,35 @@ sidechain {
             self.assertFalse(lillymol.Reaction().read_proto(
                 os.path.join(directory, "missing.textproto")))
 
+    def test_reaction_reachable_product_semantics_is_per_reaction(self):
+        # Off by default, and set on one reaction without affecting another.
+        first = lillymol.Reaction()
+        second = lillymol.Reaction()
+        self.assertFalse(first.reachable_product_semantics())
+        first.set_reachable_product_semantics(True)
+        self.assertTrue(first.reachable_product_semantics())
+        self.assertFalse(second.reachable_product_semantics())
+
+    def test_reaction_read_proto_reachable_product_semantics(self):
+        textproto = '''name: "Reachable"
+scaffold {
+  smarts: "[C](=[O])-[OH]"
+  remove_atom: 2
+}
+sidechain {
+  smarts: "[ND1H2]"
+  join { a1: 0 a2: 0 btype: SS_SINGLE_BOND }
+}
+reachable_product_semantics: true
+'''
+        with tempfile.TemporaryDirectory() as directory:
+            fname = os.path.join(directory, "reaction.textproto")
+            with open(fname, "w") as output:
+                output.write(textproto)
+            reaction = lillymol.Reaction()
+            self.assertTrue(reaction.read_proto(fname))
+            self.assertTrue(reaction.reachable_product_semantics())
+
     def test_reaction_repr(self):
         reaction = lillymol.Reaction()
         self.assertEqual(repr(reaction), "Reaction(sidechains=0)")

@@ -8056,11 +8056,12 @@ RXN_File::_identify_atoms_changing_by_bond_reagent(
        << '\n';
 #endif
 
-  if (cac.consider_aromatic_bonds()) {
-    r.compute_aromaticity_if_needed();
-    for (int i = 0; i < _np; ++i) {
-      _product[i].compute_aromaticity_if_needed();
-    }
+  // Aromaticity is needed for the bond test below whatever the caller's
+  // consider_aromatic_bonds setting. Without it, a Kekule shift in an aromatic ring
+  // looks like a change in bond order.
+  r.compute_aromaticity_if_needed();
+  for (int i = 0; i < _np; ++i) {
+    _product[i].compute_aromaticity_if_needed();
   }
 
   const int *amap = r.atom_map();
@@ -8135,8 +8136,11 @@ RXN_File::_identify_atoms_changing_by_bond_reagent(
 
     //  cerr << "atom numbers " << pa1 << " and " << pa2 << *b2 << '\n';
 
-    //  if (cac.consider_aromatic_bonds() && b->is_aromatic() && b2->is_aromatic())
-    //    continue;
+    // Aromatic before and after: the bond orders are Kekule forms of the same
+    // aromatic bond, so single and double are not compared.
+    if (b->is_aromatic() && b2->is_aromatic()) {
+      continue;
+    }
 
     if (b->is_aromatic() !=
         b2->is_aromatic()) {  // if aromaticity changed, then definitely different
@@ -8357,6 +8361,12 @@ RXN_File::_identify_changing_aromatic_systems(const int reagent_number, int *cha
     return 1;
   }
 
+  // _all_bonds_unchanged compares aromatic bond flags on the reagent and products.
+  r.compute_aromaticity_if_needed();
+  for (int i = 0; i < _np; ++i) {
+    _product[i].compute_aromaticity_if_needed();
+  }
+
   int *ring_already_done = new_int(nr);
   std::unique_ptr<int[]> free_ring_already_done(ring_already_done);
 
@@ -8444,6 +8454,12 @@ RXN_File::_all_bonds_unchanged(const ISIS_RXN_FILE_Molecule &m, const Ring &r) c
 
     const Bond *b2 = _product[p1].bond_between_atoms_if_present(pa1, pa2);
     if (nullptr == b2) {
+      continue;
+    }
+
+    // Aromatic before and after: Kekule forms only, so single and double are not
+    // compared.
+    if (b1->is_aromatic() && b2->is_aromatic()) {
       continue;
     }
 

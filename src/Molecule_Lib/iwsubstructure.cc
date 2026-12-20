@@ -1984,6 +1984,15 @@ Single_Substructure_Query::_find_embedding(
 #endif
 
   root_atom->release_hold(already_matched);
+  // An early successful return leaves descendants holding their target atoms.
+  // Clear those holds before another root or molecule is searched. Clearing the
+  // root first means a later recursive_release_hold() on it would skip them.
+  // Preserve the occupancy mask: nonoverlapping embeddings may still need it.
+  if (rc > 0) {
+    for (int i = 0; i < root_atom->number_children(); ++i) {
+      root_atom->child(i)->recursive_release_hold();
+    }
+  }
 
   matched_atoms.resize_keep_storage(initial_size);
 

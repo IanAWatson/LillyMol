@@ -1640,9 +1640,9 @@ Substructure_Atom::_add_bond(Substructure_Bond *b) {
     _bond_to_parent = b;
     _parent = b->a();
     _parent->notify_extra_child(this);
+  } else {
+    _register_ring_closure(b);
   }
-  // A ring closure bond may refer to an atom that is not an ancestor, for example
-  // when the ring is opened in a branch. That is handled when matching.
 
   return 1;
 }
@@ -3124,6 +3124,7 @@ Substructure_Atom::create_from_molecule(
     }
 
     _bonds.add(sb);
+    _register_ring_closure(sb);
 
 #ifdef DEBUG_CREATE_FROM_MOLECULE
     cerr << "Ring closure bond back to atom " << j << endl;

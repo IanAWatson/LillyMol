@@ -35,6 +35,7 @@ Substructure_Atom::_default_values() {
   _include_in_embedding = 1;
 
   _bond_to_parent = nullptr;
+  _has_ring_closure_bonds = false;
   _parent = nullptr;
 
   _con = -1;
@@ -1137,18 +1138,15 @@ Substructure_Atom::matches(Target_Atom& target, const int* already_matched) {
 
 int
 Substructure_Atom::_ring_closure_bonds_match(Target_Atom* a) const {
-  int nb = _bonds.number_elements();
-  if (1 == nb) {  // just the bond to parent, no ring closure bonds
-    return 1;
-  }
+  const int nb = _bonds.number_elements();
 
   for (int i = 1; i < nb; i++)  // start with i = 1
   {
     Substructure_Bond* b = _bonds[i];
     const Substructure_Atom* s = b->a();
     // Atoms are placed breadth first, so the other end of a ring closure may not
-    // be placed yet. That bond is verified by RingClosureBondsSatisfied() once every
-    // query atom has been placed.
+    // be placed yet. Its reverse reference checks the bond when that partner is
+    // placed; RingClosureBondsSatisfied() remains a final safeguard.
     if (!s->is_matched()) {
       continue;
     }
@@ -1164,7 +1162,42 @@ Substructure_Atom::_ring_closure_bonds_match(Target_Atom* a) const {
     }
   }
 
+  // A closure owned by an earlier atom must also be checked when THIS atom
+  // is placed. Both endpoints are now known, so reject before matching children.
+  if (_incoming_ring_closures) {
+    for (const IncomingRingClosure& closure : *_incoming_ring_closures) {
+      if (!closure.owner->is_matched()) {
+        continue;
+      }
+      Bond_and_Target_Atom* target_bond =
+          a->bond_to_atom(closure.owner->atom_number_matched());
+      if (target_bond == nullptr || !closure.bond->matches(*target_bond)) {
+        return 0;
+      }
+    }
+  }
+
   return 1;  // none of the bonds did not match
+}
+
+void
+Substructure_Atom::_register_ring_closure(Substructure_Bond* bond) {
+  Substructure_Atom* other = bond->a();
+  _has_ring_closure_bonds = true;
+  // An ancestor is necessarily placed first, so the owning endpoint already
+  // checks this closure at the earliest opportunity. No reverse check is needed.
+  for (const Substructure_Atom* ancestor = _parent; ancestor != nullptr;
+       ancestor = ancestor->_parent) {
+    if (ancestor == other) {
+      return;
+    }
+  }
+  other->_has_ring_closure_bonds = true;
+  if (!other->_incoming_ring_closures) {
+    other->_incoming_ring_closures =
+        std::make_unique<resizable_array<IncomingRingClosure>>();
+  }
+  other->_incoming_ring_closures->add(IncomingRingClosure{this, bond});
 }
 
 // Every ring closure bond of an atom that is placed, must be present in the target.
@@ -1381,9 +1414,7 @@ Substructure_Atom::move_to_next_match_from_current_anchor(
       continue;
     }
 
-    // If only the bond to the parent, no need to check ring closure bonds.
-    if (_bonds.number_elements() == 1) {
-    } else if (!_ring_closure_bonds_match(a)) {
+    if (_has_ring_closure_bonds && !_ring_closure_bonds_match(a)) {
       continue;
     }
 

@@ -86,8 +86,8 @@ class Query_Atoms_Matched : public resizable_array<Substructure_Atom *>
 int EnvironmentDownTheBondsSatisfied(const Query_Atoms_Matched& matched_query_atoms);
 
 // True if every ring closure bond of every atom in `matched_query_atoms` is present
-// in the target. A ring closure bond whose other end was not yet placed when the
-// bond was checked is only verified here, once all atoms have been placed.
+// in the target. This is a final safeguard in addition to checking each closure
+// as soon as both endpoints have been placed.
 int RingClosureBondsSatisfied(const Query_Atoms_Matched& matched_query_atoms);
 
 
@@ -1101,9 +1101,15 @@ class Substructure_Atom : public Substructure_Atom_Specifier
 
 //  connections to other atoms. First is same as _bond_to_parent. Here
 //  is where ring closing bonds in the query will be found.
-//  Note that only the second atom knows about a ring closure
+//  The owning endpoint stores the bond. Non-ancestor partners also get a
+//  borrowed reference so they can check it when placed later.
 
     resizable_array_p<Substructure_Bond> _bonds;
+
+    struct IncomingRingClosure {
+      const Substructure_Atom* owner;
+      Substructure_Bond* bond;
+    };
 
     int _match_as_match_or_rejection;
 
@@ -1121,6 +1127,11 @@ class Substructure_Atom : public Substructure_Atom_Specifier
     // Feb 2023. Keep track of whether or not we are on the queue of atoms awaiting
     // matching. This avoids a search.
     int _on_queue_for_matching;
+
+    // Keep optional closure bookkeeping after the existing matching fields.
+    // Allocate borrowed reverse references only for non-ancestor closures.
+    bool _has_ring_closure_bonds;
+    std::unique_ptr<resizable_array<IncomingRingClosure>> _incoming_ring_closures;
 
 //  End of non Root_Substructure_Atom variables
 
@@ -1185,6 +1196,7 @@ class Substructure_Atom : public Substructure_Atom_Specifier
 
     int _add_bond(const msi_object * msi, extending_resizable_array<Substructure_Atom *> & completed);
     int _add_bond(Substructure_Bond * b);
+    void _register_ring_closure(Substructure_Bond* bond);
     int _add_bonds(const google::protobuf::RepeatedField<uint32_t>& atoms,
                    const bond_type_t btype,
                    extending_resizable_array<Substructure_Atom *> & completed);
@@ -1210,6 +1222,9 @@ class Substructure_Atom : public Substructure_Atom_Specifier
   public:
     Substructure_Atom ();
     Substructure_Atom (const Element *);
+    Substructure_Atom(const Substructure_Atom&) = delete;
+    Substructure_Atom& operator=(const Substructure_Atom&) = delete;
+
 
     ~Substructure_Atom ();
 
@@ -3559,6 +3574,9 @@ class Single_Substructure_Query
 
   public:
     Single_Substructure_Query();
+    Single_Substructure_Query(const Single_Substructure_Query&) = delete;
+    Single_Substructure_Query& operator=(const Single_Substructure_Query&) = delete;
+
     Single_Substructure_Query(const char *);
     Single_Substructure_Query(const IWString &);
     Single_Substructure_Query(const const_IWSubstring &);
@@ -3781,6 +3799,9 @@ class Substructure_Query : public resizable_array_p<Single_Substructure_Query>
 
   public:
     Substructure_Query();
+    Substructure_Query(const Substructure_Query&) = delete;
+    Substructure_Query& operator=(const Substructure_Query&) = delete;
+
     Substructure_Query(const char *);
     Substructure_Query(const const_IWSubstring &);
     Substructure_Query(const IWString &);

@@ -6,6 +6,9 @@ representatives as templates, and applies those templates to target molecules.
 It generates possible precursors. It does not plan multistep routes or establish
 that a proposed synthesis will work experimentally.
 
+This work was the basis of the paper [A Retrosynthetic ANalysis Algorithm Implementation](https://link.springer.com/article/10.1186/s13321-018-0323-6#Sec14),
+although there have been several updates, bug fixes and enhancements, since that publication.
+
 The workflow has two layers:
 
 - **Recommended route:** ingestion, signatures, templates and the driver. The

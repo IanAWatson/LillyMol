@@ -598,6 +598,30 @@ IWReaction::construct_from_smirks(const const_IWSubstring& reagents,
 
   Molecule orphan_molecule;
 
+  // Record which reactant query atoms carry a map number that is used in the product.
+  // Used when reachable product semantics are in effect, see
+  // IWReaction::_perform_reaction.
+  // Indexed by initial atom number, which is the embedding position of a query atom.
+  auto kept_query_atoms = [&pamn](Single_Substructure_Query* q) {
+    const int n = q->highest_initial_atom_number() + 1;
+    std::vector<char> kept(n > 0 ? n : 0, 0);
+    for (int i = 0; i < n; ++i) {
+      const Substructure_Atom* a = q->query_atom_with_initial_atom_number(i);
+      if (a == nullptr) {
+        continue;
+      }
+      const int m = a->atom_map_number();
+      if (m > 0 && m < pamn.number_elements() && pamn[m] > 0) {
+        kept[i] = 1;
+      }
+    }
+    return kept;
+  };
+  this->set_query_atoms_kept_in_product(kept_query_atoms(this->item(0)));
+  for (Sidechain_Reaction_Site* srs : _sidechains) {
+    srs->set_query_atoms_kept_in_product(kept_query_atoms(srs->item(0)));
+  }
+
   if (orphan_atoms.number_elements()) {
     std::unique_ptr<Sidechain_Reaction_Site> x = std::make_unique<Sidechain_Reaction_Site>();
 

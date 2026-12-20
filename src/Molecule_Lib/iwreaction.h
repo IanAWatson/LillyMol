@@ -942,6 +942,21 @@ class Reaction_Site : public Substructure_Query
 
   protected:
 
+    // One entry per query atom: 1 if the atom's atom map number is used in the
+    // product. Set when a reaction is built from SMIRKS. Empty when not known, in
+    // which case every matched atom is treated as kept.
+    std::vector<char> _query_atoms_kept_in_product;
+
+  public:
+    void set_query_atoms_kept_in_product(std::vector<char> kept) {
+      _query_atoms_kept_in_product = std::move(kept);
+    }
+    const std::vector<char>& query_atoms_kept_in_product() const {
+      return _query_atoms_kept_in_product;
+    }
+
+  protected:
+
     // Mar 2022. There is no real reason a reaction site can only be
     // described by a single query. Allow any number. The matching is
     // via looking at the first query that matches.

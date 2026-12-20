@@ -2375,18 +2375,9 @@ IWReaction::_remove_fragments_keeping_product(Molecule& result,
     kept_anchor_component[component[a]] = 1;
   }
 
-  // Does any marked fragment still hang off kept atoms?
-  int any_attached = 0;
-  for (atom_number_t j : marked) {
-    if (kept_anchor_component[component[j]]) {
-      any_attached = 1;
-      break;
-    }
-  }
-
-  if (!any_attached) {
-    return 1;  // every marked fragment is a leaving group, use the usual code
-  }
+  // Every atom that is not reachable from a kept atom is removed, whether or not a
+  // marked fragment is attached to kept atoms. Leaving groups that are detached from
+  // the product (e.g. an alkyl group whose heteroatom was removed) are dropped too.
 
   // The atoms to remove.
   std::vector<char> remove_it(natoms, 0);
@@ -2961,9 +2952,17 @@ IWReaction::_perform_reaction(Molecule& result, const Set_of_Atoms* scaffold_emb
 
   // The scaffold is the first thing in the product, so its embedding atoms keep their
   // numbers. Record them, see _do_directed_atom_removals.
+  // Only atoms whose map number is used in the product are kept. Unmapped matched atoms
+  // are not seeds, so anything reachable only through them is dropped.
+  auto is_kept = [](const std::vector<char>& kept, int j) {
+    return kept.empty() || (static_cast<size_t>(j) < kept.size() && kept[j]);
+  };
   if (_reachable_product_semantics) {
+    const std::vector<char>& kept = query_atoms_kept_in_product();
     for (int j = 0; j < scaffold_embedding->number_elements(); ++j) {
-      etmp.add_matched_atom_in_product((*scaffold_embedding)[j]);
+      if (is_kept(kept, j)) {
+        etmp.add_matched_atom_in_product((*scaffold_embedding)[j]);
+      }
     }
   }
 
@@ -2976,9 +2975,15 @@ IWReaction::_perform_reaction(Molecule& result, const Set_of_Atoms* scaffold_emb
 
     _add_molecule(result, *r);
 
-    // Reagent atoms are not recorded as kept. A reagent atom matched by the template
-    // is only in the product if it is bonded to the product, and that is found by
-    // following bonds from the scaffold, see _do_directed_atom_removals.
+    if (_reachable_product_semantics) {
+      const std::vector<char>& kept = _sidechains[i]->query_atoms_kept_in_product();
+      const Set_of_Atoms& sidechain_embedding = r->embedding();
+      for (int j = 0; j < sidechain_embedding.number_elements(); ++j) {
+        if (is_kept(kept, j)) {
+          etmp.add_matched_atom_in_product(sidechain_embedding[j] + atoms_in_growing_molecule[i]);
+        }
+      }
+    }
 
 #ifdef DEBUG_PERFORM_REACTION
     cerr << result.smiles() << " after adding sidechain\n";

@@ -28,6 +28,22 @@ static constexpr isotope_t kReplaced = 888;
 
 static int strip_reagents_to_largest_fragment = 0;
 
+// Opt-in. When set, atoms of the scaffold that are not bonded to the product after
+// the makes and breaks are dropped, so the product is everything reachable from the
+// kept scaffold atoms. Off by default, which keeps the historical whole fragment
+// removal. See IWReaction::_remove_fragments_keeping_product.
+static int reachable_product_semantics_flag = 0;
+
+void
+set_reachable_product_semantics(int s) {
+  reachable_product_semantics_flag = s;
+}
+
+int
+reachable_product_semantics() {
+  return reachable_product_semantics_flag;
+}
+
 static int transfer_text_info = 0;
 
 void
@@ -2289,9 +2305,190 @@ IWReaction::_do_atom_removals(Molecule& result, Enumeration_Temporaries& etmp) c
   return 1;
 }
 
+/*
+  A fragment marked for removal is normally removed whole. That is right for a leaving
+  group, which becomes a separate piece once its bonds are broken. It is wrong when the
+  fragment is still attached to atoms that the reaction keeps, for example a boronate
+  ring where the boron is removed but the ring oxygen stays bonded to the product.
+  Removing the whole fragment would then delete the product.
+
+  In that case only the marked atom is removed, together with any atom of the
+  fragment that can no longer be reached from a kept matched atom. This is what
+  RDKit does: the product is everything reachable from the atoms the reaction keeps.
+
+  Returns 0 on error. Sets handled to 1 when it did the removals, and to 0 when the
+  caller should use the usual whole fragment removal.
+*/
+int
+IWReaction::_remove_fragments_keeping_product(Molecule& result,
+                                              Enumeration_Temporaries& etmp,
+                                              int& handled) const {
+  handled = 0;
+
+  const resizable_array<const Atom*>& fragments_to_be_removed =
+      etmp.fragments_to_be_removed();
+  const int nf = fragments_to_be_removed.number_elements();
+  if (0 == nf) {
+    return 1;
+  }
+
+  const Set_of_Atoms& atoms_to_be_removed = etmp.atoms_to_be_removed();
+  const int natoms = result.natoms();
+
+  // Atoms that are removed, either directly or as the marked atom of a fragment.
+  std::vector<char> removed(natoms, 0);
+  for (atom_number_t a : atoms_to_be_removed) {
+    if (result.ok_atom_number(a)) {
+      removed[a] = 1;
+    }
+  }
+
+  std::vector<atom_number_t> marked;
+  for (int i = 0; i < nf; ++i) {
+    const atom_number_t j = result.which_atom(fragments_to_be_removed[i]);
+    if (!result.ok_atom_number(j)) {
+      return 1;  // let the usual code deal with it
+    }
+    marked.push_back(j);
+    removed[j] = 1;
+  }
+
+  // Connected components of the molecule, before anything is removed.
+  std::vector<int> component(natoms, -1);
+  int ncomponents = 0;
+  std::vector<atom_number_t> stack;
+  for (int i = 0; i < natoms; ++i) {
+    if (component[i] >= 0) {
+      continue;
+    }
+    component[i] = ncomponents;
+    stack.push_back(i);
+    while (!stack.empty()) {
+      const atom_number_t a = stack.back();
+      stack.pop_back();
+      for (int k = 0; k < result.ncon(a); ++k) {
+        const atom_number_t o = result.other(a, k);
+        if (component[o] < 0) {
+          component[o] = ncomponents;
+          stack.push_back(o);
+        }
+      }
+    }
+    ++ncomponents;
+  }
+
+  // Matched atoms that the reaction keeps. Replaced atoms are removed later, so they
+  // do not count as kept.
+  std::vector<char> kept_anchor_component(ncomponents, 0);
+  std::vector<char> is_kept_anchor(natoms, 0);
+  for (atom_number_t a : etmp.matched_atoms_in_product()) {
+    if (!result.ok_atom_number(a) || removed[a] || result.isotope(a) == kReplaced) {
+      continue;
+    }
+    is_kept_anchor[a] = 1;
+    kept_anchor_component[component[a]] = 1;
+  }
+
+  // Does any marked fragment still hang off kept atoms?
+  int any_attached = 0;
+  for (atom_number_t j : marked) {
+    if (kept_anchor_component[component[j]]) {
+      any_attached = 1;
+      break;
+    }
+  }
+
+  if (!any_attached) {
+    return 1;  // every marked fragment is a leaving group, use the usual code
+  }
+
+  // The atoms to remove.
+  std::vector<char> remove_it(natoms, 0);
+  for (atom_number_t a : atoms_to_be_removed) {
+    if (result.ok_atom_number(a)) {
+      remove_it[a] = 1;
+    }
+  }
+
+  // Components with no kept atoms are removed whole, as usual.
+  std::vector<char> whole_component_removed(ncomponents, 0);
+  for (atom_number_t j : marked) {
+    if (!kept_anchor_component[component[j]]) {
+      whole_component_removed[component[j]] = 1;
+    }
+  }
+  for (int i = 0; i < natoms; ++i) {
+    if (whole_component_removed[component[i]]) {
+      remove_it[i] = 1;
+    }
+  }
+
+  // Components with kept atoms: mark the marked atoms, then keep only what is reachable
+  // from the kept atoms without passing through a removed atom.
+  for (atom_number_t j : marked) {
+    if (kept_anchor_component[component[j]]) {
+      remove_it[j] = 1;
+    }
+  }
+
+  std::vector<char> reached(natoms, 0);
+  for (int i = 0; i < natoms; ++i) {
+    if (is_kept_anchor[i]) {
+      reached[i] = 1;
+      stack.push_back(i);
+    }
+  }
+  while (!stack.empty()) {
+    const atom_number_t a = stack.back();
+    stack.pop_back();
+    for (int k = 0; k < result.ncon(a); ++k) {
+      const atom_number_t o = result.other(a, k);
+      if (reached[o] || removed[o]) {
+        continue;
+      }
+      reached[o] = 1;
+      stack.push_back(o);
+    }
+  }
+
+  // Anything not reachable from a kept atom is not part of the product.
+  for (int i = 0; i < natoms; ++i) {
+    if (!reached[i]) {
+      remove_it[i] = 1;
+    }
+  }
+
+  Set_of_Atoms to_remove;
+  for (int i = 0; i < natoms; ++i) {
+    if (remove_it[i]) {
+      to_remove.add(i);
+    }
+  }
+
+  if (to_remove.number_elements()) {
+    result.remove_atoms(to_remove);
+  }
+
+  result.recompute_implicit_hydrogens();
+
+  handled = 1;
+
+  return 1;
+}
+
 int
 IWReaction::_do_directed_atom_removals(Molecule& result,
                                        Enumeration_Temporaries& etmp) const {
+  if (reachable_product_semantics() && etmp.fragments_to_be_removed().number_elements()) {
+    int handled = 0;
+    if (!_remove_fragments_keeping_product(result, etmp, handled)) {
+      return 0;
+    }
+    if (handled) {
+      return 1;
+    }
+  }
+
   Set_of_Atoms& atoms_to_be_removed = etmp.atoms_to_be_removed();
 
 #ifdef DEBUG_DO_ATOM_REMOVALS
@@ -2776,6 +2973,14 @@ IWReaction::_perform_reaction(Molecule& result, const Set_of_Atoms* scaffold_emb
   int* atoms_in_growing_molecule = etmp.atoms_in_growing_molecule();
   const Molecule_and_Embedding** reagent = etmp.reagent();
 
+  // The scaffold is the first thing in the product, so its embedding atoms keep their
+  // numbers. Record them, see _do_directed_atom_removals.
+  if (reachable_product_semantics()) {
+    for (int j = 0; j < scaffold_embedding->number_elements(); ++j) {
+      etmp.add_matched_atom_in_product((*scaffold_embedding)[j]);
+    }
+  }
+
   for (int i = 0; i < ns; i++) {
     atoms_in_growing_molecule[i] = result.natoms();
 
@@ -2784,6 +2989,10 @@ IWReaction::_perform_reaction(Molecule& result, const Set_of_Atoms* scaffold_emb
     assert(nullptr != r);
 
     _add_molecule(result, *r);
+
+    // Reagent atoms are not recorded as kept. A reagent atom matched by the template
+    // is only in the product if it is bonded to the product, and that is found by
+    // following bonds from the scaffold, see _do_directed_atom_removals.
 
 #ifdef DEBUG_PERFORM_REACTION
     cerr << result.smiles() << " after adding sidechain\n";

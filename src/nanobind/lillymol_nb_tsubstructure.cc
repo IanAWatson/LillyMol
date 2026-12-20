@@ -1,4 +1,5 @@
 #include "Molecule_Lib/target.h"
+#include "Molecule_Lib/iwreaction.h"
 #include "nanobind/lillymol_nb_internal.h"
 
 namespace lillymol_nb {
@@ -48,6 +49,14 @@ BindTSubstructure(nb::module_& m) {
         "The current value of the aromatic bond matching mode. See "
         "set_aromatic_bonds_lose_kekule_identity.");
 
+  m.def("set_reachable_product_semantics",
+        [](bool reachable) { set_reachable_product_semantics(reachable ? 1 : 0); },
+        nb::arg("reachable"),
+        "True: reaction products are the atoms reachable from the kept scaffold atoms "
+        "(RDKit semantics). False (default): historical whole fragment removal.");
+  m.def("reachable_product_semantics",
+        []() { return reachable_product_semantics() ? true : false; },
+        "Whether reachable product semantics is in effect.");
   // True means chirality specifications in SMARTS input, such as [C@H], are ignored.
   // Read when a SMARTS is parsed, so set it before building queries or reactions.
   m.def("set_ignore_chirality_in_smarts_input",

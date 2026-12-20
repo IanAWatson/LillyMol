@@ -602,6 +602,10 @@ class Enumeration_Temporaries
   private:
     Set_of_Atoms _atoms_to_be_removed;
 
+    // Atoms of the product that were matched by the scaffold or a sidechain
+    // embedding, in product numbering. See IWReaction::_do_directed_atom_removals.
+    Set_of_Atoms _matched_atoms_in_product;
+
     int * _atoms_in_growing_molecule;
 
     resizable_array<const Atom *> _fragments_to_be_removed;
@@ -618,6 +622,9 @@ class Enumeration_Temporaries
 
     Set_of_Atoms & atoms_to_be_removed () { return _atoms_to_be_removed;}
     const Set_of_Atoms & atoms_to_be_removed () const { return _atoms_to_be_removed;}
+
+    void add_matched_atom_in_product(atom_number_t a) { _matched_atoms_in_product.add(a);}
+    const Set_of_Atoms & matched_atoms_in_product() const { return _matched_atoms_in_product;}
 
     int * atoms_in_growing_molecule () { return _atoms_in_growing_molecule;}
     const int * atoms_in_growing_molecule () const { return _atoms_in_growing_molecule;}
@@ -1578,6 +1585,10 @@ class IWReaction : public Scaffold_Reaction_Site
     int _do_atom_removals (Molecule & result, Enumeration_Temporaries & etmp) const;
     // The removals the reaction asks for. _do_atom_removals also removes replaced atoms.
     int _do_directed_atom_removals(Molecule & result, Enumeration_Temporaries & etmp) const;
+    // Fragments marked for removal that are still attached to matched atoms of the
+    // product are not removed whole. Sets `handled` if it removed them.
+    int _remove_fragments_keeping_product(Molecule & result, Enumeration_Temporaries & etmp,
+                                          int & handled) const;
 
     int _perform_reaction_recheck_scaffold_reactivity (const Molecule * scaffold,
                                                            const Substructure_Results & sresults,
@@ -1925,6 +1936,11 @@ extern int write_isotopically_labelled_smiles(Molecule &, std::ostream &);
 extern void set_iwreaction_display_no_atoms_in_query_message (int s);
 
 extern void set_smirks_lost_atom_means_remove_frgment(int s);
+
+// Opt-in. 1: a product is the atoms reachable from the kept scaffold atoms, as RDKit
+// does. 0 (default): the historical whole fragment removal.
+extern void set_reachable_product_semantics(int s);
+extern int reachable_product_semantics();
 
 extern void set_iwreaction_display_take_first_reagent_from_each_sidechain_warning_message(const int s);
 

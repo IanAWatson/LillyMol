@@ -1,16 +1,38 @@
 # From recorded reactions to single-step retrosynthesis
 
 This workflow starts with atom-mapped forward reaction SMILES, reverses suitable
-reactions, fingerprints their local environments, removes duplicate local
-reaction signatures, and applies selected representatives to target molecules.
-It generates possible precursors; it does not plan multistep routes or establish
+reactions, groups them by local reaction signature, keeps well-supported
+representatives as templates, and applies those templates to target molecules.
+It generates possible precursors. It does not plan multistep routes or establish
 that a proposed synthesis will work experimentally.
 
-The commands assume LillyMol executables are on `PATH`. Use the C++
-`rxn_reverse`, not the older Go program with the same name. Work in a new directory
-and keep the original reaction data unchanged.
+The workflow has two layers:
 
-## Input and a small example
+- **Recommended route:** ingestion, signatures, templates and the driver. The
+  scripts and the driver are described in
+  [data/retrosynthesis/README.md](../../data/retrosynthesis/README.md) and run
+  the whole process for several radii. Use this route for real collections.
+- **C++ reference:** the individual executables, `rxn_reverse`, `rxn_signature`,
+  `rxn_fingerprint` and `retrosynthesis`. The recommended route calls them. This
+  page shows them one at a time, for inspecting results and for work the scripts
+  do not cover.
+
+## Setup
+
+Set `LILLYMOL_HOME` to your LillyMol checkout, then activate the tools
+environment:
+
+```bash
+source ${LILLYMOL_HOME}/activate_lillymol
+```
+
+This puts the executables on `PATH`. Deactivate with `deactivate_lillymol`. If an
+environment is already active, deactivate it first. The Python wrapper
+`run_python.sh` runs the `python3` found on `PATH`, which must be the interpreter
+the LillyMol bindings were built for. In this environment that is the venv's
+`python3`, version 3.12.
+
+## Input
 
 Use one reaction per line, followed by a **unique, whitespace-free identifier**:
 
@@ -18,116 +40,188 @@ Use one reaction per line, followed by a **unique, whitespace-free identifier**:
 mapped_reactants>agents>mapped_products reaction_id
 ```
 
-The maps must identify corresponding atoms across the reaction. These commands
-do not provide a general atom-mapping service. Unmapped or inconsistent reactions
-need separate investigation. Plain reaction SMILES are assumed; normalise any
-supplier-specific annotations and retain the original metadata separately.
+The atom maps must identify corresponding atoms across the reaction. These tools
+do not perform atom mapping. Unmapped or inconsistent reactions need separate
+investigation. Use plain reaction SMILES, normalise any supplier-specific
+annotations, and keep the original metadata separately. For a real collection,
+assign short unique IDs first if the source identifiers are missing, repeated or
+contain whitespace.
 
-Here is a small input that exercises duplicate detection. The second record is
-the same transformation as the first, with different atom order and map numbers.
+The examples below use this three-reaction file, named `example.smi`. The second
+record is the same transformation as the first, with different atom order and map
+numbers, so it is a duplicate.
 
-```bash
-cat > forward.rsmi <<'RXNS'
+```text
 [CH3:1][CH2:2][OH:3]>>[CH3:1][CH:2]=[O:3] ethanol_oxidation
 [OH:13][CH2:12][CH3:11]>>[O:13]=[CH:12][CH3:11] duplicate_ethanol
 [CH3:1][CH2:2][CH2:3][OH:4]>>[CH3:1][CH2:2][CH:3]=[O:4] propanol_oxidation
-RXNS
 ```
 
-For a real collection, replace this file with the mapped forward reactions.
-Assign unique short IDs first if the source identifiers are missing, repeated or
-contain whitespace. Retain a separate ID-to-source-metadata table.
+The targets are named molecules, one per line:
 
-## Optional cleanup of forward reactions
+```text
+CC=O acetaldehyde
+CCC=O propanal
+```
+
+## Recommended route
+
+### 1. Ingest the reactions
+
+```bash
+$LILLYMOL_HOME/run_python.sh $LILLYMOL_HOME/contrib/bin/ingest_reactions.py example.smi
+```
+
+Ingestion cleans the reactions (deprotection, standardisation, valence, stereo,
+duplicate detection) and writes `example.reversed.smi`, with rejects, unanchored
+and duplicate files alongside. Each output record is `products>>reactants name`,
+and the name of a duplicated reaction lists its members, here
+`ethanol_oxidation:duplicate_ethanol`. The rules and reject reasons are in
+[data/retrosynthesis/README.md](../../data/retrosynthesis/README.md).
+
+For this example the output is:
+
+```text
+Wrote 2 representative reactions to example.reversed.smi
+Duplicates: 1 in example.duplicates.tsv
+```
+
+### 2. Compute signatures
+
+`rxn_signature` does not accept the `#` header line that ingestion writes, so
+remove it first, then run one pass over the radii:
+
+```bash
+grep -v '^#' example.reversed.smi > example.reversed.body.smi
+$LILLYMOL_HOME/contrib/admin/retrosynthesis/run_rxn_signature.sh \
+  example.reversed.body.smi example.signatures.txt example.signature_skipped.smi 1 10
+```
+
+The output has one row per reaction: the changed-atom count, the reaction ID, and
+one signature per radius. Reactions that fail to parse go to the skipped file.
+
+### 3. Group the signatures into templates
+
+```bash
+$LILLYMOL_HOME/contrib/admin/retrosynthesis/make_templates.sh \
+  example example.reversed.smi example.signatures.txt 2
+```
+
+For each radius from 1 to 10, reactions are grouped by signature, reactions with
+zero changed atoms are excluded, and the first reaction in input order is the
+representative. Support counts input reactions, and a duplicated name counts each
+of its members. The script writes:
+
+- `templates_example_r<R>.tsv`: every class, with columns support,
+  representative ID and reversed record, sorted by support.
+- `selected_example_s2_r<R>.rsmi`: classes with support at least 2, the
+  minimum-support argument. The default is 2.
+
+For this example, radius 1 has two classes, and the ethanol class (support 2) is
+the only one selected.
+
+### 4. Apply the templates with the driver
+
+```bash
+$LILLYMOL_HOME/contrib/bin/retrosynthesis_driver.py -s example -S 2 -r 1,2 \
+  -U unmatched.smi targets.smi > decompositions.txt 2> driver.err
+```
+
+The driver reads `selected_example_s2_r<R>.rsmi` for each radius in `-r`, runs
+`retrosynthesis` at all of them in parallel, and writes the results in radius
+order. Its options are:
+
+| Option | Meaning |
+|--------|---------|
+| `-s`, `--set` | collection name (required) |
+| `-S`, `--min-support` | minimum support of the templates used (default 2) |
+| `-r`, `--radii` | comma-separated radii (default 2,3,4) |
+| `-t`, `--template-dir` | directory with the template files (default `.`) |
+| `-U`, `--unmatched` | write molecules that matched at no radius to this file |
+| `-j`, `--jobs` | radii to run in parallel (default: one per radius) |
+| `-c`, `--min-change` | skip reactions with fewer than N changed atoms |
+| `-E`, `--exact-connections` | require the template's exact connection count |
+| `-m`, `--matched ISO` | label template-matched target atoms with isotope ISO |
+| `--retro-args` | pass further options to `retrosynthesis`, e.g. `--retro-args='-i do=5'` |
+| `-v`, `--verbose` | print a summary and `retrosynthesis` messages to stderr |
+
+By default the driver passes `-X relaxncon`, so a template atom matches a target
+atom with at least as many connections as the template shows. `-E` restores the
+exact count.
+
+For the example, the output is:
+
+```text
+CC=O acetaldehyde PARENT
+OCC>>O=CC acetaldehyde via ethanol_oxidation:duplicate_ethanol R 1 SMIRKS
+[CH3:1][CH:2]=[O:3]>>[CH3:1][CH2:2][OH:3] acetaldehyde via ethanol_oxidation:duplicate_ethanol R 1 REACTION
+CC=O acetaldehyde PARENT
+OCC>>O=CC acetaldehyde via ethanol_oxidation:duplicate_ethanol R 2 SMIRKS
+[CH3:1][CH:2]=[O:3]>>[CH3:1][CH2:2][OH:3] acetaldehyde via ethanol_oxidation:duplicate_ethanol R 2 REACTION
+```
+
+Acetaldehyde gives ethanol at both radii. Propanal does not match the selected
+templates, so it appears in `unmatched.smi`. Propanal is recovered if the minimum
+support is lowered to 1 (`-S 1`), which keeps the propanol template.
+
+By default only the `PARENT`, `SMIRKS` and `REACTION` records are written to
+stdout. The template file must exist for every radius, or the driver stops before
+running anything.
+
+## C++ reference
+
+The recommended route is built from these executables. They are shown one at a
+time, for inspecting an individual radius or for work outside the scripts. Run
+them in a new directory, and keep the original reaction data unchanged.
+
+### Optional: standardise the forward reactions
 
 `rxn_standardize` can remove agents, unmapped components and nonparticipating
-reactants/fragments before reversal:
+fragments before reversal:
 
 ```bash
 rxn_standardize -v -d p \
   -D rmaa -D rmnmap -D rmrnp -D rmfnp -D rmdup \
   -X rmdmap -X rmncma \
-  forward.rsmi > cleaned_forward.rsmi 2> cleanup.log
+  example.smi > cleaned_example.smi 2> cleanup.log
 ```
 
-`-d p` writes `+` between components. This distinguishes separate reactants from
-`.`-separated fragments belonging to one component. Charges inside brackets,
-such as `[K+]`, are not component separators.
+`-d p` writes `+` between components, which distinguishes separate reactants from
+`.`-separated fragments within one component. Charges inside brackets, such as
+`[K+]`, are not separators. `rmnmap` removes whole components with no mapping, and
+`rmdup` removes unchanged whole components present on both sides. Unmapped K+ or
+Ca2+ spectators are removed, but a mapped unchanged ion inside a larger component
+survives. Preserve participating organometallic material when needed. Do not
+standardise each side independently without checking its effect on atom
+correspondence.
 
-The removal policy matters. `rmnmap` removes whole components with no mapping;
-`rmdup` removes unchanged whole components present on both sides. These are not
-a blanket instruction to delete every metal atom. For example, unmapped K+ or
-Ca2+ spectators can be removed, while a mapped unchanged ion inside a larger
-component may survive this step. The reverse tool additionally removes unchanged
-fragments. Preserve participating organometallic material when needed.
+If you use the cleaned output, add `-p` to `rxn_reverse` below, because its
+components are `+` separated.
 
-The main example below uses `forward.rsmi` directly. If using the cleaned output,
-substitute `cleaned_forward.rsmi` and add `-p` to `rxn_reverse` because its
-components are now `+` separated. Avoid independently standardising each side
-without checking the effect on atom correspondence and the inferred changes.
-
-## Reverse the reactions
+### Reverse the reactions
 
 ```bash
-rxn_reverse -i rsmi -v -S reverse.rsmi forward.rsmi 2> reverse.log
+rxn_reverse -i rsmi -v -S reverse.rsmi example.smi 2> reverse.log
 ```
 
-For forward input that already uses `+` component grouping:
+Reversal also removes nonparticipating
+material and cis/trans bond information. It discards reactions with multiple
+remaining product components, or a disconnected remaining product, because they
+cannot supply a single connected starting structure. Review the discard counts in
+`reverse.log`. Parse errors are fatal, not skipped.
 
-```bash
-rxn_reverse -i rsmi -p -v -S reverse.rsmi cleaned_forward.rsmi \
-  2> reverse.log
+For the example, `reverse.rsmi` has three records, with the molecule to deconstruct
+on the left:
+
+```text
+[CH3:1][CH:2]=[O:3]>>[CH3:1][CH2:2][OH:3] ethanol_oxidation
+[O:13]=[CH:12][CH3:11]>>[OH:13][CH2:12][CH3:11] duplicate_ethanol
+[CH3:1][CH2:2][CH:3]=[O:4]>>[CH3:1][CH2:2][CH2:3][OH:4] propanol_oxidation
 ```
 
-Run **one** of these commands. The first produces three reversed records for the
-small example. Their left side is now the molecule to deconstruct; their right
-side contains the prospective precursors.
+### Fingerprint the environments (diagnostic)
 
-Reversal also removes nonparticipating material and cis/trans bond information.
-It currently discards reactions with multiple remaining product components or a
-disconnected remaining product. Such records cannot supply its single connected
-retrosynthetic starting structure. Review the discard counts in `reverse.log`;
-parse errors are fatal rather than silently skipped.
-
-## Shared context completion
-
-Fingerprinting, signatures and retrosynthesis use the same unconditional rule
-when completing a radius-selected atom set: include any otherwise excluded atom
-connected to an included atom by a nonaromatic double or triple bond. This adds
-carbonyl oxygens, nitrile nitrogens, both oxygens of LillyMol's neutral `O=N=O`
-nitro group, and the other end of alkene, alkyne or imine linkages. The added atom
-does not need to be terminal. Input is assumed to have been standardised; this
-rule does not accommodate alternative charge-separated nitro representations.
-
-Completion is one step, independent of atom order. All additions are collected
-before updating the atom set. Added atoms are context, not new radius origins,
-and do not trigger recursive expansion through conjugated systems or cumulenes.
-The radius is still measured from the original reacting core. Multiple-bonded
-neighbours can therefore be included beyond the nominal radius boundary,
-including at radius zero. Singly bonded amide/ester neighbours are not
-automatically included.
-
-This consolidates the nonaromatic multiple-bond expansion previously used by
-`rxn_signature` and `retrosynthesis`. In `rxn_fingerprint`, completion previously
-required `-d`; it now happens without that option. `-d` remains accepted for
-compatibility and has no additional effect. Regenerate saved fingerprints,
-signatures and extracted templates when changing completion policies, and use a
-consistent LillyMol version throughout the workflow.
-
-The shared C++ `reaction_context::CompleteContext` helper also supports an
-optional second step (`complete_functional_groups=true`), disabled by default.
-After multiple-bond completion, it adds excluded N/O atoms singly bonded to an
-included centre that has an included terminal `=O`, `=N` or `=S`. Ring bonds
-qualify, so this covers lactams/lactones as well as acyclic amides/esters and
-related amidine/thioamide groups. It does not add singly bonded sulfur or extend
-into substituents beyond the added N/O atoms. Additions are simultaneous, and
-multiple-bond completion is not rerun afterward. The command-line tools currently
-use the default (disabled); command-line controls for this second step have not
-yet been introduced.
-
-## Fingerprint the reversed reaction environments
-
-Start with radius 1 and a fixed atom-typing specification:
+Fingerprints are a diagnostic. The recommended route does not use them.
 
 ```bash
 rxn_fingerprint -i -r 1 -K NC -K MD5 -K sep=tab \
@@ -135,36 +229,26 @@ rxn_fingerprint -i -r 1 -K NC -K MD5 -K sep=tab \
   reverse.rsmi > fingerprints_r1.tsv 2> fingerprint.log
 ```
 
-There is no header. The three tab-separated fields are reaction SMILES,
-identifier and fingerprint MD5. Here `-i` is a switch selecting reaction-SMILES
-input; it does not take the `rsmi` argument used by `rxn_reverse`.
+There is no header. The three tab-separated fields are the reaction SMILES, the
+identifier and the fingerprint MD5. Here `-i` selects reaction-SMILES input; it
+does not take the `rsmi` argument used by `rxn_reverse`.
 
 - `-r 1` selects the changing atoms and nearby context.
-- `-K NC` selects sparse circular fingerprint output; `-K MD5` writes a compact
-  digest of its feature counts.
-- `-h -M cbc` enables neighbour/bond-change considerations when identifying the
+- `-K NC` selects sparse circular fingerprint output, and `-K MD5` writes a digest
+  of its feature counts.
+- `-h -M cbc` enables neighbour and bond-change considerations when identifying the
   reacting core.
 - `-M ebch` adds features distinguishing changing atoms.
 - `-M aromb` avoids treating aromatic Kekule bond assignments as reaction changes.
 
-The two ethanol records have the same fingerprint; propanol differs at this
-radius. To inspect fingerprint-group populations:
+The two ethanol records have the same fingerprint, and propanol differs at radius
+1. Fingerprint identity is not proof of reaction identity: different
+transformations can share features. The fingerprint describes the reversed
+left-side environment, not both sides. Properly reversed records have one
+left-side component. Do not use `-m first` to hide unexpected multireactant input,
+because it deliberately ignores the other reactants.
 
-```bash
-cut -f3 fingerprints_r1.tsv | sort | uniq -c | sort -nr
-```
-
-This is useful for comparing or clustering environments, but **fingerprint
-identity is not proof of reaction identity**. Different transformations can share
-features, even without an MD5 collision. The principal fingerprint describes the
-reversed left-side environment, not a complete encoding of both sides. Do not
-silently use `-m first` to handle unexpected multireactant input: that deliberately
-ignores other reactants. Properly reversed records should have one left-side
-component.
-
-## Deduplicate using both-sided local signatures
-
-Compute a structural signature with all components on both sides:
+### Compute signatures
 
 ```bash
 rxn_signature -a -O b -r 1 -P UST:AZUCORS \
@@ -172,159 +256,146 @@ rxn_signature -a -O b -r 1 -P UST:AZUCORS \
   > signatures_r1.txt 2> signature.log
 ```
 
-`-a` includes all components; `-O b` includes both sides. Without these options,
-the default only describes the first reactant. `-F` records failed reactions and
-continues; inspect that file rather than assuming every reversed record acquired
-a signature.
+`-a` includes all components, and `-O b` includes both sides. Without these, the
+default describes only the first reactant. `-F` records failed reactions and
+continues, so inspect that file rather than assuming every record has a signature.
 
-Each output line contains reaction SMILES, changing-atom count, reaction ID and
-one signature. Signature generation uses internal isotope annotations: **retain
-the original mapped record from `reverse.rsmi`**, rather than using the reaction
-SMILES printed in this diagnostic output as the representative.
+Each output line has the reaction SMILES, the changed-atom count, the reaction ID
+and one signature. Signatures use internal isotope annotations, so keep the mapped
+record from `reverse.rsmi` as the representative, not the SMILES printed here.
+Records with zero changed atoms are excluded from grouping.
 
-The following script groups by signature, retains the first input representative,
-and writes support counts and group membership. Fingerprints remain available
-as a separate diagnostic; they are not required to make the grouping decision.
+To group these signatures into templates, use `make_templates.sh` (step 3 above).
+It groups every radius from 1 to 10 in one run, and it counts support in the way
+described there.
 
-```bash
-cat > group_reactions.py <<'PY'
-import csv
+### Retrosynthesis
 
-classes = {}
-representatives = set()
-with open('signatures_r1.txt') as source, open('members_r1.tsv', 'w', newline='') as output:
-    members = csv.writer(output, delimiter='\t', lineterminator='\n')
-    members.writerow(['reaction_id', 'representative_id'])
-    for line in source:
-        fields = line.split()
-        reaction, changed, identifier = fields[:3]
-        if int(changed) == 0:
-            continue
-        if len(fields) != 4:
-            raise ValueError(f'Expected one signature for {identifier}')
-        signature = fields[3]
-        if signature not in classes:
-            classes[signature] = [identifier, 0]
-            representatives.add(identifier)
-        group = classes[signature]
-        group[1] += 1
-        members.writerow([identifier, group[0]])
-
-with open('templates_r1.tsv', 'w', newline='') as output:
-    table = csv.writer(output, delimiter='\t', lineterminator='\n')
-    table.writerow(['representative_id', 'support', 'signature'])
-    for signature, (identifier, count) in sorted(
-            classes.items(), key=lambda item: (-item[1][1], item[1][0])):
-        table.writerow([identifier, count, signature])
-
-with open('reverse.rsmi') as source, open('unique_r1.rsmi', 'w') as output:
-    for line in source:
-        reaction, identifier = line.split()
-        if identifier in representatives:
-            output.write(line)
-PY
-python3 group_reactions.py
-```
-
-The example produces two representatives, with support counts 2 and 1.
-Zero-changing-atom records are excluded from grouping.
-Support counts are counts of input records, not independent experiments: repeated
-publications, database duplicates or replicated measurements can inflate them.
-The grouping script holds one entry per distinct signature in memory.
-
-These are **radius-specific signature classes**, not guaranteed identical
-whole reactions or exact mapped graph-edit templates. The signatures canonicalise
-each side separately; validate their suitability for the intended chemistry.
-This scheme deliberately groups reactions despite differences outside the chosen
-local context. It does not merge a forward signature with its reverse.
-
-## Choose a subset
-
-For this demonstration, retain templates with at least two supporting records,
-up to a maximum of 1000, ordered by support and then representative ID:
+Select the templates for one radius with `make_templates.sh` or by hand, then run:
 
 ```bash
-python3 - <<'PY'
-import csv
-
-minimum_support = 2
-maximum_templates = 1000
-with open('templates_r1.tsv') as source:
-    eligible = [row for row in csv.DictReader(source, delimiter='\t')
-                if int(row['support']) >= minimum_support]
-selected = {row['representative_id'] for row in eligible[:maximum_templates]}
-with open('unique_r1.rsmi') as source, open('selected_r1.rsmi', 'w') as output:
-    for line in source:
-        reaction, identifier = line.split()
-        if identifier in selected:
-            output.write(line)
-print(f'Selected {len(selected)} templates')
-PY
-```
-
-This selects the ethanol representative. Change the limits for the real data;
-frequency alone does not establish reaction quality or applicability. Inspect
-representatives, mapping and inferred bond changes before large-scale use.
-
-## Apply the selected reverse reactions
-
-```bash
-cat > targets.smi <<'TARGETS'
-CC=O acetaldehyde
-CCC=O propanal
-TARGETS
-
-retrosynthesis -R 1 -P UST:AZUCORS -I selected_r1.rsmi -X proto \
+retrosynthesis -R 1 -P UST:AZUCORS -I selected_r1.rsmi -X proto -X relaxncon \
   -U unmatched_r1.smi targets.smi \
   > decompositions_r1.textproto 2> retrosynthesis.log
 ```
 
-`-I` reads the selected reversed reaction SMILES and constructs executable
-transformations. `-R 1` sets the surrounding query context. Use the **same radius**
-that defined the deduplication classes: deduplicating at radius 1 and then
-building at radius 2 would arbitrarily retain just one of several larger contexts.
-The tools share a radius concept, but do not assume every detail of query
-construction and signature construction is identical.
+`-I` reads the selected reversed reaction SMILES and builds the transformations.
+`-R 1` sets the query context. **Use the same radius** that defined the
+classes. Deduplicating at radius 1 and then building at radius 2 would keep an
+arbitrary one of several larger contexts. The tools share a radius concept, but
+do not assume every detail of query construction and signature construction is
+identical.
 
-For this example, acetaldehyde gives ethanol. The selected radius-1 ethanol
-template does not deconstruct propanal; it is written to `unmatched_r1.smi`.
-Using minimum support 1 also retains the propanol template, which deconstructs
-propanal to propanol.
+`-X relaxncon` matches the driver's default. Without it, `retrosynthesis` requires
+the template's exact connection count, so the results differ from the driver's.
 
-`-X proto` writes single-line textproto records described by
-[`retrosynthesis.proto`](../../src/Molecule_Tools/retrosynthesis.proto).
-Results identify the starting molecule, reaction, family, radius and precursor
-SMILES. These are text records, not a TFDataRecord binary stream. Default output
-without `-X proto` is human-readable SMILES-based output.
+`-X proto` writes one textproto record per target, described by
+[`retrosynthesis.proto`](../../src/Molecule_Tools/retrosynthesis.proto). Each record
+gives the starting molecule, reaction, family, radius and precursor SMILES. These
+are text records, not a TFDataRecord binary stream. Without `-X proto`, the output
+is human-readable SMILES-based text.
 
-A reaction can have several embeddings, and different templates can generate the
-same precursor structures. Do not interpret the number of generated records as
-the number of independent synthetic routes. The `-m` options can discard or
-record targets with multiple scaffold embeddings; `-b` limits a target to one
-successful reaction. Neither should be enabled silently in an exploratory run.
+A reaction can have several embeddings, and different templates can produce the
+same precursors. The number of generated records is not the number of independent
+synthetic routes. The `-m` option skips, or writes to a file, molecules with several
+scaffold embeddings. `-b` allows each molecule to be deconstructed by one reaction
+only. Neither should be enabled silently in an exploratory run.
 
-## Repeat at other radii and validate recovery
+## Options reference: `retrosynthesis`
 
-Repeat fingerprinting, signature grouping, selection and application separately
-for each radius. Keep radius-specific filenames and counts. Smaller contexts
-usually generalise more broadly; larger contexts preserve more of the recorded
-chemistry and tend to produce more distinct classes.
+This table lists the options used in this workflow. `retrosynthesis -X help` and
+the source (`src/Molecule_Tools/retrosynthesis.cc`) give the full list.
 
-Before processing the full collection:
+| Option | Meaning |
+|--------|---------|
+| `-R <rad>` | maximum radius around the changing atoms |
+| `-I <fname>` | reaction SMILES input |
+| `-P ...` | atom typing for changing atoms (default `UST:AZUCORS`) |
+| `-u reac` | remove redundant square brackets on input molecules |
+| `-U <fname>` | write molecules with no reaction to this file |
+| `-X proto` | write textproto records |
+| `-X smirks` | also write each decomposition as a reaction SMILES, with atom maps removed |
+| `-X nsmfp` | do not write the ALL line or the individual components |
+| `-X relaxncon` | template atoms match at least as many connections (used by the driver) |
+| `-X minchange=<n>` | do not use reactions with fewer than n changing atoms |
+| `-X matched=<iso>` | label matched target atoms with isotope iso in SMIRKS records |
+| `-X report=<fname>` | write a table of molecules read, matched and unmatched, by radius |
+| `-X noop=<drop\|keep\|warn>` | handle decompositions where the target is itself a precursor (default drop) |
+| `-X rpt=<n>` | report progress every n molecules |
+| `-X rmwidow` | remove widow atoms |
+| `-m .` or `-m <fname>` | skip, or write to a file, molecules with several scaffold embeddings |
+| `-b` | allow each molecule to be deconstructed by one reaction only |
+| `-z` | ignore reactions with no changing atoms |
+| `-Z` | ignore reactions that cannot be constructed |
+| `-L` | strip products to the largest fragment |
+| `-Q <fname>`, `-n <header>` | save the queries, with an optional header on each name |
+| `-S` | suppress file names in output (for regression tests) |
+| `-v` | verbose output |
 
-1. Apply each reverse template to its original product and check recovery of the
-   expected precursors. Compare structures under an explicit salt, stereochemistry
-   and standardisation policy, rather than literal SMILES text.
-2. Check invariance to atom order, map-number relabelling and component order.
+## Input formats other than reaction SMILES
+
+This workflow, and the scripts and examples above, use reaction SMILES only.
+The tools also accept reactions in RXN files, RDF files and other MDL-derived
+forms, through their input options. For example, `rxn_reverse` reads RXN files by
+default and reaction SMILES with `-i rsmi`. Those forms are supported by the
+tools but are not exercised by this workflow, so they are not covered by the
+examples or the checks in this document.
+
+## Shared context completion
+
+Fingerprinting, signatures and retrosynthesis all complete the radius-selected
+atom set with the same rule: any atom outside the set that is connected to an
+included atom by a nonaromatic double or triple bond is added. This adds carbonyl
+oxygens, nitrile nitrogens, both oxygens of LillyMol's neutral `O=N=O` nitro group,
+and the other end of alkene, alkyne and imine linkages. The added atom need not be
+terminal. Input is assumed to be standardised, so alternative charge-separated nitro
+representations are not handled.
+
+Completion is a single step, independent of atom order. All additions are collected
+before the atom set is updated. Added atoms are context, not new radius origins, so
+they do not trigger further expansion through conjugated systems or cumulenes. The
+radius is still measured from the original reacting core, so multiple-bonded
+neighbours can lie beyond the nominal radius, including at radius zero. Singly
+bonded amide and ester neighbours are not added.
+
+The shared C++ helper `reaction_context::CompleteContext` has an optional second
+step, `complete_functional_groups=true`, which is off by default and is not
+available from the command line. When enabled, it also adds excluded N and O atoms
+singly bonded to an included centre that carries a terminal `=O`, `=N` or `=S`, including
+ring bonds, so lactams and lactones are covered along with acyclic amides and esters.
+
+Regenerate saved fingerprints, signatures and templates whenever the completion
+policy changes, and use one LillyMol version throughout a workflow.
+
+## Validation
+
+Before using a collection:
+
+1. Apply each reverse template to its original product and check that the expected
+   precursors are recovered. Compare structures under an explicit salt,
+   stereochemistry and standardisation policy, not by literal SMILES text.
+2. Check that results are invariant to atom order, map-number relabelling and
+   component order.
 3. Include substitutions, couplings, bond-order changes, cyclisations and spectator
-   ions in the validation set. Separate chemistry unsupported by reversal.
-4. Track input, rejected, reversed, signed, unique and selected record counts.
-   Keep each log and rejection file.
+   ions in the validation set, and separate chemistry that reversal does not
+   support.
+4. Track input, rejected, reversed, signed, unique and selected record counts, and
+   keep each log and rejection file.
 5. For predictive evaluation, separate related source reactions before selecting
-   templates; duplicate records on both sides of an evaluation split inflate
-   apparent performance.
+   templates. Duplicate records on both sides of a split inflate apparent
+   performance.
 
-The existing `rxn_signature_test` checks radius independence and invalid mapping;
-`rxn_reverse_test` checks reversal, rejection, output failures and input-file
-preservation. These tests are infrastructure checks, not validation of a new
-reaction collection's chemical coverage.
+Support counts are counts of input records, not independent experiments. Repeated
+publications, database duplicates or replicated measurements can inflate them. A
+high-support template is not thereby a good reaction: inspect representatives,
+mapping and inferred bond changes before large-scale use.
+
+The signature classes are **radius-specific**. They are not guaranteed to be
+identical whole reactions or exact mapped graph-edit templates, because each side
+is canonicalised separately. They deliberately group reactions that differ outside
+the chosen local context. They are not merged with the forward signature.
+
+The regression tests `rxn_signature_test.py` and `rxn_reverse_test.py`, in
+`src/Molecule_Tools`, check radius independence, invalid mapping, reversal,
+rejection, output failures and preservation of the input file. They are
+infrastructure checks, not validation of a new collection's chemical coverage.

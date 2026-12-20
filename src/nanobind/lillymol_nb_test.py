@@ -1891,6 +1891,31 @@ query {
             lillymol.HasSubstructMatch(mol, "[")
 
 
+    def test_smarts_ring_closure_opened_in_branch(self):
+        # The ring closure bond from the last atom back to the branch atom is
+        # checked after both atoms are placed, and the second atom is bonded to
+        # the first atom, so this is a valid three membered ring.
+        cyclopropane = lillymol.MolFromSmiles("C1CC1")
+        self.assertTrue(lillymol.HasSubstructMatch(cyclopropane, "C(C1)C1"))
+        self.assertTrue(lillymol.HasSubstructMatch(lillymol.MolFromSmiles("CC1CC1"),
+                                                   "C(C1)C1"))
+        self.assertFalse(lillymol.HasSubstructMatch(lillymol.MolFromSmiles("C1CCC1"),
+                                                    "C(C1)C1"))
+
+    def test_smarts_fused_ring_pattern_closure_across_branches(self):
+        # Ring 2 is opened inside a branch and closed after it. Written as a
+        # linear pattern, this matches the same furo[3,4-c]furan as the branch form.
+        lillymol.set_aromatic_bonds_lose_kekule_identity(True)
+        try:
+            furofuran = lillymol.MolFromSmiles("c1oc2cocc2c1")
+            self.assertTrue(lillymol.HasSubstructMatch(furofuran, "a1a(aaa2)a2aa1"))
+            self.assertTrue(lillymol.HasSubstructMatch(furofuran, "a1a2aaaa2aa1"))
+            self.assertFalse(lillymol.HasSubstructMatch(
+                lillymol.MolFromSmiles("c1ccc2ccccc2c1"), "a1a(aaa2)a2aa1"))
+        finally:
+            lillymol.set_aromatic_bonds_lose_kekule_identity(False)
+
+
     def test_element_transformations(self):
         etrans = lillymol.ElementTransformations()
         self.assertFalse(etrans.active())

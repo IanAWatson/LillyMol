@@ -1640,14 +1640,9 @@ Substructure_Atom::_add_bond(Substructure_Bond *b) {
     _bond_to_parent = b;
     _parent = b->a();
     _parent->notify_extra_child(this);
-  } else {
-    if (b->a()->unique_id() > _parent->unique_id()) {
-      cerr << "Substructure_Atom::_add_bond: Warning, possible bond mis-ordering\n";
-      cerr << "Atom " << _unique_id << ": parent is " << _parent->unique_id()
-           << " but ring closure bond to " << b->a()->unique_id() << endl;
-      cerr << "Be prepared for possible trouble\n";
-    }
   }
+  // A ring closure bond may refer to an atom that is not an ancestor, for example
+  // when the ring is opened in a branch. That is handled when matching.
 
   return 1;
 }

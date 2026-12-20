@@ -1146,12 +1146,11 @@ Substructure_Atom::_ring_closure_bonds_match(Target_Atom* a) const {
   {
     Substructure_Bond* b = _bonds[i];
     const Substructure_Atom* s = b->a();
+    // Atoms are placed breadth first, so the other end of a ring closure may not
+    // be placed yet. That bond is verified by RingClosureBondsSatisfied() once every
+    // query atom has been placed.
     if (!s->is_matched()) {
-      cerr << "Substructure_Atom::_ring_closure_bonds_match: bond ordering error\n";
-      cerr << "Query atom " << _unique_id << " being placed, but query atom "
-           << s->unique_id() << " not yet matched\n";
-      assert(nullptr == "Change bond ordering in query file\n");
-      return 0;
+      continue;
     }
 
     Bond_and_Target_Atom* zbond;
@@ -1166,6 +1165,42 @@ Substructure_Atom::_ring_closure_bonds_match(Target_Atom* a) const {
   }
 
   return 1;  // none of the bonds did not match
+}
+
+// Every ring closure bond of an atom that is placed, must be present in the target.
+int
+Substructure_Atom::ring_closure_bonds_satisfied() const {
+  Target_Atom* a = _current_hold_atom;
+  if (nullptr == a) {
+    return 0;
+  }
+
+  const int nb = _bonds.number_elements();
+  for (int i = 1; i < nb; i++) {  // start with i = 1, i = 0 is the bond to parent
+    Substructure_Bond* b = _bonds[i];
+    const Substructure_Atom* s = b->a();
+    if (!s->is_matched()) {
+      return 0;
+    }
+
+    Bond_and_Target_Atom* zbond = a->bond_to_atom(s->atom_number_matched());
+    if (nullptr == zbond || !b->matches(*zbond)) {
+      return 0;
+    }
+  }
+
+  return 1;
+}
+
+int
+RingClosureBondsSatisfied(const Query_Atoms_Matched& matched_query_atoms) {
+  for (const Substructure_Atom* a : matched_query_atoms) {
+    if (!a->ring_closure_bonds_satisfied()) {
+      return 0;
+    }
+  }
+
+  return 1;
 }
 
 int
@@ -2254,18 +2289,16 @@ Substructure_Atom::query_atom_with_atom_map_number(atom_number_t a) {
   return nullptr;
 }
 
-// Apr 2025: Not sure why the test for _parent->unique_id, but
-// things fail if we take it out.
+// Is this atom bonded to the query atom with unique id `o`? Used when parsing,
+// to detect ring closures that would be two membered rings.
 int
 Substructure_Atom::is_bonded_to(atom_number_t o) const {
-  if (nullptr == _parent)
-    ;
-  else if (0 == _parent->unique_id()) {  // why?
+  if (nullptr != _parent && o == _parent->unique_id()) {
     return 1;
   }
 
   for (const Substructure_Bond* b : _bonds) {
-    if (o == b->a()->unique_id()) {
+    if (nullptr != b->a() && o == b->a()->unique_id()) {
       return 1;
     }
   }

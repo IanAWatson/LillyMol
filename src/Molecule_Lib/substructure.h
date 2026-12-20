@@ -85,6 +85,11 @@ class Query_Atoms_Matched : public resizable_array<Substructure_Atom *>
 // satisfied. Used once a complete environment has been matched.
 int EnvironmentDownTheBondsSatisfied(const Query_Atoms_Matched& matched_query_atoms);
 
+// True if every ring closure bond of every atom in `matched_query_atoms` is present
+// in the target. A ring closure bond whose other end was not yet placed when the
+// bond was checked is only verified here, once all atoms have been placed.
+int RingClosureBondsSatisfied(const Query_Atoms_Matched& matched_query_atoms);
+
 
 /*
   The chiral centre object is a little strange. During building, all
@@ -1364,6 +1369,9 @@ class Substructure_Atom : public Substructure_Atom_Specifier
     Target_Atom * current_hold_atom () const { return _current_hold_atom;}
     atom_number_t atom_number_matched () const;
     int is_matched () const { return nullptr != _current_hold_atom;}
+
+    // Once every query atom is placed, verify the ring closure bonds of this atom.
+    int ring_closure_bonds_satisfied () const;
 
     int unmatched_connections (const int *) const;
 

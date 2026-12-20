@@ -1673,6 +1673,12 @@ Single_Substructure_Query::_got_embedding(Query_Atoms_Matched& matched_atoms,
   cerr << '\n';
 #endif
 
+  // All query atoms are placed, so any ring closure bond that could not be checked
+  // when its atoms were placed is checked now.
+  if (!RingClosureBondsSatisfied(matched_atoms)) {
+    return 0;
+  }
+
   // Inspect only atoms that would be included in this completed embedding.
   // Do this even when embeddings are counted without being saved, and before
   // accepting a hit or applying a maximum-match limit.

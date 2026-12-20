@@ -234,8 +234,10 @@ Substructure_Atom::environment_search(Query_Atoms_Matched & matched_query_atoms,
         atom_to_process++;
 
         if (atom_to_process >= matched_query_atoms.number_elements()) {      // the == condition is the only one which should ever happen
-          // Every atom is matched. Down the bond directives can only be checked now.
-          if (!EnvironmentDownTheBondsSatisfied(matched_query_atoms)) {
+          // Every atom is matched. Down the bond directives and any ring closure
+          // bonds that could not be checked earlier can only be checked now.
+          if (!RingClosureBondsSatisfied(matched_query_atoms) ||
+              !EnvironmentDownTheBondsSatisfied(matched_query_atoms)) {
             atom_to_process--;  // keep looking for another match of the last atom
             continue;
           }

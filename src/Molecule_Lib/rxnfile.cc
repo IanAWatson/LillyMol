@@ -7953,6 +7953,32 @@ RXN_File::identify_atoms_changing_product(const int prdct, int *changed,
   return rc;
 }
 
+// How a bond before a reaction compares with the same bond after it.
+enum class BondChange {
+  kSame,        // same bond order, or both aromatic with the same order
+  kKekuleOnly,  // both aromatic, bond orders differ: a Kekule form switch
+  kChanged      // aromaticity differs, or non aromatic bond orders differ
+};
+
+// Bonds aromatic before and after are Kekule forms of one aromatic bond, so their
+// orders are not compared. A change of aromaticity is always a change.
+static BondChange
+compare_bond_orders(const Bond& before, const Bond& after) {
+  if (before.is_aromatic() && after.is_aromatic()) {
+    if (BOND_TYPE_ONLY(before.btype()) == BOND_TYPE_ONLY(after.btype())) {
+      return BondChange::kSame;
+    }
+    return BondChange::kKekuleOnly;
+  }
+  if (before.is_aromatic() != after.is_aromatic()) {
+    return BondChange::kChanged;
+  }
+  if (BOND_TYPE_ONLY(before.btype()) == BOND_TYPE_ONLY(after.btype())) {
+    return BondChange::kSame;
+  }
+  return BondChange::kChanged;
+}
+
 /*
   Identify aotms that are aromatic, and where the different bonds might
   be just due to a different Kekule form
@@ -8029,15 +8055,14 @@ RXN_File::_identify_just_changed_kekule_form(ISIS_RXN_FILE_Molecule &r,
       continue;
     }
 
-    if (b->btype() == b2->btype()) {  // no change in bond type
-      continue;
-    }
-
-    if (b->is_aromatic() && b2->is_aromatic()) {  // both aromatic, but different types,
-                                                  // possible Kekule switch
-      rc = 1;
-    } else {
-      return 0;  // non aromatic bond is different. This is more than a Kekule change
+    switch (compare_bond_orders(*b, *b2)) {
+      case BondChange::kSame:
+        continue;
+      case BondChange::kKekuleOnly:
+        rc = 1;  // possible Kekule switch
+        break;
+      case BondChange::kChanged:
+        return 0;  // non aromatic bond is different. This is more than a Kekule change
     }
   }
 
@@ -8136,16 +8161,7 @@ RXN_File::_identify_atoms_changing_by_bond_reagent(
 
     //  cerr << "atom numbers " << pa1 << " and " << pa2 << *b2 << '\n';
 
-    // Aromatic before and after: the bond orders are Kekule forms of the same
-    // aromatic bond, so single and double are not compared.
-    if (b->is_aromatic() && b2->is_aromatic()) {
-      continue;
-    }
-
-    if (b->is_aromatic() !=
-        b2->is_aromatic()) {  // if aromaticity changed, then definitely different
-      ;
-    } else if (BOND_TYPE_ONLY(b->btype()) == BOND_TYPE_ONLY(b2->btype())) {
+    if (BondChange::kChanged != compare_bond_orders(*b, *b2)) {
       continue;
     }
 
@@ -8457,13 +8473,7 @@ RXN_File::_all_bonds_unchanged(const ISIS_RXN_FILE_Molecule &m, const Ring &r) c
       continue;
     }
 
-    // Aromatic before and after: Kekule forms only, so single and double are not
-    // compared.
-    if (b1->is_aromatic() && b2->is_aromatic()) {
-      continue;
-    }
-
-    if (b1->btype() != b2->btype()) {
+    if (BondChange::kChanged == compare_bond_orders(*b1, *b2)) {
       return 0;  // some bonds are changed
     }
   }

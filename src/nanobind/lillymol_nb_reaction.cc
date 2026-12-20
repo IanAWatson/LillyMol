@@ -489,6 +489,14 @@ BindReaction(nb::module_& m) {
            "Number of sidechains with reagents")
       .def("set_one_embedding_per_start_atom", &IWReaction::set_one_embedding_per_start_atom,
            nb::arg("value"), "One embedding per start atom")
+      .def("set_find_kekule_forms_for_bad_valence",
+           [](IWReaction& reaction, bool value) {
+             reaction.set_find_kekule_forms_for_bad_valence(value ? 1 : 0);
+           },
+           nb::arg("value"),
+           "When a product has bad valence, search for a Kekule form that repairs it. "
+           "Only carbons in six membered rings with more than four bonds are processed. "
+           "Products with valid valence are not changed.")
       .def("add_sidechain_reagents", &AddSidechainReagents, nb::arg("sidechain"),
            nb::arg("fname"), nb::arg("match_conditions"), nb::kw_only(),
            nb::arg("file_type") = nb::none(),

@@ -15,6 +15,9 @@ Reaction_Iterator::Reaction_Iterator ()
 
   _reagent = nullptr;
 
+  _active = false;
+  _no_combinations = true;
+
   return;
 }
 
@@ -64,14 +67,19 @@ Reaction_Iterator::initialise(const IWReaction & r)
 
   _reagent = new_int (_number_sidechains);
 
+  _no_combinations = false;
   for (int i = 0; i < _number_sidechains; i++)
   {
     const Sidechain_Reaction_Site * s = r.sidechain (i);
 
     _reagents_in_sidechain[i] = s->number_reagents ();
+    if (_reagents_in_sidechain[i] == 0) {
+      _no_combinations = true;
+    }
   }
 
-  _active = 1;
+  // A sidechain with no reagents means there is nothing to iterate over.
+  _active = !_no_combinations;
 
   return 1;
 }
@@ -100,7 +108,7 @@ Reaction_Iterator::operator++ (int notused)
     _reagent[i] = 0;
   }
 
-  _active = 0;
+  _active = false;
 
   return;
 }
@@ -110,7 +118,11 @@ Reaction_Iterator::randomise(std::mt19937_64 & rng)
 {
   for (int i = 0; i < _number_sidechains; ++i)
   {
-    std::uniform_int_distribution<int> u(0, _reagents_in_sidechain[i] = 1);
+    if (_reagents_in_sidechain[i] == 0) {
+      return;  // no combinations, see no_combinations()
+    }
+
+    std::uniform_int_distribution<int> u(0, _reagents_in_sidechain[i] - 1);
 
     const int s = u(rng);
 
@@ -123,5 +135,5 @@ Reaction_Iterator::randomise(std::mt19937_64 & rng)
 void
 Reaction_Iterator::reset() {
   std::fill_n(_reagent, _number_sidechains, 0);
-  _active = 1;
+  _active = !_no_combinations;
 }

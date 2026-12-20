@@ -2905,6 +2905,49 @@ sidechain {
         self.assertFalse(reaction.add_fixed_sidechain_reagent(
             5, lillymol.MolFromSmiles("CN"), conditions))
 
+    def test_reaction_iterator_over_empty_sidechain_has_no_combinations(self):
+        # A sidechain with no reagents must not give an active iterator, and
+        # perform_reaction with such an iterator must return None, not crash.
+        reaction = lillymol.Reaction()
+        self.assertTrue(reaction.construct_from_smirks(
+            "[C:1](=[O:4])[OH:2].[N;H2:3]>>[C:1](=[O:4])[N:3]"))
+        self.assertEqual(reaction.number_sidechains_with_reagents(), 0)
+        acid = lillymol.MolFromSmiles("CC(=O)O")
+        iterator = lillymol.ReactionIterator(reaction)
+        iterator.reset()
+        self.assertFalse(iterator.active())
+        for embedding in reaction.substructure_search_embeddings(acid):
+            self.assertIsNone(reaction.perform_reaction(acid, embedding, iterator))
+
+    def test_reaction_bad_valence_kekule_repair(self):
+        # Without the repair the benzimidazole product has an allene-like carbon and
+        # fails valence_ok(). With it the product is valid and is the expected molecule.
+        smirks = "[C;$([C;H1,H2]=O);!$(C(=O)[!#6]);$([!$(*C=C);!$(*C#C);!$(*C#N);!$(*a)]):1][A:2].[N;X3;!+;!-;!$(N=*);$([N;!$(N~[*;!#6])]);!$(N[*]=[*;O,S,P,N]);!R;D2;$([N;X3;!+;!-;!$(N=*);$([N;!$(N~[*;!#6])]);!$(N[*]=[*;O,S,P,N]);!R;D2]([$([c;$(c1ccccc1)]),$([c;$(c1cccc1)])])[$([c;$(c1ccccc1)]),$([c;$(c1cccc1)])]);$(N[#6]~[#6][N;!R;D1,D2;!$(NC=[*;!#6]);!$(NC#*);!$(N#,=*)]):3]([#6:7])[#6:4]~[#6:5]~[ND1:6]>>[*:2]C1N([*:7])[C:4]=[C:5][N:6]=1"
+        scaffold = lillymol.MolFromSmiles("CCC=O")
+        sidechain = lillymol.MolFromSmiles("Nc1cccc(CCCC=O)c1Nc1ccccc1")
+        expected = lillymol.MolFromSmiles("O=CCCCc1c2[n](c3ccccc3)c(CC)[n]c2ccc1").unique_smiles()
+        conditions = lillymol.SidechainMatchConditions()
+        conditions.set_make_new_reagent_for_each_hit(1)
+        for repair in (False, True):
+            reaction = lillymol.Reaction()
+            self.assertTrue(reaction.construct_from_smirks(smirks))
+            reaction.set_find_kekule_forms_for_bad_valence(repair)
+            self.assertTrue(reaction.add_sidechain_reagent(0, sidechain, conditions))
+            iterator = lillymol.ReactionIterator(reaction)
+            products = []
+            for embedding in reaction.substructure_search_embeddings(scaffold):
+                iterator.reset()
+                while iterator.active():
+                    product = reaction.perform_reaction(scaffold, embedding, iterator)
+                    products.append(product)
+                    iterator.increment()
+            self.assertEqual(len(products), 1)
+            if repair:
+                self.assertTrue(products[0].valence_ok())
+                self.assertEqual(products[0].unique_smiles(), expected)
+            else:
+                self.assertFalse(products[0].valence_ok())
+
     def test_reaction_reagent_file_type(self):
         with tempfile.TemporaryDirectory() as directory:
             for suffix, explicit in [(".smi", False), (".data", True), (".sdf", True)]:
@@ -3916,6 +3959,27 @@ class TestNanobindTSubstructure(LillyMolNanobindTestCase):
         for mode in (0, 1, 2):
             lillymol.set_aromatic_bonds_lose_kekule_identity(mode)
             self.assertEqual(ts2.substructure_search([benzene, biphenyl]), [False, True])
+
+    def test_aromatic_bonds_kekule_identity_bool(self):
+        # True is mode 1 and False is mode 0. The integer form still reaches mode 2.
+        original = lillymol.aromatic_bonds_lose_kekule_identity()
+        self.addCleanup(lillymol.set_aromatic_bonds_lose_kekule_identity, original)
+
+        ts = lillymol.TSubstructure()
+        self.assertTrue(ts.add_query_from_smarts("a-a biaryl"))
+        benzene = lillymol.MolFromSmiles("c1ccccc1 benzene")
+        biphenyl = lillymol.MolFromSmiles("c1ccccc1-c1ccccc1 biphenyl")
+
+        lillymol.set_aromatic_bonds_lose_kekule_identity(True)
+        self.assertEqual(lillymol.aromatic_bonds_lose_kekule_identity(), 1)
+        self.assertEqual(ts.substructure_search([benzene, biphenyl]), [False, True])
+
+        lillymol.set_aromatic_bonds_lose_kekule_identity(False)
+        self.assertEqual(lillymol.aromatic_bonds_lose_kekule_identity(), 0)
+        self.assertEqual(ts.substructure_search([benzene, biphenyl]), [True, True])
+
+        lillymol.set_aromatic_bonds_lose_kekule_identity(2)
+        self.assertEqual(lillymol.aromatic_bonds_lose_kekule_identity(), 2)
 
     def test_aromatic_bonds_kekule_identity_invalid_mode(self):
         original = lillymol.aromatic_bonds_lose_kekule_identity()

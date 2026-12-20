@@ -1451,7 +1451,10 @@ class Reaction_Iterator
 
     int * _reagent;
 
-    int _active;
+    bool _active;
+
+    // True if some sidechain has no reagents, so there are no combinations at all.
+    bool _no_combinations;
 
   public:
     Reaction_Iterator ();
@@ -1463,7 +1466,11 @@ class Reaction_Iterator
 
     int initialise (const IWReaction &);
 
-    int active () const { return _active;}
+    bool active () const { return _active;}
+
+    // True if some sidechain has no reagents, so the iterator is never active.
+    bool no_combinations () const { return _no_combinations;}
+
     int number_sidechains() const {
       return _number_sidechains;
     }

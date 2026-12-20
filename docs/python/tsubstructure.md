@@ -218,7 +218,7 @@ The function takes one of three values
 | `1` | An aromatic bond matches only aromatic query bonds. `a-a` is two aromatic atoms joined by a non aromatic bond |
 | `2` | Like `1`, but some aromatic rings keep their Kekule forms (see below) |
 
-and `aromatic_bonds_lose_kekule_identity()` returns the current value. Any other
+`set_aromatic_bonds_lose_kekule_identity(True)` is the same as mode `1` and `False` is the same as mode `0`. `aromatic_bonds_lose_kekule_identity()` returns the current value as an integer. Any other
 value raises `ValueError`. These are the same three behaviours as `-M kekule`,
 `-M nokekule` and `-M fkekule` in [tsubstructure](../Molecule_Tools/tsubstructure.md).
 

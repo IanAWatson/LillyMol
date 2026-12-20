@@ -2146,6 +2146,11 @@ int
 IWReaction::perform_reaction(const Molecule* scaffold,
                              const Substructure_Results& sresults,
                              const Reaction_Iterator& iter, Molecule& result) {
+  // Some sidechain has no reagents, so there is no combination to perform.
+  if (iter.no_combinations()) {
+    return 0;
+  }
+
   Enumeration_Temporaries etmp(_sidechains.number_elements());
 
   _copy_iterator_data_to_etmp(iter, etmp);
@@ -2165,6 +2170,10 @@ IWReaction::perform_reaction(const Molecule* scaffold,
 int
 IWReaction::perform_reaction(const Molecule* scaffold, const Set_of_Atoms* e,
                              const Reaction_Iterator& iter, Molecule& result) {
+  if (iter.no_combinations()) {
+    return 0;
+  }
+
   Enumeration_Temporaries etmp(_sidechains.number_elements());
 
   _copy_iterator_data_to_etmp(iter, etmp);

@@ -14,6 +14,15 @@ BindTSubstructure(nb::module_& m) {
   //
   // The range is checked here because the C++ setter takes any int, and only
   // 0, 1 and 2 have defined meanings.
+  // True means aromatic bonds lose their Kekule identity, which is mode 1 below.
+  // False is mode 0. Mode 2 needs the integer form.
+  m.def("set_aromatic_bonds_lose_kekule_identity",
+        [](bool lose_kekule_identity) {
+          set_aromatic_bonds_lose_kekule_identity(lose_kekule_identity ? 1 : 0);
+        },
+        nb::arg("lose_kekule_identity"),
+        "True: aromatic bonds match only aromatic query bonds, as mode 1. "
+        "False: the default, as mode 0. Use the integer form to select mode 2.");
   m.def("set_aromatic_bonds_lose_kekule_identity",
         [](int mode) {
           if (mode < 0 || mode > 2) {

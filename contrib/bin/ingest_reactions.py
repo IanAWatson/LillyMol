@@ -280,6 +280,9 @@ def process_deprotected(record, product_text, reactant_text, std, opts):
         std.process(m)
         if sorted(component_maps(m)) != before:
             return "reject", R_STD_MAPS
+    # Standardisation removes fragments that have no atoms left, such as [H][H].
+    # Those leave an empty component behind, which would print as an extra '.'.
+    reactant_comps = [m for m in reactant_comps if m.natoms() > 0]
 
     if not connectivity_changed(product, reactant_comps):
         return "reject", R_STEREO_ONLY

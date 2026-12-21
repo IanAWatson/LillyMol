@@ -13,6 +13,63 @@ require 'google/protobuf'
 
 require_relative 'lillymol_tests_pb'
 
+# Some tests run scripts from their temporary directory. If the default temporary
+# directory (normally /tmp) is mounted noexec, those scripts cannot run, so use an
+# executable directory instead. Only Linux exposes mounts, so the check is skipped
+# elsewhere.
+def noexec_mount?(path)
+  return false unless File.exist?('/proc/mounts')
+
+  real = File.realpath(path)
+  best_point = nil
+  best_opts = nil
+  File.foreach('/proc/mounts') do |line|
+    _dev, point, _type, opts = line.split
+    next if point.nil? || opts.nil?
+
+    prefix = point.end_with?('/') ? point : point + '/'
+    next unless real == point || real.start_with?(prefix)
+
+    if best_point.nil? || point.length >= best_point.length
+      best_point = point
+      best_opts = opts
+    end
+  end
+
+  !best_opts.nil? && best_opts.split(',').include?('noexec')
+end
+
+def choose_temporary_directory
+  return unless noexec_mount?(Dir.tmpdir)
+
+  noexec_dir = Dir.tmpdir
+  candidates = []
+  candidates << ENV['LILLYMOL_TEST_TMPDIR'] if ENV.key?('LILLYMOL_TEST_TMPDIR')
+  begin
+    candidates << File.join(Dir.home, '.cache', 'lillymol_test')
+  rescue ArgumentError
+    # No home directory is known; only the explicit setting can be used.
+  end
+
+  candidates.each do |dir|
+    begin
+      FileUtils.mkdir_p(dir)
+    rescue SystemCallError
+      next
+    end
+    next if noexec_mount?(dir)
+
+    # Dir.mktmpdir and the child processes both take their location from TMPDIR.
+    ENV['TMPDIR'] = dir
+    $stderr << "#{noexec_dir} is mounted noexec; using #{dir} for temporary files\n"
+    return
+  end
+
+  $stderr << "Warning: the temporary directory is mounted noexec and no executable " \
+             "alternative was found. Set LILLYMOL_TEST_TMPDIR to a directory on an " \
+             "exec-allowed filesystem.\n"
+end
+
 # Run unit tests in this directory.
 
 unless ENV.key?('LILLYMOL_HOME')
@@ -644,6 +701,7 @@ def main
 
   pn = Pathname.new(File.realpath(__FILE__))
   test_dir = pn.parent
+  choose_temporary_directory
   Dir.mktmpdir { |dir| 
     options.tmpdir = dir
     $stderr << "Temp files in #{dir}\n" if options.verbose

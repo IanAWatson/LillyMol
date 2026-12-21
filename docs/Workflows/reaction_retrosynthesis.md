@@ -58,15 +58,12 @@ The workflow has two layers:
 
 ## Setup
 
-Set `LILLYMOL_HOME` to your LillyMol checkout, then activate the tools
-environment:
-
 ```bash
-source ${LILLYMOL_HOME}/activate_lillymol
+source /path/to/LillyMol/activate_lillymol
 ```
 
-This puts the executables on `PATH`. Deactivate with `deactivate_lillymol`. If an
-environment is already active, deactivate it first. The Python wrapper
+This puts the executables on `PATH`. Deactivate with `deactivate_lillymol`. 
+The Python wrapper
 `run_python.sh` runs the `python3` found on `PATH`, which must be the interpreter
 the LillyMol bindings were built for. In this environment that is the venv's
 `python3`, version 3.12.
@@ -85,6 +82,8 @@ investigation. Use plain reaction SMILES, normalise any supplier-specific
 annotations, and keep the original metadata separately. For a real collection,
 assign short unique IDs first if the source identifiers are missing, repeated or
 contain whitespace.
+
+Agents are ignored and can be absent.
 
 The examples below use this three-reaction file, named `example.smi`. The second
 record is the same transformation as the first, with different atom order and map

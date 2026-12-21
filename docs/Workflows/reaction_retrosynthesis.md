@@ -168,7 +168,9 @@ $LILLYMOL_HOME/contrib/bin/retrosynthesis_driver.py -s example -S 2 -r 1,2 \
 
 The driver reads `selected_example_s2_r<R>.rsmi` for each radius in `-r`, runs
 `retrosynthesis` at all of them in parallel, and writes the results in radius
-order. Its options are:
+order. With `-thr N` the work is shared among N processes; if N is more than the
+number of radii it must be a multiple of it, and the targets file is split at
+line starts. The output is the same either way. Its options are:
 
 | Option | Meaning |
 |--------|---------|
@@ -182,7 +184,7 @@ order. Its options are:
 | `-c`, `--min-change` | skip reactions with fewer than N changed atoms |
 | `-E`, `--exact-connections` | require the template's exact connection count |
 | `-m`, `--matched ISO` | label template-matched target atoms with isotope ISO |
-| `--retro-args` | pass further options to `retrosynthesis`, e.g. `--retro-args='-i do=5'` |
+| `--retro-args` | pass further options to `retrosynthesis`, e.g. `--retro-args='-i do=5'`. With `-thr`, `do=` applies to each part of the file, not the whole file |
 | `-v`, `--verbose` | print a summary and `retrosynthesis` messages to stderr |
 
 By default the driver passes `-X relaxncon`, so a template atom matches a target
@@ -212,23 +214,28 @@ running anything.
 
 The table summarises runs on the first 2000 molecules of a random sample of
 forward reactions, matched against the Takeda template set at radii 2 to 5.
-Each row is one driver run with `--min-change` set to the first column. "Matched"
-is the number of molecules that matched a template at one or more radii. The
-precursor columns count molecules with at least one precursor written. The
-decomposition columns show how many decompositions were written by default,
-and how many no-op decompositions were removed (see below). Elapsed times are
-wall-clock seconds, with three runs sharing the machine.
+Each row is one driver run with `--min-change` set to the first column, using
+`-thr 4` for the four radii. "Matched" is the number of molecules that matched a
+template at one or more radii. A molecule whose only matches were no-ops (see
+below) still counts as matched, so it can have no precursor written. The precursor
+columns count molecules with at least one precursor written. The decomposition
+columns show how many decompositions were written by default, and how many no-op
+decompositions were removed. The matched, precursor and decomposition counts are
+the same with and without the element prescreen. The `noop=keep` column is from an
+earlier run and was not repeated. Elapsed and CPU times are for one run at a time
+on an otherwise idle machine, with and without the element prescreen
+(`-X prescreen=off`).
 
-| Min changed atoms | Matched | Precursors written, default (`noop=drop`) | Precursors written, `noop=keep` | No-op decompositions | Decompositions written, default | Elapsed (s) |
-|---:|---:|---:|---:|---:|---:|---:|
-| 1 | 1632 | 1171 | 1632 | 5588 of 9467 | 3879 | 161 |
-| 2 | 1101 | 1099 | 1101 | 71 of 3324 | 3253 | 144 |
-| 3 | 236 | 234 | 236 | 7 of 948 | 941 | 65 |
-| 4 | 64 | 62 | 64 | 4 of 89 | 85 | 31 |
-| 5 | 22 | 20 | 22 | 4 of 41 | 37 | 21 |
-| 6 | 17 | 17 | 17 | 0 of 22 | 22 | 12 |
-| 7 | 7 | 7 | 7 | 0 of 11 | 11 | 8 |
-| 8 | 6 | 6 | 6 | 0 of 9 | 9 | 7 |
+| Min changed atoms | Matched | Precursors written, default (`noop=drop`) | Precursors written, `noop=keep` | No-op decompositions | Decompositions written, default | Elapsed (s), with prescreen | Elapsed (s), without prescreen | CPU (s), with prescreen | CPU (s), without prescreen |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 1632 | 1171 | 1632 | 5588 of 9467 | 3879 | 70.9 | 155.3 | 256 | 542 |
+| 2 | 1101 | 1099 | 1101 | 71 of 3324 | 3253 | 64.0 | 138.4 | 219 | 490 |
+| 3 | 236 | 234 | 236 | 7 of 948 | 941 | 29.2 | 62.2 | 91 | 222 |
+| 4 | 64 | 62 | 64 | 4 of 89 | 85 | 12.8 | 29.6 | 43 | 97 |
+| 5 | 22 | 20 | 22 | 4 of 41 | 37 | 8.9 | 19.1 | 32 | 64 |
+| 6 | 17 | 17 | 17 | 0 of 22 | 22 | 7.0 | 11.9 | 24 | 42 |
+| 7 | 7 | 7 | 7 | 0 of 11 | 11 | 5.9 | 8.3 | 19 | 28 |
+| 8 | 6 | 6 | 6 | 0 of 9 | 9 | 5.6 | 7.4 | 18 | 25 |
 
 ![Molecules matched and decompositions written, by radius](Images/retro_matches_vs_min_change.png)
 
@@ -237,14 +244,31 @@ wall-clock seconds, with three runs sharing the machine.
 The number of matched molecules falls steeply as the threshold rises: 82% of
 molecules match at 1 changed atom, 12% at 3, and under 1% at 6. At low thresholds
 the matches are mostly at radius 2 and 3. Radius 4 and 5 matches disappear by 5
-and 6 atoms. Run time falls from about 160 s at 1 atom to about 7 s at 8 atoms.
-Most of the run time is template matching. Each template is searched against each
-molecule at each radius, so the cost depends on the number of templates as well as
-the number of molecules. A higher threshold discards templates when they are loaded,
-which reduces the search, but the matching still runs for every molecule. So run
-time falls less steeply than the matches (about 270-fold from 1 to 8 atoms) or the
-decompositions written (about 400-fold). Building the decompositions is a small part
-of the cost.
+and 6 atoms.
+
+Run time falls from about 71 s at 1 atom to about 6 s at 8 atoms, with the element
+prescreen. That is about 13-fold, against about 270-fold for the matches and 430-fold
+for the decompositions written. The prescreen saves about 2.2 times at 1 to 5 atoms
+and less at higher thresholds (1.3 times at 8), since fewer searches remain to skip.
+
+Where the time goes depends on the threshold. At 1 atom, template matching for the
+2000 molecules dominates. At 8 atoms, most of the run time is loading the templates
+for the four radii: one molecule alone takes about 4.6 s at 8 atoms and 8.5 s at 1
+atom, with or without the prescreen. The `-X minchange` filter discards templates
+when they are loaded, which is why loading costs less at higher thresholds.
+
+The fixed cost was measured by running one molecule through all four radii with
+`-i do=1`:
+
+| Min changed atoms | One molecule, with prescreen (s) | One molecule, without prescreen (s) |
+|---:|---:|---:|
+| 1 | 8.5 | 8.4 |
+| 8 | 4.6 | 4.6 |
+
+The timings in the table were taken with the driver's `-thr 4`, one run at a time
+on an idle machine. Each figure is one run, so differences of a few percent are
+not meaningful. Memory use was about 1.8 GB at 1 atom and 0.1 GB at 8 atoms, and
+was the same with and without the prescreen.
 
 ### No-op decompositions
 
@@ -255,11 +279,12 @@ With `-X noop=drop`, the default, these decompositions are removed. `-X noop=kee
 writes them, and `-X noop=warn` writes them and reports each one on stderr.
 
 No-ops are concentrated at low thresholds. At 1 changed atom, 5588 of 9467
-decompositions (59%) are no-ops, mostly at radius 2. At 2 atoms there are 71 of
-3324, and from 3 atoms upward there are 7 or fewer. Matches are counted before the
-drop, so the matched column is the same for both settings. Dropping no-ops changes
-the precursor count only at threshold 1, where 461 molecules have no output by
-default. With `noop=keep` every matched molecule has output.
+decompositions (59%) are no-ops. At 2 atoms there are 71 of 3324, and from 3 atoms
+upward there are 7 or fewer. Matches are counted before the drop, so the matched
+column is the same for both settings. Dropping no-ops reduces the number of
+molecules with output at every threshold, but the effect is large only at
+threshold 1, where 461 molecules have no output by default. At thresholds 2 to 5
+it is 2 molecules each. With `noop=keep` every matched molecule has output.
 
 In the example we inspected (radius 2, threshold 1), a template returned the
 target with an unmapped formic acid split off, so the mapped part of the precursor

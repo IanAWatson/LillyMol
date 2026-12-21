@@ -1,3 +1,4 @@
+#include <cctype>
 #include <iostream> 
 #include <random> 
 
@@ -8,8 +9,8 @@
 namespace safe_generate {
 
 constexpr char kPercent = '%';
-constexpr char kOpenSquareBracket = '[';
-constexpr char kCloseSquareBracket = ']';
+constexpr char kOpenBracket = '[';
+constexpr char kCloseBracket = ']';
 
 using std::cerr;
 
@@ -149,6 +150,114 @@ RemoveAttachmentIsotopes(Molecule& m, isotope_t attachment_isotope) {
   }
 }
 
+// A bracket is one atom, including explicit hydrogen atoms such as [2H].
+// Atom order in the SAFE text is the order assigned by build_from_smiles.
+int
+UpdateSafeSmilesHydrogens(Molecule& m, const IWString& smiles,
+                          IWString& destination) {
+  destination.resize_keep_storage(0);
+  destination.reserve(smiles.length());
+  int atom = 0;
+  for (int i = 0; i < smiles.length(); ++i) {
+    const unsigned char c = smiles[i];
+    if (c != kOpenBracket) {
+      destination << smiles[i];
+      if (std::isalpha(c) || c == '*') {
+        ++atom;
+        if (i + 1 < smiles.length() &&
+            ((c == 'C' && smiles[i + 1] == 'l') ||
+             (c == 'B' && smiles[i + 1] == 'r'))) {
+          destination << smiles[++i];
+        }
+      }
+      continue;
+    }
+    if (atom >= m.natoms()) [[unlikely]] {
+      return 0;
+    }
+    int end = i + 1;
+    while (end < smiles.length() && smiles[end] != kCloseBracket) {
+      ++end;
+    }
+    if (end == smiles.length()) [[unlikely]] {
+      return 0;
+    }
+
+    int properties = i + 1;
+    while (properties < end &&
+           std::isdigit(static_cast<unsigned char>(smiles[properties]))) {
+      ++properties;
+    }
+    // Skip the element, so the H in [H] or an element symbol is not an H count.
+    if (properties < end && smiles[properties] == '#') {
+      ++properties;
+      while (properties < end &&
+             std::isdigit(static_cast<unsigned char>(smiles[properties]))) {
+        ++properties;
+      }
+    } else {
+      properties += m.atomic_symbol(atom).length();
+    }
+    if (properties > end) [[unlikely]] {
+      return 0;
+    }
+
+    // Write H after the element/chirality and before charge or atom map.
+    int insert_h = properties;
+    if (insert_h < end && smiles[insert_h] == '@') {
+      ++insert_h;
+      if (insert_h < end && smiles[insert_h] == '@') {
+        ++insert_h;
+      } else if (insert_h + 1 < end &&
+                 std::isupper(static_cast<unsigned char>(smiles[insert_h])) &&
+                 std::isupper(static_cast<unsigned char>(smiles[insert_h + 1]))) {
+        insert_h += 2;
+        while (insert_h < end &&
+               std::isdigit(static_cast<unsigned char>(smiles[insert_h]))) {
+          ++insert_h;
+        }
+      }
+    }
+    const int hydrogens = m.implicit_hydrogens(atom++);
+    const auto append_h = [&destination, hydrogens]() {
+      if (hydrogens > 0) {
+        destination << 'H';
+        if (hydrogens > 1) {
+          destination << hydrogens;
+        }
+      }
+    };
+    for (int j = i; j < end; ++j) {
+      if (j == insert_h) {
+        append_h();
+      }
+      if (j >= properties && smiles[j] == 'H') {
+        while (j + 1 < end &&
+               std::isdigit(static_cast<unsigned char>(smiles[j + 1]))) {
+          ++j;
+        }
+        continue;
+      }
+      // Preserve extended chirality tokens such as @OH1 without interpreting
+      // their H as a hydrogen count. These may have been accepted with -i.
+      if (j >= properties && smiles[j] == '@' && j + 2 < end &&
+          std::isupper(static_cast<unsigned char>(smiles[j + 1])) &&
+          std::isupper(static_cast<unsigned char>(smiles[j + 2]))) {
+        destination << smiles[j] << smiles[j + 1] << smiles[j + 2];
+        j += 2;
+        continue;
+      }
+      destination << smiles[j];
+    }
+    if (insert_h == end) {
+      append_h();
+    }
+    destination << kCloseBracket;
+    i = end;
+  }
+  return atom == m.natoms();
+}
+
 SafeFragment::SafeFragment() {
   _natoms = 0;
   _nrings = 0;
@@ -259,8 +368,8 @@ SafeFragment::Build(const const_IWSubstring& smi, isotope_t attachment_isotope) 
 int
 SafeFragment::ProcessSquareBracket(const IWString& smi, int &i, int& next_ring,
                      IWString& destination) {
-  assert(smi[i] == kOpenSquareBracket);
-  destination << kOpenSquareBracket;
+  assert(smi[i] == kOpenBracket);
+  destination << kOpenBracket;
   ++i;
 
   // Should not happen.
@@ -286,7 +395,7 @@ SafeFragment::ProcessSquareBracket(const IWString& smi, int &i, int& next_ring,
 
   for ( ;i < smi.length(); ++i) {
     destination << smi[i];
-    if (smi[i] == kCloseSquareBracket) {
+    if (smi[i] == kCloseBracket) {
       break;
     }
   }
@@ -373,7 +482,7 @@ SafeFragment::Build(const dicer_data::DicerFragment& proto, isotope_t attachment
   int next_ring = 11;
   for (int i = 0; i < smi.length(); ++i) {
     const char c = smi[i];
-    if (c == kOpenSquareBracket) {
+    if (c == kOpenBracket) {
       if (!ProcessSquareBracket(smi, i, next_ring, tmp)) {
         return 0;
       }

@@ -189,4 +189,54 @@ TEST(TestSafeRingNumbers, RejectsConnectionCountMismatch) {
   EXPECT_FALSE(source.SameNumbers(replacement, smiles));
 }
 
+TEST(TestSafeHydrogens, OutputRepresentsValidatedMolecule) {
+  // Library fragments may be hydrogen-saturated before their SAFE bonds form.
+  // Also cover missing H counts, aromatic NH, explicit hydrogen atoms, charged
+  // atoms, atom maps, halogens, tetrahedral chirality and internal ring labels.
+  for (const char* input : {
+      "[1CH3]%10.[1NH2]%10CC",
+      "[1CH4]%10.[1CH2]%10CC",
+      "[1C]%10.[1C]%10CC",
+      "[1CH3]%10.[1N]%10(C)C",
+      "[1CH3]%10.[1CH3]%11.[1OH2]%10%11",
+      "[1CH3]%10.[1CH2]%10c1cc[nH]c1",
+      "[2H][1CH3]%10.[1NH2]%10CC",
+      "[1CH3]%10.[1NH3+:17]%10CC",
+      "[1CH3]%10.[1N+:17]%10(C)(C)C",
+      "[1CH3]%10.[1CH2]%10C(Cl)Br",
+      "[1CH3]%10.[1C@H]%10(F)Cl",
+      "[1CH3]%10.[1CH]%101CC1"}) {
+    SCOPED_TRACE(input);
+    Molecule m;
+    ASSERT_TRUE(m.build_from_smiles(input));
+    for (int i = 0; i < m.natoms(); ++i) {
+      m.unset_all_implicit_hydrogen_information(i);
+      m.set_implicit_hydrogens_known(i, 0);
+    }
+    ASSERT_TRUE(m.valence_ok());
+    IWString repaired;
+    ASSERT_TRUE(safe_generate::UpdateSafeSmilesHydrogens(m, IWString(input), repaired));
+    Molecule roundtrip;
+    ASSERT_TRUE(roundtrip.build_from_smiles(repaired));
+    EXPECT_TRUE(roundtrip.valence_ok()) << repaired;
+    EXPECT_EQ(roundtrip.unique_smiles(), m.unique_smiles()) << repaired;
+    EXPECT_TRUE(repaired.contains("%10"));
+    EXPECT_TRUE(repaired.contains('.'));
+  }
+}
+
+TEST(TestSafeHydrogens, PreservesIsotopesFromSafeText) {
+  const IWString smiles("[13CH3]%10.[7NH2]%10CC");
+  Molecule m;
+  ASSERT_TRUE(m.build_from_smiles(smiles));
+  for (int i = 0; i < m.natoms(); ++i) {
+    m.unset_all_implicit_hydrogen_information(i);
+    m.set_implicit_hydrogens_known(i, 0);
+  }
+  safe_generate::RemoveAttachmentIsotopes(m, 7);
+  IWString repaired;
+  ASSERT_TRUE(safe_generate::UpdateSafeSmilesHydrogens(m, smiles, repaired));
+  EXPECT_EQ(repaired, "[13CH3]%10.[7NH]%10CC");
+}
+
 }  // namespace

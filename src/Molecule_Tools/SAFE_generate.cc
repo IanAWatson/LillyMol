@@ -1583,7 +1583,13 @@ Options::ProcessNewMolecule(Molecule& m, const IWString& name1,
   m << " %% " << f2.name() << '.' << f2.ncon() << '.' << f2.natoms();
 
   if (_write_safe_smiles) {
-    output << safe_smiles;
+    IWString repaired_safe_smiles;
+    if (!UpdateSafeSmilesHydrogens(m, safe_smiles, repaired_safe_smiles)) {
+      cerr << "Options::ProcessNewMolecule:cannot update SAFE hydrogen counts\n";
+      _fatal_error = true;
+      return 0;
+    }
+    output << repaired_safe_smiles;
   } else {
     output << m.aromatic_smiles();
   }

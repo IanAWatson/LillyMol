@@ -50,6 +50,17 @@ class AttachmentIsotopes(unittest.TestCase):
         self.assertEqual(self.labels(result), [1, 1, 2, 13, 15])
         self.assertEqual(result.stdout.count("%10"), 2)
 
+    def test_safe_output_corrects_fragment_hydrogens(self):
+        self._input.write_text("[1CH3]%10.[1CH2]%10CC parent\n")
+        self._library.write_text('smi: "[1NH2]CC" par: "amine"\n')
+        for mode in ("e", "n"):
+            with self.subTest(mode=mode):
+                result = self.run_tool("-j", "1", "-s", "-Y", "SMARTS:[CH2]",
+                                       mode=mode, limit=1)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.split()[0],
+                                 "[1CH3]%10.[1NH]%10CC")
+
     def test_configuration_library_uses_marker(self):
         config = self._directory / "config.textproto"
         config.write_text("library: " + json.dumps(str(self._library)) + "\n")

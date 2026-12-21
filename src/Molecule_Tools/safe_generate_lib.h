@@ -25,6 +25,12 @@ IsAttachmentIsotope(isotope_t isotope, isotope_t attachment_isotope) {
 // Remove attachment markers, retaining all other isotopes in explicit-marker mode.
 void RemoveAttachmentIsotopes(Molecule& m, isotope_t attachment_isotope);
 
+// Update bracket hydrogen counts to those in the validated molecule. `m` must
+// have been built from `smiles`, with atom order unchanged. Preserves SAFE
+// connections, isotope labels and other atom annotations from the input text.
+int UpdateSafeSmilesHydrogens(Molecule& m, const IWString& smiles,
+                             IWString& destination);
+
 class SafeFragment {
   private:
     // the smiles of the fragment

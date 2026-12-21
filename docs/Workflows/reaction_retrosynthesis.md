@@ -1,13 +1,49 @@
 # From recorded reactions to single-step retrosynthesis
 
+The objective is to create a simple and relatively quick single step,
+cheminformatics based, retrosynthetic analysis tool that is easy to
+understand, deterministic and fast.
+
+This software was the basis of the paper [A Retrosynthetic Analysis Algorithm Implementation](https://link.springer.com/article/10.1186/s13321-018-0323-6#Sec14),
+although there have been many updates, bug fixes and enhancements, since that publication.
+
+The fundamental idea is to start with a set of known transformations, usually
+from public reaction collections or corporate ELN sources. The idea is that
+these reactions can be reversed. The changing atoms, reaction core, in the product (now the
+LHS) are identified. Atoms within various radii of a changing atom are
+also identified, thereby creating substructure queries of varying size.
+
+The fundamental hypothesis is that if the substructure matches, the forward
+reaction might be a plausible way of making the product molecule. The effectiveness
+of this depends on the context, radius, around the reaction core. At
+radius 1 only atoms attached to a reaction core atom are considered. While this
+may find lots of matches, it is likely not capturing enough information to be
+strongly predictive - this group does not react if there is an ortho substituent.
+On the other hand a radius 6 context is very likely to be
+transferable across molecules, but it might be so specific that no molecule
+will match.
+
+There is a trade-off between the radius used and the number of matches found. A
+larger radius gives more specific templates and fewer matches, but those matches
+show stronger similarity between sites, so a new molecule is more likely to react
+as the product from the existing collection did. There is no right value for the
+context radius.
+
+In the driver script, the radius can be specified by the -r option. Multiple
+values can be specified, and they run in parallel, so feel free to explore.
+
+Another important aspect of this is the amount of change needed. For example
+upon entering a large molecule with a terminal amide, the system will report
+that various aldehyde reactions could have generated that terminal amide. This
+is correct, but likely uninteresting. In the driver you can specify the
+minimum number of changing atoms you wish to see (`-c`, `--min-change`). The
+results section below shows how this threshold affects the matches and run times.
+
 This workflow starts with atom-mapped forward reaction SMILES, reverses suitable
 reactions, groups them by local reaction signature, keeps well-supported
 representatives as templates, and applies those templates to target molecules.
 It generates possible precursors. It does not plan multistep routes or establish
 that a proposed synthesis will work experimentally.
-
-This work was the basis of the paper [A Retrosynthetic Analysis Algorithm Implementation](https://link.springer.com/article/10.1186/s13321-018-0323-6#Sec14),
-although there have been several updates, bug fixes and enhancements, since that publication.
 
 The workflow has two layers:
 
@@ -141,7 +177,8 @@ order. Its options are:
 | `-r`, `--radii` | comma-separated radii (default 2,3,4) |
 | `-t`, `--template-dir` | directory with the template files (default `.`) |
 | `-U`, `--unmatched` | write molecules that matched at no radius to this file |
-| `-j`, `--jobs` | radii to run in parallel (default: one per radius) |
+| `-thr`, `--threads` (or `-j`, `--jobs`) | number of processes (default: one per radius). If more than the number of radii, it must be a multiple of it; the targets file is then split among the processes |
+| `-tmpdir`, `--tmpdir` | directory for temporary files (default: the current directory) |
 | `-c`, `--min-change` | skip reactions with fewer than N changed atoms |
 | `-E`, `--exact-connections` | require the template's exact connection count |
 | `-m`, `--matched ISO` | label template-matched target atoms with isotope ISO |
@@ -170,6 +207,64 @@ support is lowered to 1 (`-S 1`), which keeps the propanol template.
 By default only the `PARENT`, `SMIRKS` and `REACTION` records are written to
 stdout. The template file must exist for every radius, or the driver stops before
 running anything.
+
+## Changed-atom threshold and no-op decompositions
+
+The table summarises runs on the first 2000 molecules of a random sample of
+forward reactions, matched against the Takeda template set at radii 2 to 5.
+Each row is one driver run with `--min-change` set to the first column. "Matched"
+is the number of molecules that matched a template at one or more radii. The
+precursor columns count molecules with at least one precursor written. The
+decomposition columns show how many decompositions were written by default,
+and how many no-op decompositions were removed (see below). Elapsed times are
+wall-clock seconds, with three runs sharing the machine.
+
+| Min changed atoms | Matched | Precursors written, default (`noop=drop`) | Precursors written, `noop=keep` | No-op decompositions | Decompositions written, default | Elapsed (s) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 1632 | 1171 | 1632 | 5588 of 9467 | 3879 | 161 |
+| 2 | 1101 | 1099 | 1101 | 71 of 3324 | 3253 | 144 |
+| 3 | 236 | 234 | 236 | 7 of 948 | 941 | 65 |
+| 4 | 64 | 62 | 64 | 4 of 89 | 85 | 31 |
+| 5 | 22 | 20 | 22 | 4 of 41 | 37 | 21 |
+| 6 | 17 | 17 | 17 | 0 of 22 | 22 | 12 |
+| 7 | 7 | 7 | 7 | 0 of 11 | 11 | 8 |
+| 8 | 6 | 6 | 6 | 0 of 9 | 9 | 7 |
+
+![Molecules matched and decompositions written, by radius](Images/retro_matches_vs_min_change.png)
+
+![Run time against the minimum number of changed atoms](Images/retro_runtime_vs_min_change.png)
+
+The number of matched molecules falls steeply as the threshold rises: 82% of
+molecules match at 1 changed atom, 12% at 3, and under 1% at 6. At low thresholds
+the matches are mostly at radius 2 and 3. Radius 4 and 5 matches disappear by 5
+and 6 atoms. Run time falls from about 160 s at 1 atom to about 7 s at 8 atoms.
+Most of the run time is template matching. Each template is searched against each
+molecule at each radius, so the cost depends on the number of templates as well as
+the number of molecules. A higher threshold discards templates when they are loaded,
+which reduces the search, but the matching still runs for every molecule. So run
+time falls less steeply than the matches (about 270-fold from 1 to 8 atoms) or the
+decompositions written (about 400-fold). Building the decompositions is a small part
+of the cost.
+
+### No-op decompositions
+
+A no-op decomposition is one where the reversed template returns the target
+itself: one of the precursors is identical to the target, ignoring atom map
+numbers. A chirality-only no-op is identical once stereochemistry is ignored.
+With `-X noop=drop`, the default, these decompositions are removed. `-X noop=keep`
+writes them, and `-X noop=warn` writes them and reports each one on stderr.
+
+No-ops are concentrated at low thresholds. At 1 changed atom, 5588 of 9467
+decompositions (59%) are no-ops, mostly at radius 2. At 2 atoms there are 71 of
+3324, and from 3 atoms upward there are 7 or fewer. Matches are counted before the
+drop, so the matched column is the same for both settings. Dropping no-ops changes
+the precursor count only at threshold 1, where 461 molecules have no output by
+default. With `noop=keep` every matched molecule has output.
+
+In the example we inspected (radius 2, threshold 1), a template returned the
+target with an unmapped formic acid split off, so the mapped part of the precursor
+reproduced the target. Whether this points to a fault in the template needs a
+chemical check.
 
 ## C++ reference
 
@@ -322,8 +417,9 @@ the source (`src/Molecule_Tools/retrosynthesis.cc`) give the full list.
 | `-X relaxncon` | template atoms match at least as many connections (used by the driver) |
 | `-X minchange=<n>` | do not use reactions with fewer than n changing atoms |
 | `-X matched=<iso>` | label matched target atoms with isotope iso in SMIRKS records |
-| `-X report=<fname>` | write a table of molecules read, matched and unmatched, by radius |
+| `-X report=<fname>` | write a table of molecules read, matched and unmatched, by radius. A molecule counts as matched even if its only decompositions were no-ops removed by `noop=drop` |
 | `-X noop=<drop\|keep\|warn>` | handle decompositions where the target is itself a precursor (default drop) |
+| `-X prescreen=<on\|off>` | before searching a template, skip it if the element counts of its query exceed those of the target (default on). Off runs every search. Outputs are the same either way |
 | `-X rpt=<n>` | report progress every n molecules |
 | `-X rmwidow` | remove widow atoms |
 | `-m .` or `-m <fname>` | skip, or write to a file, molecules with several scaffold embeddings |

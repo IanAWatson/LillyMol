@@ -3,12 +3,12 @@
 
 Usage:
   retrosynthesis_driver.py -s SET [-S MIN_SUPPORT] [-r RADII] [-t TEMPLATE_DIR]
-                           [-U UNMATCHED] [-j JOBS] [-b RETROSYNTHESIS] [-v] targets.smi
+                           [-U UNMATCHED] [-thr N] [-tmpdir DIR] [-b RETROSYNTHESIS]
+                           [-v] targets.smi
 
 Every option also has a long form: --set, --min-support, --radii,
---template-dir, --unmatched,
---jobs, --binary, --verbose, --retro-args, --matched, --min-change,
---exact-connections.
+--template-dir, --unmatched, --threads (or -j, --jobs), --tmpdir, --binary,
+--verbose, --retro-args, --matched, --min-change, --exact-connections.
 
 --matched=ISO labels the target atoms matched by each template with isotope
 ISO in the SMIRKS records (retrosynthesis -X matched=ISO).
@@ -27,6 +27,8 @@ than the template shows. --exact-connections restores the exact count.
 the way a shell splits a command line, quotes included, so
 --retro-args='-i do=5' passes -i and do=5. The option can be repeated. Write
 --retro-args=VALUE (with the equals sign) when the value starts with a dash.
+With -thr, each process applies --retro-args separately to its own part of the
+targets file, so 'do=' limits each part, not the whole file.
 
 The targets file is passed straight through to retrosynthesis. Molecules
 must already carry names; retrosynthesis reports and stops on unnamed input.
@@ -35,12 +37,30 @@ Names need not be unique.
 For each radius R, the template file TEMPLATE_DIR/selected_SET_sS_rR.rsmi is
 used. SET is the collection name (-s) and S the minimum support (-S, default 2).
 These are the files written by contrib/admin/retrosynthesis/make_templates.sh;
-see data/retrosynthesis/README.md. Radii are run in parallel, and their output is written to stdout in
-radius order.
+see data/retrosynthesis/README.md.
+
+Without -thr the radii run in parallel, one process per radius. With -thr N
+the work is divided among N processes:
+
+  - If N is at most the number of radii, each radius is one task, and at
+    most N tasks run at once.
+  - If N is more than the number of radii, N must be a multiple of the
+    number of radii. Each radius is split into N/R parts, at line starts in
+    the targets file, and each part is one task. At most N tasks run at once.
+
+The targets file must be a named file, not standard input, when -thr is used.
+Output is written to stdout in radius order, and within each radius in input
+order, so the output is the same as without -thr. -v prints a line as each
+task finishes.
 
 A molecule is unmatched if it produced no decomposition at any radius. If -U
 is given, those molecules are written to that file as "smiles name" lines, in
 input order.
+
+Temporary files are written to the current directory, or to the directory
+given by -tmpdir. They are removed when the run succeeds. If a task fails, the
+other tasks are stopped, the message names the log file of the failed task,
+and the temporary files are kept for inspection.
 
 If any template file is missing, the driver stops before running anything.
 By default only the PARENT, SMIRKS and REACTION records are written, to stdout (-X nsmfp). -v also prints a
@@ -59,6 +79,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 DEFAULT_RADII = [2, 3, 4]
@@ -101,6 +122,16 @@ def parse_min_change(text):
   return value
 
 
+def parse_threads(text):
+  try:
+    value = int(text)
+  except ValueError:
+    raise argparse.ArgumentTypeError("threads must be a positive whole number: %s" % text)
+  if value <= 0:
+    raise argparse.ArgumentTypeError("threads must be a positive whole number: %s" % text)
+  return value
+
+
 def parse_args(argv):
   parser = argparse.ArgumentParser(
       description="Run retrosynthesis at several radii and combine the output.")
@@ -118,13 +149,19 @@ def parse_args(argv):
                       help="minimum support of the templates used, default: %(default)s")
   parser.add_argument("-U", "--unmatched", metavar="FILE",
                       help="write molecules that matched at no radius to FILE")
-  parser.add_argument("-j", "--jobs", type=int, default=None,
-                      help="radii to run in parallel, default: number of radii")
+  parser.add_argument("-thr", "--threads", "-j", "--jobs", dest="threads",
+                      type=parse_threads, default=None, metavar="N",
+                      help="number of processes to use. Without this the radii run in "
+                      "parallel, one process each. If N is more than the number of radii "
+                      "it must be a multiple of it. -j is an alias")
+  parser.add_argument("-tmpdir", "--tmpdir", metavar="DIR",
+                      help="directory for temporary files, default: the current directory")
   parser.add_argument("-b", "--binary", default=None,
                       help="retrosynthesis executable, default: the bazel build under "
                       "LILLYMOL_HOME, else retrosynthesis on PATH")
   parser.add_argument("-v", "--verbose", action="store_true",
-                      help="print a summary and retrosynthesis messages to stderr")
+                      help="print a summary, a line for each finished task, and "
+                      "retrosynthesis messages to stderr")
   parser.add_argument("-c", "--min-change", type=parse_min_change, default=None,
                       metavar="N",
                       help="skip reactions with fewer than N changed atoms, not counting "
@@ -173,41 +210,101 @@ def check_templates(template_dir, template_set, min_support, radii):
   return None
 
 
-RadiusResult = collections.namedtuple(
-    "RadiusResult", ["radius", "rc", "out_path", "unmatched_path", "report_path", "stderr"])
+def chunk_ranges(path, chunks):
+  """Splits the file into at most chunks parts, each starting at a line start.
+
+  Returns a list of (start, stop) byte offsets for -i seek= and -i stop=.
+  stop is None for the last part, which runs to the end of the file. A part
+  that would be empty is dropped, so a small file may give fewer parts.
+  """
+  if chunks <= 1:
+    return [(0, None)]
+  size = os.path.getsize(path)
+  starts = [0]
+  with open(path, "rb") as f:
+    for i in range(1, chunks):
+      f.seek(i * size // chunks)
+      f.readline()  # Move to the start of the next line.
+      position = f.tell()
+      if starts[-1] < position < size:
+        starts.append(position)
+  ranges = []
+  for k, start in enumerate(starts):
+    stop = starts[k + 1] if k + 1 < len(starts) else None
+    ranges.append((start, stop))
+  return ranges
 
 
-def run_radius(binary, targets, radius, template_file, workdir, verbose, extra_args):
-  """Runs retrosynthesis at one radius and returns a RadiusResult."""
-  out_path = os.path.join(workdir, "out_r%d.txt" % radius)
-  unmatched_path = os.path.join(workdir, "unmatched_r%d.smi" % radius)
-  report_path = os.path.join(workdir, "report_r%d.tsv" % radius)
-  err_path = os.path.join(workdir, "err_r%d.txt" % radius)
+TaskFiles = collections.namedtuple("TaskFiles", ["out", "unmatched", "report", "err"])
 
+TaskOutcome = collections.namedtuple(
+    "TaskOutcome", ["radius", "chunk", "rc", "seconds", "files"])
+
+
+def task_files(workdir, radius, chunk):
+  stem = os.path.join(workdir, "r%d_c%d" % (radius, chunk))
+  return TaskFiles(stem + ".out", stem + ".unmatched.smi", stem + ".report.tsv",
+                   stem + ".err")
+
+
+class Runner:
+  """Starts retrosynthesis processes, and stops those still running on request."""
+
+  def __init__(self):
+    self._lock = threading.Lock()
+    self._procs = set()
+    self._aborted = False
+
+  def run(self, command, files):
+    """Returns the exit status, or None if the run was abandoned before it started."""
+    with self._lock:
+      if self._aborted:
+        return None
+      with open(files.out, "w") as out, open(files.err, "w") as err:
+        proc = subprocess.Popen(command, stdout=out, stderr=err)
+      self._procs.add(proc)
+    rc = proc.wait()
+    with self._lock:
+      self._procs.discard(proc)
+    return rc
+
+  def abort(self):
+    """Stops further starts, and terminates the processes that are running."""
+    with self._lock:
+      self._aborted = True
+      for proc in self._procs:
+        if proc.poll() is None:
+          proc.terminate()
+
+
+def run_task(runner, binary, targets, radius, chunk, template_file, byte_range,
+             workdir, extra_args):
+  """Runs retrosynthesis on one part of the targets file at one radius."""
+  files = task_files(workdir, radius, chunk)
+  start, stop = byte_range
   command = [
       binary, "-S", "-s", "-R", str(radius),
       "-I", template_file,
       "-P", "UST:AZUCORS", "-u", "reac", "-X", "smirks", "-X", "nsmfp",
-      "-X", "report=" + report_path,
-      "-U", unmatched_path,
-  ] + extra_args + [targets]
-  with open(out_path, "w") as out, open(err_path, "w") as err:
-    completed = subprocess.run(command, stdout=out, stderr=err, check=False)
+      "-X", "report=" + files.report,
+      "-U", files.unmatched,
+      "-X", "matched=1"
+  ]
+  if start > 0:
+    command += ["-i", "seek=%d" % start]
+  if stop is not None:
+    command += ["-i", "stop=%d" % stop]
+  command += extra_args + [targets]
 
-  with open(err_path) as f:
-    stderr_text = f.read()
-  if verbose and stderr_text:
-    sys.stderr.write(stderr_text)
-
-  if not os.path.exists(unmatched_path):
-    open(unmatched_path, "w").close()
-
-  return RadiusResult(radius, completed.returncode, out_path, unmatched_path,
-                      report_path, stderr_text)
+  began = time.time()
+  rc = runner.run(command, files)
+  if rc is not None and not os.path.exists(files.unmatched):
+    open(files.unmatched, "w").close()
+  return TaskOutcome(radius, chunk, rc, time.time() - began, files)
 
 
 def read_report(path):
-  """Returns (molecules, matched) for each radius row of a -X report=<fname> file.
+  """Returns (radius, molecules, matched) for each radius row of a -X report=<fname> file.
 
   The final "any" row is not returned.
   """
@@ -222,14 +319,23 @@ def read_report(path):
   return rows
 
 
-def summary_table(results, unmatched_total):
+def merge_reports(paths):
+  """Sums the report rows of several parts. Returns {radius: (molecules, matched)}."""
+  merged = collections.OrderedDict()
+  for path in paths:
+    for radius, molecules, matched in read_report(path):
+      old_molecules, old_matched = merged.get(radius, (0, 0))
+      merged[radius] = (old_molecules + molecules, old_matched + matched)
+  return merged
+
+
+def summary_table(merged, unmatched_total):
   """Lines for the -v summary: one row per radius, then a total row."""
   lines = ["%-8s %10s %10s %10s" % ("radius", "molecules", "matched", "unmatched")]
   molecules = None
-  for result in results:
-    for radius, read, matched in read_report(result.report_path):
-      lines.append("%-8s %10d %10d %10d" % (radius, read, matched, read - matched))
-      molecules = read
+  for radius, (read, matched) in merged.items():
+    lines.append("%-8s %10d %10d %10d" % (radius, read, matched, read - matched))
+    molecules = read
   if molecules is not None:
     lines.append("%-8s %10d %10d %10d" % ("total", molecules,
                                           molecules - unmatched_total, unmatched_total))
@@ -286,8 +392,25 @@ def main(argv):
                      "use -b or set LILLYMOL_HOME\n")
     return 1
 
+  if args.targets == "-":
+    sys.stderr.write("retrosynthesis_driver: standard input cannot be used; "
+                     "give a targets file\n")
+    return 1
+
   if not os.path.isfile(args.targets):
     sys.stderr.write("retrosynthesis_driver: no targets file %s\n" % args.targets)
+    return 1
+
+  if args.threads is not None and args.threads > len(radii) and \
+     args.threads % len(radii) != 0:
+    sys.stderr.write("retrosynthesis_driver: -thr %d is more than the %d radii, so it "
+                     "must be a multiple of the number of radii\n"
+                     % (args.threads, len(radii)))
+    return 1
+
+  tmpdir = args.tmpdir if args.tmpdir is not None else os.getcwd()
+  if not os.path.isdir(tmpdir):
+    sys.stderr.write("retrosynthesis_driver: no temporary directory %s\n" % tmpdir)
     return 1
 
   extra_args = [] if args.exact_connections else ["-X", "relaxncon"]
@@ -297,49 +420,88 @@ def main(argv):
   if args.min_change:
     extra_args += ["-X", "minchange=%d" % args.min_change]
 
-  jobs = args.jobs if args.jobs else len(radii)
+  # Without -thr each radius is one process. With -thr N and N more than the
+  # radii, each radius is split into N / radii parts.
+  workers = args.threads if args.threads is not None else len(radii)
+  parts_per_radius = 1
+  if args.threads is not None and args.threads > len(radii):
+    parts_per_radius = args.threads // len(radii)
+  ranges = chunk_ranges(args.targets, parts_per_radius)
+
   start = time.time()
   if args.verbose:
-    sys.stderr.write("retrosynthesis_driver: searching radii %s across %d threads\n"
-                     % (",".join(str(r) for r in radii), jobs))
+    sys.stderr.write("retrosynthesis_driver: radii %s, %d tasks, at most %d running at once\n"
+                     % (",".join(str(r) for r in radii), len(radii) * len(ranges), workers))
 
-  with tempfile.TemporaryDirectory(prefix="retro_driver_") as workdir:
-    with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
-      futures = [pool.submit(run_radius, binary, args.targets, radius,
-                             template_path(args.template_dir, args.set, args.min_support,
-                                           radius),
-                             workdir, args.verbose,
-                             extra_args)
-                 for radius in radii]
-      results = [future.result() for future in futures]
+  workdir = tempfile.mkdtemp(prefix=".retro_driver_", dir=tmpdir)
+  runner = Runner()
+  outcomes = {}
+  failure = None
+  with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+    futures = [pool.submit(run_task, runner, binary, args.targets, radius, chunk,
+                           template_path(args.template_dir, args.set, args.min_support,
+                                         radius),
+                           byte_range, workdir, extra_args)
+               for radius in radii
+               for chunk, byte_range in enumerate(ranges)]
+    for future in concurrent.futures.as_completed(futures):
+      outcome = future.result()
+      if outcome.rc is None:
+        continue  # Abandoned because another task failed.
+      outcomes[(outcome.radius, outcome.chunk)] = outcome
+      if args.verbose:
+        sys.stderr.write("retrosynthesis_driver: radius %d part %d of %d finished, "
+                         "status %d, %.1f seconds\n"
+                         % (outcome.radius, outcome.chunk + 1, len(ranges), outcome.rc,
+                            outcome.seconds))
+        with open(outcome.files.err) as f:
+          sys.stderr.write(f.read())
+      if outcome.rc != 0 and failure is None:
+        failure = outcome
+        runner.abort()
 
-    failures = [(r.radius, r.rc, r.stderr) for r in results if r.rc != 0]
-    if failures:
-      for radius, rc, stderr in failures:
-        sys.stderr.write("retrosynthesis_driver: radius %d exited with status %d\n"
-                         % (radius, rc))
-        if stderr:
-          sys.stderr.write(stderr)
-      return 1
+  if failure is not None:
+    sys.stderr.write("retrosynthesis_driver: radius %d part %d of %d exited with status %d; "
+                     "see the log file %s\n"
+                     % (failure.radius, failure.chunk + 1, len(ranges), failure.rc,
+                        failure.files.err))
+    sys.stderr.write("retrosynthesis_driver: temporary files kept in %s\n" % workdir)
+    return 1
 
-    for result in results:
-      with open(result.out_path) as f:
+  for radius in radii:
+    for chunk in range(len(ranges)):
+      with open(outcomes[(radius, chunk)].files.out) as f:
         shutil.copyfileobj(f, sys.stdout)
-    sys.stdout.flush()
+  sys.stdout.flush()
 
-    lines = unmatched_molecules([r.unmatched_path for r in results])
-    if args.unmatched is not None:
-      with open(args.unmatched, "w") as f:
-        for line in lines:
-          f.write(line + "\n")
+  # Unmatched molecules are merged per radius, then compared across radii as before.
+  radius_unmatched = []
+  for radius in radii:
+    merged_path = os.path.join(workdir, "unmatched_r%d.smi" % radius)
+    with open(merged_path, "w") as merged:
+      for chunk in range(len(ranges)):
+        with open(outcomes[(radius, chunk)].files.unmatched) as f:
+          shutil.copyfileobj(f, merged)
+    radius_unmatched.append(merged_path)
+  lines = unmatched_molecules(radius_unmatched)
+  if args.unmatched is not None:
+    with open(args.unmatched, "w") as f:
+      for line in lines:
+        f.write(line + "\n")
 
-    if args.verbose:
-      for line in summary_table(results, len(lines)):
-        sys.stderr.write("retrosynthesis_driver: " + line + "\n")
+  reports = [outcomes[(radius, chunk)].files.report
+             for radius in radii for chunk in range(len(ranges))]
+  if args.verbose:
+    for line in summary_table(merge_reports(reports), len(lines)):
+      sys.stderr.write("retrosynthesis_driver: " + line + "\n")
+
+  shutil.rmtree(workdir, ignore_errors=True)
 
   if args.verbose:
-    sys.stderr.write("retrosynthesis_driver: radii %s, jobs %d, %.1f seconds\n"
-                     % (" ".join(str(r) for r in radii), jobs, time.time() - start))
+    sys.stderr.write("retrosynthesis_driver: radii %s, %d tasks, %d at most at once, "
+                     "%.1f seconds\n"
+                     % (" ".join(str(r) for r in radii), len(radii) * len(ranges),
+                        workers, time.time() - start))
     if args.unmatched is not None:
       sys.stderr.write("retrosynthesis_driver: %d unmatched molecules written to %s\n"
                        % (len(lines), args.unmatched))

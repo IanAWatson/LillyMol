@@ -1,7 +1,10 @@
-#ifndef MOLECULE_TOOLS_MFORMULA_H_
-#define MOLECULE_TOOLS_MFORMULA_H_
+#ifndef MOLECULE_LIB_MFORMULA_H_
+#define MOLECULE_LIB_MFORMULA_H_
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
+#include <string>
 
 // We have several situations where we want to restrict to minor changes
 // to a molecle. One way of doing that is to restrict changes to the 
@@ -64,7 +67,7 @@ class MFormula {
     // Some tools may need lazy evaluation.
     int _initialised;
 
-    // Sum of _count.
+    // Number of atoms represented (excluding implicit hydrogens).
     int _natoms;
 
   // Private functions
@@ -96,11 +99,24 @@ class MFormula {
       _log_d = d;
     }
 
-    // Build from the text in `smiles`, no Molecule interpretation.
-    // Note that something like [Np] would be counted as a Nitrogen atom.
-    // Parsing is for speed, and it assumes well behaved input - organic only.
-    // Nothing aromatic is perceived.
+    // Fast element-only count of the first whitespace-delimited SMILES token.
+    // Aromatic and aliphatic atoms are combined. Hydrogen-bearing atom and ring
+    // counts are not generated. This is not a SMILES validity check.
     int Build(const IWString& smiles);
+    int Build(const char* smiles) {
+      return Build(const_IWSubstring(smiles));
+    }
+    int Build(const std::string& smiles) {
+      return Build(const_IWSubstring(smiles));
+    }
+    int Build(const const_IWSubstring& smiles);
+
+    // Exact, unscaled counts for hash keys. Fingerprints instead clamp at 255.
+    using Key = std::array<int, kMFOther + 1>;
+    struct KeyHash {
+      size_t operator()(const Key& key) const;
+    };
+    Key CountKey() const;
 
     int Build(Molecule& m);
 
@@ -120,8 +136,7 @@ class MFormula {
       return _initialised;
     }
 
-    // Only organic heavy atoms are counted. Note that this is only valid if
-    // the formula has been built from a string. Change if ever needed.
+    // Includes atoms in the Other category, such as boron and metals.
     int natoms() const {
       return _natoms;
     }
@@ -156,4 +171,4 @@ class MFormula {
 
 }  // namespace mformula
 
-#endif // MOLECULE_TOOLS_MFORMULA_H_
+#endif // MOLECULE_LIB_MFORMULA_H_

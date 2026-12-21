@@ -1,5 +1,7 @@
 #include <algorithm>
 #include <cmath>
+#include <cctype>
+#include <string_view>
 #include <limits>
 
 #include "Foundational/iwmisc/sparse_fp_creator.h"
@@ -38,6 +40,7 @@ MFormula::ZeroCountArray() {
   std::fill_n(_count, kMFOther + 1, 0);
 
   _natoms = 0;
+  _initialised = 0;
 }
 
 MFormula::MFormula() {
@@ -68,6 +71,7 @@ MFormula::Build(Molecule& m) {
 // Build a particular atom
 int
 MFormula::Build(Molecule& m, atom_number_t i) {
+  ++_natoms;
   atomic_number_t z = m.atomic_number(i);
   if (z == 6){
     if (! _consider_aromatic || ! m.is_aromatic(i)) {
@@ -245,103 +249,100 @@ MFormula::ToFixedCountedFingerprint(int* destination, int n) const {
   return 1;
 }
 
-constexpr char kOpenSquareBracket = '[';
-constexpr char kCloseSquareBracket = ']';
+MFormula::Key
+MFormula::CountKey() const {
+  Key result;
+  std::copy_n(_count, result.size(), result.begin());
+  return result;
+}
 
-//constexpr char kOpenParen = '(';
-//constexpr char kCloseParen = ')';
-
-static bool skip_char[256];
-static bool need_to_initialise_skip_char = true;
-
-void
-InitialiseSkipChar() {
-  std::fill_n(skip_char, 256, false);
-
-  skip_char['('] = true;
-  skip_char[')'] = true;
-  skip_char['+'] = true;
-  skip_char['-'] = true;
-  skip_char['='] = true;
-  skip_char['#'] = true;
-  skip_char['@'] = true;
-  // Explicit H or H inside square brackets always skipped.
-  skip_char['H'] = true;
-
-  for (int i = 0; i < 9; ++i) {
-    skip_char['0' + i] = true;
+size_t
+MFormula::KeyHash::operator()(const Key& key) const {
+  size_t result = 0;
+  for (int count : key) {
+    result ^= static_cast<size_t>(count) + 0x9e3779b9U + (result << 6) + (result >> 2);
   }
-
-  need_to_initialise_skip_char = false;
+  return result;
 }
 
 int
 MFormula::Build(const IWString& smiles) {
-  if (need_to_initialise_skip_char) {
-    InitialiseSkipChar();
-  }
+  return Build(const_IWSubstring(smiles));
+}
 
-  // We do not know anything about aromaticity or ring membership.
-  _consider_aromatic = 0;
-
-  bool in_square_bracket = 0;
-  bool got_element_in_square_bracket = false;
-  const int nchars = smiles.length();
-
-  for (int i = 0; i < nchars; ++i) {
-    char c = smiles[i];
-    if (skip_char[static_cast<int>(c)]) {
+int
+MFormula::Build(const const_IWSubstring& smiles) {
+  ZeroCountArray();
+  const int n = smiles.length();
+  for (int i = 0; i < n; ++i) {
+    unsigned char c = smiles[i];
+    if (std::isspace(c)) {
+      break;
+    }
+    std::string_view symbol;
+    if (c == '[') {
+      ++i;
+      while (i < n && std::isdigit(static_cast<unsigned char>(smiles[i]))) {
+        ++i;
+      }
+      const int start = i;
+      // The whole bracket element symbol matters: Na is not N, nor Si S.
+      if (i < n && std::isalpha(static_cast<unsigned char>(smiles[i]))) {
+        ++i;
+        while (i < n && std::islower(static_cast<unsigned char>(smiles[i]))) {
+          ++i;
+        }
+      } else if (i < n && smiles[i] == '*') {
+        ++i;
+      }
+      if (i == start) [[unlikely]] {
+        ZeroCountArray();
+        return 0;
+      }
+      symbol = std::string_view(smiles.rawchars() + start, i - start);
+      while (i < n && smiles[i] != ']' &&
+             !std::isspace(static_cast<unsigned char>(smiles[i]))) {
+        ++i;
+      }
+      if (i == n || smiles[i] != ']') [[unlikely]] {
+        ZeroCountArray();
+        return 0;
+      }
+    } else if (std::isalpha(c) || c == '*') {
+      const int start = i;
+      if (i + 1 < n && ((c == 'C' && smiles[i + 1] == 'l') ||
+                        (c == 'B' && smiles[i + 1] == 'r'))) {
+        ++i;
+      }
+      symbol = std::string_view(smiles.rawchars() + start, i - start + 1);
+    } else {
       continue;
     }
 
-    if (kOpenSquareBracket == c) {
-      in_square_bracket = true;
-      got_element_in_square_bracket = false;
-    } else if (kCloseSquareBracket == c) {
-      in_square_bracket = false;
-    } else if (in_square_bracket && got_element_in_square_bracket) {
-    } else {
-      if (c == 'C') {
-        if (i != nchars - 1 && smiles[i + 1] == 'l') {
-          ++_count[kMFChlorine];
-          ++i;
-        } else {
-          ++_count[kMFCarbon];
-        }
-      } else if (c == 'c') {
-        ++_count[kMFCarbon];
-      } else if (c == 'N' || c == 'n') {
-        ++_count[kMFNitrogen];
-      } else if (c == 'O' || c == 'o') {
-        ++_count[kMFOxygen];
-      } else if (c == 'F') {
-        ++_count[kMFFluorine];
-      } else if (c == 'P') {
-        ++_count[kMFPhosphorus];
-      } else if (c == 'S' || c == 's') {
-        ++_count[kMFSulphur];
-      } else if (c == 'B' && i != nchars - 1 && smiles[i + 1] == 'r') {
-        ++_count[kMFBromine];
-      } else if (c == 'I') {
-        ++_count[kMFIodine];
-      } else {
-        continue;
-      }
-      if (in_square_bracket && ! got_element_in_square_bracket) {
-        got_element_in_square_bracket = true;
-      }
+    int slot = kMFOther;
+    if (symbol == "C" || symbol == "c") {
+      slot = kMFCarbon;
+    } else if (symbol == "N" || symbol == "n") {
+      slot = kMFNitrogen;
+    } else if (symbol == "O" || symbol == "o") {
+      slot = kMFOxygen;
+    } else if (symbol == "F") {
+      slot = kMFFluorine;
+    } else if (symbol == "P" || symbol == "p") {
+      slot = kMFPhosphorus;
+    } else if (symbol == "S" || symbol == "s") {
+      slot = kMFSulphur;
+    } else if (symbol == "Cl") {
+      slot = kMFChlorine;
+    } else if (symbol == "Br") {
+      slot = kMFBromine;
+    } else if (symbol == "I") {
+      slot = kMFIodine;
     }
+    ++_count[slot];
+    ++_natoms;
   }
-
-  _natoms = 0;
-  for (int i = 0; i < kMFOther; ++i) {
-    _natoms += _count[i];
-  }
-
-  if (_natoms) {
-    _initialised = 1;
-  }
-
+  _initialised = _natoms > 0;
   return _natoms;
 }
 

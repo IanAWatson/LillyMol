@@ -25,7 +25,7 @@
 #include "Molecule_Lib/target.h"
 #include "Molecule_Lib/target.h"
 
-#include "Molecule_Tools/mformula.h"
+#include "Molecule_Lib/mformula.h"
 #include "Molecule_Tools/molecule_filter_lib.h"
 #include "Molecule_Tools/set_of_molecules.h"
 

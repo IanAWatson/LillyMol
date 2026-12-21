@@ -202,4 +202,63 @@ TEST(TestMFormulaElementSubset, IncludeArrayRestrictsTheCounts) {
   EXPECT_FALSE(ElementFormula("CCO").IsElementSubset(formula));
 }
 
+TEST(TestMFormulaText, ReuseAndFailureResetCounts) {
+  mformula::MFormula formula;
+  ASSERT_EQ(formula.Build("CC"), 2);
+  ASSERT_EQ(formula.Build(std::string("N name contains CO")), 1);
+  EXPECT_EQ(formula.Carbon(), 0);
+  EXPECT_EQ(formula.Nitrogen(), 1);
+  EXPECT_EQ(formula.Build(IWString("[12")), 0);
+  EXPECT_FALSE(formula.initialised());
+  EXPECT_EQ(formula.natoms(), 0);
+  EXPECT_EQ(formula.Nitrogen(), 0);
+}
+
+TEST(TestMFormulaText, AgreesWithMoleculeElementCounts) {
+  for (const char* smiles : {"[Na+].[Cl-]", "[SiH4]", "B(O)O", "[Ca+2]",
+                             "[13CH3:17]N", "[Se]", "*C", "BrCCl",
+                             "c1cc[nH]c1", "C1=CC=CC=C1", "[H][H]"}) {
+    mformula::MFormula text;
+    ASSERT_GT(text.Build(IWString(smiles)), 0) << smiles;
+    const auto molecule = ElementFormula(IWString(smiles));
+    EXPECT_EQ(text.CountKey(), molecule.CountKey()) << smiles;
+    EXPECT_EQ(text.natoms(), molecule.natoms()) << smiles;
+  }
+}
+
+TEST(TestMFormulaText, StopsAtWhitespace) {
+  mformula::MFormula formula;
+  EXPECT_EQ(formula.Build(IWString("CO\tCN identifier")), 2);
+  EXPECT_EQ(formula.Carbon(), 1);
+  EXPECT_EQ(formula.Oxygen(), 1);
+  EXPECT_EQ(formula.Nitrogen(), 0);
+}
+
+TEST(TestMFormulaText, DoesNotChangeMoleculeBuildSettings) {
+  mformula::MFormula formula;
+  ASSERT_EQ(formula.Build(IWString("c1ccccc1")), 6);
+  Molecule m;
+  ASSERT_TRUE(m.build_from_smiles("c1ccccc1"));
+  ASSERT_TRUE(formula.Build(m));
+  EXPECT_EQ(formula.natoms(), 6);
+  EXPECT_EQ(formula.Carbon(), 0);  // Aromatic carbons have their own slot.
+  EXPECT_EQ(formula.CountKey()[kRingAtom], 6);
+}
+
+TEST(TestMFormulaKey, CountsAreNotClamped) {
+  IWString smiles;
+  for (int i = 0; i < 256; ++i) {
+    smiles << 'C';
+  }
+  mformula::MFormula formula;
+  ASSERT_EQ(formula.Build(smiles), 256);
+  const auto key = formula.CountKey();
+  EXPECT_EQ(key[0], 256);
+  smiles << 'C';
+  ASSERT_EQ(formula.Build(smiles), 257);
+  EXPECT_NE(key, formula.CountKey());
+  EXPECT_NE(mformula::MFormula::KeyHash{}(key),
+            mformula::MFormula::KeyHash{}(formula.CountKey()));
+}
+
 }  // namespace

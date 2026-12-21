@@ -10,7 +10,7 @@
 #include "Molecule_Lib/istream_and_type.h"
 #include "Molecule_Lib/molecule.h"
 
-#include "Molecule_Tools/mformula.h"
+#include "Molecule_Lib/mformula.h"
 #include "Utilities/GFP_Tools/fixed_size_counted_fingerprint.h"
 
 namespace formula_fingperprint {

@@ -35,7 +35,7 @@
 #include "Molecule_Lib/molecule_to_query.h"
 #include "Molecule_Lib/rxn_file.h"
 #include "Molecule_Lib/smiles.h"
-#include "Molecule_Tools/mformula.h"
+#include "Molecule_Lib/mformula.h"
 #include "Molecule_Tools/retrosynthesis_noop.h"
 #include "Molecule_Lib/standardise.h"
 #include "Molecule_Tools/reaction_context.h"

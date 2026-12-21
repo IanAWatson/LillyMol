@@ -51,7 +51,7 @@ nanobind_extension(
         "//Molecule_Tools:minor_changes_lib",
         "//Molecule_Tools:make_these_molecules_lib",
         "//Molecule_Tools:minor_changes_cc_proto",
-        "//Molecule_Tools:mformula",
+        "//Molecule_Lib:mformula",
         "//Molecule_Tools:nvrtspsa",
         "//Molecule_Tools:qed_lib",
         "//Molecule_Tools:ring_replacement_lib",

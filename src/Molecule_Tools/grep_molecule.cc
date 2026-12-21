@@ -2,6 +2,7 @@
 
 #include <iostream>
 #include <memory>
+#include <unordered_set>
 
 #include "Foundational/cmdline/cmdline.h"
 #include "Foundational/iwstring/iw_stl_hash_map.h"
@@ -9,7 +10,7 @@
 #include "Molecule_Lib/aromatic.h"
 #include "Molecule_Lib/etrans.h"
 #include "Molecule_Lib/istream_and_type.h"
-#include "Molecule_Lib/molecular_formula.h"
+#include "Molecule_Lib/mformula.h"
 #include "Molecule_Lib/molecule.h"
 #include "Molecule_Lib/standardise.h"
 #include "Molecule_Lib/target.h"
@@ -18,7 +19,7 @@
 namespace grep_molecule {
 
 using std::cerr;
-using molecular_formula::MolecularFormula;
+using mformula::MFormula;
 
 // By convention the Usage function tells how to use the tool.
 void
@@ -57,11 +58,6 @@ will search for methane, ethane and propane in subsequent files. Quotes are esse
                         Surprisingly, it usually slows things down.
 #endif
 
-struct MoleculeAndFormula {
-  Molecule m;
-  MolecularFormula<uint32_t> mf;
-};
-
 class Options {
   private:
     int _verbose = 0;
@@ -86,12 +82,10 @@ class Options {
     extending_resizable_array<int> _atom_count;
 
     // the next step is a hash of molecular formula
-    IW_STL_Hash_Map_uint _formula_to_find;
+    std::unordered_set<MFormula::Key, MFormula::KeyHash> _formula_to_find;
 
-    // We can use the formula_distinguishing_aromatic() method to
-    // generate a molecular formula that is more precise, but which
-    // will still hopefully be cheaper than a unique smiles determination.
-    IW_STL_Hash_Map_uint _aromatic_formula_to_find;
+    // After parsing, use the richer aromatic/ring/hydrogen-bearing atom counts.
+    std::unordered_set<MFormula::Key, MFormula::KeyHash> _detailed_formula_to_find;
 
     // We load this hash with the unique smiles of the moleules to be found.
     // The value is the ID of the molecule needle with this unique smiles.
@@ -115,7 +109,7 @@ class Options {
     int _failed_formula_generation = 0;
     int _no_atom_count_match = 0;
     int _no_formula_match = 0;
-    int _no_aromatic_formula_match = 0;
+    int _no_detailed_formula_match = 0;
     int _unique_smiles_comparisons = 0;
     int _matched_as_smiles_string = 0;
     int _matches_found = 0;
@@ -312,28 +306,19 @@ Options::AddToHashes(const_IWSubstring buffer, Molecule& m) {
 
 int
 Options::AddToHashes(Molecule& m) {
-  static MolecularFormula<uint32_t> mfgen;
-  static IWString mf;
-
   ++_atom_count[m.natoms()];
 
-  if (! mfgen.Build(m)) {
-    cerr << "Options::AddToHashes:cannot build formula\n";
-    return 0;
-  }
+  MFormula mfgen;
+  mfgen.set_consider_aromatic(0);
+  mfgen.set_include_hydrogens(0);
+  mfgen.Build(m);
+  _formula_to_find.insert(mfgen.CountKey());
 
-  mfgen.MakeFormula(mf);
+  MFormula rich_formula;
+  rich_formula.Build(m);
+  _detailed_formula_to_find.insert(rich_formula.CountKey());
 
-  // We could be more careful about this and keep track of the number
-  // of each formula requested, and then drop them when found...
-  _formula_to_find[mf] = 1;
-
-  // No checking for duplicates
   IWString name(m.name());
-
-  IWString s;
-  m.formula_distinguishing_aromatic(s);
-  _aromatic_formula_to_find[s] = 1;
 
   _starting_smiles[m.smiles()] = name;
 
@@ -356,7 +341,7 @@ Options::Report(std::ostream& output) const {
   output << _failed_formula_generation << " failed formula generation\n";
   output << _no_atom_count_match << " no atom count match\n";
   output << _no_formula_match << " no formula match\n";
-  output << _no_aromatic_formula_match << " no aromatic formula match\n";
+  output << _no_detailed_formula_match << " no detailed formula match\n";
   output << _unique_smiles_comparisons << " unique smiles comparisons\n";
   if (_store_starting_smiles) {
     output <<  _matched_as_smiles_string << " matched as smiles string match\n";
@@ -405,28 +390,25 @@ Options::Process(const const_IWSubstring& buffer,
                  IWString_and_File_Descriptor& output) {
   ++_molecules_read;
 
-  static MolecularFormula<uint32_t> mfgen;
-
-  const int matoms = mfgen.Build(buffer);
-  if (matoms == 0) {
-    ++_failed_formula_generation;
-
-    cerr << "Options::Process:cannot process '" << buffer << "' ignored\n";
-    return 0;
-  }
-
-  if (_atom_count[matoms] == 0) {
-    ++_no_atom_count_match;
-    return 0;
-  }
-
-  IWString mf;
-  mfgen.MakeFormula(mf);
-
-  auto iter_formula = _formula_to_find.find(mf);
-  if (iter_formula == _formula_to_find.end()) {
-    ++_no_formula_match;
-    return 0;
+  // Needles have already been preprocessed. Only reject on the raw formula
+  // when preprocessing cannot change it (chirality removal is safe).
+  if (!_reduce_to_largest_fragment && !_chemical_standardisation.active() &&
+      !_element_transformations.active()) {
+    MFormula mfgen;
+    const int matoms = mfgen.Build(buffer);
+    if (matoms == 0) {
+      ++_failed_formula_generation;
+      cerr << "Options::Process:cannot process '" << buffer << "' ignored\n";
+      return 0;
+    }
+    if (_atom_count[matoms] == 0) {
+      ++_no_atom_count_match;
+      return 0;
+    }
+    if (_formula_to_find.find(mfgen.CountKey()) == _formula_to_find.end()) {
+      ++_no_formula_match;
+      return 0;
+    }
   }
 
   if (_store_starting_smiles) {
@@ -450,15 +432,12 @@ Options::Process(const const_IWSubstring& buffer,
     }
   }
 
-  // Aromatic formula.
-  if (1) {
-    IWString s;
-    m.formula_distinguishing_aromatic(s);
-    auto iter = _aromatic_formula_to_find.find(s);
-    if (iter == _aromatic_formula_to_find.end()) {
-      ++_no_aromatic_formula_match;
-      return 0;
-    }
+  MFormula rich_formula;
+  rich_formula.Build(m);
+  if (_detailed_formula_to_find.find(rich_formula.CountKey()) ==
+      _detailed_formula_to_find.end()) {
+    ++_no_detailed_formula_match;
+    return 0;
   }
 
   const IWString& usmi = m.unique_smiles();

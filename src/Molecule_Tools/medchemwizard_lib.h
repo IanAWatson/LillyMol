@@ -15,7 +15,7 @@
 #include "Molecule_Lib/molecule.h"
 #include "Molecule_Lib/standardise.h"
 #include "Molecule_Lib/substructure.h"
-#include "Molecule_Tools/mformula.h"
+#include "Molecule_Lib/mformula.h"
 
 namespace medchemwizard {
 

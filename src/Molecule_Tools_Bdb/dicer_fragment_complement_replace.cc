@@ -22,12 +22,11 @@
 #include "Foundational/iwqsort/iwqsort.h"
 
 #include "Molecule_Lib/atom_typing.h"
-#include "Molecule_Tools/mformula.h"
+#include "Molecule_Lib/mformula.h"
 #include "Molecule_Lib/molecule.h"
 #include "Molecule_Lib/set_of_atoms.h"
 #include "Molecule_Lib/target.h"
 
-#include "Molecule_Tools/mformula.h"
 
 #ifdef BUILD_BAZEL
 #include "Molecule_Tools/dicer_fragments.pb.h"

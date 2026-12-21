@@ -26,7 +26,7 @@
 #include "Molecule_Tools/iwecfp_lib.h"
 #include "Molecule_Tools/jwcats_lib.h"
 #include "Molecule_Tools/maccskeys_fn5.h"
-#include "Molecule_Tools/mformula.h"
+#include "Molecule_Lib/mformula.h"
 #include "Molecule_Tools/mpr.h"
 #include "Molecule_Tools/nvrtspsa.h"
 #include "Molecule_Tools/ring_substitution.h"

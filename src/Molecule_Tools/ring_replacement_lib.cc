@@ -30,7 +30,7 @@ namespace fs = std::filesystem;
 #include "Molecule_Lib/standardise.h"
 #include "Molecule_Lib/target.h"
 
-#include "Molecule_Tools/mformula.h"
+#include "Molecule_Lib/mformula.h"
 #include "Molecule_Tools/ring_replacement_lib.h"
 
 #ifdef BUILD_BAZEL

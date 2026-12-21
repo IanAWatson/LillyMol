@@ -15,7 +15,7 @@
 #include "Molecule_Tools/iwdescr_lib.h"
 #include "Molecule_Tools/jwcats_lib.h"
 #include "Molecule_Tools/medchemwizard_lib.h"
-#include "Molecule_Tools/mformula.h"
+#include "Molecule_Lib/mformula.h"
 #include "Molecule_Tools/nvrtspsa.h"
 #include "Molecule_Tools/qed.h"
 #include "Molecule_Tools/ring_replacement_lib.h"

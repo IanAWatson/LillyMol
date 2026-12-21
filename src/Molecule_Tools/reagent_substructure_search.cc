@@ -28,7 +28,7 @@
 #include "Molecule_Lib/standardise.h"
 #include "Molecule_Lib/target.h"
 
-#include "Molecule_Tools/mformula.h"
+#include "Molecule_Lib/mformula.h"
 
 #ifdef BUILD_BAZEL
 #include "Molecule_Tools/reagent_substructure_search.pb.h"

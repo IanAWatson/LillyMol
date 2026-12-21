@@ -784,7 +784,7 @@ cc_binary(
     ],
     deps = [
         ":dicer_fragments_cc_proto",
-        ":mformula",
+        "//Molecule_Lib:mformula",
         ":molecule_filter_cc_proto",
         ":molecule_filter_lib",
         "//Foundational/cmdline:iwcmdline",
@@ -985,7 +985,7 @@ cc_binary(
         "formula_fingerprint.cc",
     ],
     deps = [
-        ":mformula",
+        "//Molecule_Lib:mformula",
         "//Foundational/cmdline:iwcmdline",
         "//Molecule_Lib:iwmolecule",
         "//Molecule_Lib:moleculeio",
@@ -1393,7 +1393,7 @@ cc_binary(
     ],
     deps = [
         ":dicer_fragments_cc_proto",
-        ":mformula",
+        "//Molecule_Lib:mformula",
         ":molecule_filter_lib",
         ":set_of_molecules",
         "//Foundational/iwstring:absl_hash",
@@ -1895,7 +1895,7 @@ cc_binary(
         "retrosynthesis.cc",
     ],
     deps = [
-        ":mformula",
+        "//Molecule_Lib:mformula",
         ":reaction_context",
         ":retrosynthesis_noop",
         ":retrosynthesis_cc_proto",
@@ -1974,7 +1974,7 @@ cc_binary(
         "reagent_substructure_search.cc",
     ],
     deps = [
-        ":mformula",
+        "//Molecule_Lib:mformula",
         ":reagent_substructure_search_cc_proto",
         "//Foundational/cmdline:iwcmdline",
         "//Foundational/data_source:iwrecordio",
@@ -2057,7 +2057,7 @@ cc_binary(
     ],
     deps = [
         ":ring_replacement_lib",
-        ":mformula",
+        "//Molecule_Lib:mformula",
         "//Foundational/cmdline:iwcmdline",
         "//Foundational/iwaray",
         "//Foundational/iwmisc",
@@ -2421,7 +2421,7 @@ cc_library(
     ],
     deps = [
         ":dicer_fragments_cc_proto",
-        ":mformula",
+        "//Molecule_Lib:mformula",
         "//Molecule_Lib:iwmolecule",
     ],
 )
@@ -2556,7 +2556,7 @@ cc_binary(
         "sidechain_switcheroo.cc",
     ],
     deps = [
-        ":mformula",
+        "//Molecule_Lib:mformula",
         "//Foundational/iwstring:absl_hash",
         "//Molecule_Lib:iwmolecule",
         "//Molecule_Lib:moleculeio",
@@ -2963,7 +2963,7 @@ cc_binary(
     deps = [
         "//Foundational/cmdline:iwcmdline",
         "//Molecule_Lib:iwmolecule",
-        "//Molecule_Lib:molecular_formula_lib",
+        "//Molecule_Lib:mformula",
         "//Molecule_Lib:moleculeio",
     ],
 )
@@ -3176,7 +3176,7 @@ cc_library(
     ],
     visibility = ["//visibility:public"],
     deps = [
-        ":mformula",
+        "//Molecule_Lib:mformula",
         "//Foundational/data_source:iwstring_data_source",
         "//Foundational/iwmisc",
         "//Foundational/iwstring",
@@ -3566,22 +3566,6 @@ cc_library(
     ],
 )
 
-cc_library(
-    name = "mformula",
-    srcs = [
-        "mformula.cc",
-    ],
-    hdrs = [
-        "mformula.h",
-    ],
-    deps = [
-        "//Foundational/iwmisc:sparse_fp_creator",
-        "//Molecule_Lib:iwmolecule",
-    ],
-    visibility = [
-        "//visibility:public",
-    ],
-)
 
 cc_library(
     name = "minor_changes_lib",
@@ -3593,7 +3577,7 @@ cc_library(
         "minor_changes.h",
     ],
     deps = [
-        ":mformula",
+        "//Molecule_Lib:mformula",
         ":dicer_fragments_cc_proto",
         ":minor_changes_cc_proto",
         "//Foundational/accumulator",
@@ -3725,7 +3709,7 @@ cc_library(
     deps = [
         ":reaction_duplicate",
         ":replacement_ring_cc_proto",
-        ":mformula",
+        "//Molecule_Lib:mformula",
         "//Foundational/accumulator",
         "//Foundational/cmdline:iwcmdline",
         "//Foundational/iwaray",
@@ -4065,19 +4049,6 @@ cc_test(
     ],
 )
 
-cc_test(
-    name = "mformula_test",
-    srcs = [
-        "mformula_test.cc",
-    ],
-    deps = [
-        ":mformula",
-        "//Molecule_Lib:moleculeio",
-        "//Molecule_Lib:iwmolecule",
-        "@googletest//:gtest",
-        "@googletest//:gtest_main",
-    ],
-)
 
 cc_test(
     name = "molecule_filter_lib_test",
@@ -4514,4 +4485,12 @@ cc_test(
         "//Molecule_Lib:iwmolecule",
         "@googletest//:gtest_main",
     ],
+)
+
+py_test(
+    name = "grep_molecule_cli_test",
+    size = "small",
+    srcs = ["grep_molecule_cli_test.py"],
+    args = ["$(location :grep_molecule)"],
+    data = [":grep_molecule"],
 )

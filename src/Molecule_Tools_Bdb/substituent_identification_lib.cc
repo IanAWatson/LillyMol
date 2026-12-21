@@ -51,7 +51,7 @@
 #include "Molecule_Lib/substructure.h"
 #include "Molecule_Lib/target.h"
 
-#include "Molecule_Tools/mformula.h"
+#include "Molecule_Lib/mformula.h"
 #include "Molecule_Tools/smarts_for_atom_subset.h"
 
 #ifdef BUILD_BAZEL

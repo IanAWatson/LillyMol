@@ -621,20 +621,19 @@ cc_library(
 )
 
 cc_library(
-    name = "molecular_formula_lib",
+    name = "mformula",
     srcs = [
-        "molecular_formula.cc",
+        "mformula.cc",
     ],
     hdrs = [
-        "molecular_formula.h",
+        "mformula.h",
     ],
     deps = [
-        ":iwmolecule",
-        ":moleculeio",
         "//Foundational/iwmisc:sparse_fp_creator",
-        "//Foundational/iwmisc",
-        "//Foundational/iwstring",
-        "//Foundational/cmdline:iwcmdline",
+        "//Molecule_Lib:iwmolecule",
+    ],
+    visibility = [
+        "//visibility:public",
     ],
 )
 
@@ -845,13 +844,15 @@ cc_test(
 )
 
 cc_test(
-    name = "molecular_formula_test",
-    timeout = "short",
+    name = "mformula_test",
     srcs = [
-        "molecular_formula_test.cc",
+        "mformula_test.cc",
     ],
     deps = [
-        "molecular_formula_lib",
+        "//Molecule_Lib:mformula",
+        "//Molecule_Lib:moleculeio",
+        "//Molecule_Lib:iwmolecule",
+        "@googletest//:gtest",
         "@googletest//:gtest_main",
     ],
 )

@@ -196,10 +196,10 @@ For the example, the output is:
 ```text
 CC=O acetaldehyde PARENT
 OCC>>O=CC acetaldehyde via ethanol_oxidation:duplicate_ethanol R 1 SMIRKS
-[CH3:1][CH:2]=[O:3]>>[CH3:1][CH2:2][OH:3] acetaldehyde via ethanol_oxidation:duplicate_ethanol R 1 REACTION
+[CH3:1][CH2:2][OH:3]>>[CH3:1][CH:2]=[O:3] acetaldehyde via ethanol_oxidation:duplicate_ethanol R 1 REACTION
 CC=O acetaldehyde PARENT
 OCC>>O=CC acetaldehyde via ethanol_oxidation:duplicate_ethanol R 2 SMIRKS
-[CH3:1][CH:2]=[O:3]>>[CH3:1][CH2:2][OH:3] acetaldehyde via ethanol_oxidation:duplicate_ethanol R 2 REACTION
+[CH3:1][CH2:2][OH:3]>>[CH3:1][CH:2]=[O:3] acetaldehyde via ethanol_oxidation:duplicate_ethanol R 2 REACTION
 ```
 
 Acetaldehyde gives ethanol at both radii. Propanal does not match the selected

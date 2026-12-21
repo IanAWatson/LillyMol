@@ -1,5 +1,8 @@
 // Tests for safe_generate_library
 
+#include <memory>
+#include <vector>
+
 #include "gmock/gmock.h"
 #include "gtest/gtest.h"
 
@@ -429,6 +432,44 @@ TEST(TestAttachmentCounts, LabelsAfterBranchesReferToTheBranchAnchor) {
   ASSERT_TRUE(fragment.Build("C[7C](O)([7CH2]%11)%10", 7));
   EXPECT_EQ(fragment.ncon(), 2);
   EXPECT_EQ(fragment.distance(), 1);
+}
+
+TEST(TestFragmentIndex, InclusiveRangesPreserveEveryEligibleEntry) {
+  std::vector<std::unique_ptr<SafeFragment>> owners;
+  for (const char* smiles : {"[7NH2]", "[7OH]", "[7NH]CC", "[7CH2]CC",
+                             "[7CH2]CCCC", "[7CH2]C[7CH2]"}) {
+    dicer_data::DicerFragment proto;
+    proto.set_smi(smiles);
+    auto fragment = std::make_unique<SafeFragment>();
+    ASSERT_TRUE(fragment->Build(proto, 7));
+    owners.push_back(std::move(fragment));
+  }
+  safe_generate::FragmentIndex index;
+  // Deliberately interleave connection counts and atom-count buckets.
+  index.Build({owners[4].get(), owners[1].get(), owners[5].get(), owners[2].get(),
+               owners[0].get(), owners[3].get()});
+  const auto all = index.Candidates(1, 1, 5);
+  EXPECT_THAT(all, testing::UnorderedElementsAre(owners[0].get(), owners[1].get(),
+              owners[2].get(), owners[3].get(), owners[4].get()));
+  EXPECT_THAT(index.Candidates(1, 3, 3),
+              testing::UnorderedElementsAre(owners[2].get(), owners[3].get()));
+  EXPECT_THAT(index.Candidates(1, 2, 4),
+              testing::UnorderedElementsAre(owners[2].get(), owners[3].get()));
+  EXPECT_EQ(index.Candidates(1, 1, 3).size(), 4u);
+  EXPECT_THAT(index.Candidates(2, 1, 5), testing::ElementsAre(owners[5].get()));
+  EXPECT_TRUE(index.Candidates(1, 2, 2).empty());
+  EXPECT_TRUE(index.Candidates(1, 6, 100).empty());
+  EXPECT_TRUE(index.Candidates(1, 0, 0).empty());
+  EXPECT_TRUE(index.Candidates(1, 5, 1).empty());
+  EXPECT_TRUE(index.Candidates(0, 1, 5).empty());
+  EXPECT_TRUE(index.Candidates(-1, 1, 5).empty());
+  EXPECT_TRUE(index.Candidates(100, 1, 5).empty());
+
+  index.Build({});
+  EXPECT_TRUE(index.Candidates(1, 1, 5).empty());
+  index.Build({owners[5].get()});
+  EXPECT_TRUE(index.Candidates(1, 1, 5).empty());
+  EXPECT_THAT(index.Candidates(2, 3, 3), testing::ElementsAre(owners[5].get()));
 }
 
 }  // namespace

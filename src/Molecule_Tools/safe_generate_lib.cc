@@ -1,6 +1,7 @@
 #include <cctype>
 #include <iostream> 
-#include <random> 
+#include <random>
+#include <utility>
 
 #include "Molecule_Lib/molecule.h"
 
@@ -562,6 +563,51 @@ SafeFragment::SameNumbers(const SafeFragment& f2, IWString& new_smiles) const {
   }
 
   return 1;
+}
+
+void
+FragmentIndex::Build(std::vector<const SafeFragment*> fragments) {
+  _connections.clear();
+  _fragments = std::move(fragments);
+  if (_fragments.empty()) {
+    return;
+  }
+  std::sort(_fragments.begin(), _fragments.end(),
+            [](const SafeFragment* lhs, const SafeFragment* rhs) {
+              if (lhs->ncon() != rhs->ncon()) {
+                return lhs->ncon() < rhs->ncon();
+              }
+              return lhs->natoms() < rhs->natoms();
+            });
+  _connections.resize(_fragments.back()->ncon() + 1);
+  for (size_t i = 0; i < _fragments.size(); ++i) {
+    const SafeFragment& fragment = *_fragments[i];
+    auto& group = _connections[fragment.ncon()];
+    if (group.buckets.empty() || group.buckets.back().natoms != fragment.natoms()) {
+      group.buckets.push_back({fragment.natoms(), i});
+    }
+    group.end = i + 1;
+  }
+}
+
+std::span<const SafeFragment* const>
+FragmentIndex::Candidates(int ncon, int min_atoms, int max_atoms) const {
+  if (ncon < 0 || static_cast<size_t>(ncon) >= _connections.size() ||
+      min_atoms > max_atoms) {
+    return {};
+  }
+  const auto& group = _connections[ncon];
+  const auto first = std::lower_bound(
+      group.buckets.begin(), group.buckets.end(), min_atoms,
+      [](const AtomBucket& bucket, int atoms) { return bucket.natoms < atoms; });
+  if (first == group.buckets.end() || first->natoms > max_atoms) {
+    return {};
+  }
+  const auto last = std::upper_bound(
+      first, group.buckets.end(), max_atoms,
+      [](int atoms, const AtomBucket& bucket) { return atoms < bucket.natoms; });
+  const size_t end = last == group.buckets.end() ? group.end : last->first;
+  return {_fragments.data() + first->first, end - first->first};
 }
 
 }  // namespace safe_generate

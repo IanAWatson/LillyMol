@@ -2,6 +2,7 @@
 #define MOLECULE_TOOLS_SAFE_GENERATE_LIB_H_
 
 #include <algorithm>
+#include <span>
 #include <vector>
 
 #include "Molecule_Lib/molecule.h"
@@ -143,6 +144,31 @@ class SafeFragment {
     // Place into `new_smiles` the smiles of `f2` with the ring numbers
     // from `this`.
     int SameNumbers(const SafeFragment& f2, IWString& new_smiles) const;
+};
+
+// Non-owning index of successfully built library entries. Fragments must outlive
+// the index and keep their connection/atom counts unchanged after Build.
+class FragmentIndex {
+ private:
+  struct AtomBucket {
+    int natoms;
+    size_t first;
+  };
+  struct ConnectionGroup {
+    std::vector<AtomBucket> buckets;
+    size_t end = 0;
+  };
+  std::vector<const SafeFragment*> _fragments;
+  std::vector<ConnectionGroup> _connections;
+
+ public:
+  void Build(std::vector<const SafeFragment*> fragments);
+
+  // A contiguous range of entries matching the connection count and inclusive
+  // atom-count interval. Sampling a uniform index is uniform over entries,
+  // rather than over atom-count buckets. The view is valid until the next Build.
+  std::span<const SafeFragment* const> Candidates(int ncon, int min_atoms,
+                                                int max_atoms) const;
 };
 
 // Check labelled bonds throughout a molecule (legacy helper).

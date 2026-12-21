@@ -416,6 +416,9 @@ class Library {
   absl::flat_hash_map<std::tuple<uint32_t, uint32_t>, resizable_array_p<SafeFragment>>
       _frag;
 
+    // Sampling index; _frag retains ownership and exhaustive iteration order.
+    FragmentIndex _index;
+
     // As we read the library, we keep track of the number of fragments
     // we discard because of too many connections
     int _excessive_connections;
@@ -467,33 +470,12 @@ Library::size() const {
 
 const SafeFragment*
 Library::GetFragment(int ncon, int min_atoms, int max_atoms) {
-  size_t count = 0;
-  for (const auto& [key, fragments] : _frag) {
-    const auto [connections, atoms] = key;
-    if (connections == static_cast<uint32_t>(ncon) &&
-        atoms >= static_cast<uint32_t>(min_atoms) &&
-        atoms <= static_cast<uint32_t>(max_atoms)) {
-      count += fragments.size();
-    }
-  }
-  if (count == 0) {
+  const auto candidates = _index.Candidates(ncon, min_atoms, max_atoms);
+  if (candidates.empty()) {
     return nullptr;
   }
-  std::uniform_int_distribution<size_t> choose(0, count - 1);
-  size_t selected = choose(_rng);
-  for (const auto& [key, fragments] : _frag) {
-    const auto [connections, atoms] = key;
-    if (connections != static_cast<uint32_t>(ncon) ||
-        atoms < static_cast<uint32_t>(min_atoms) ||
-        atoms > static_cast<uint32_t>(max_atoms)) {
-      continue;
-    }
-    if (selected < static_cast<size_t>(fragments.size())) {
-      return fragments[selected];
-    }
-    selected -= fragments.size();
-  }
-  return nullptr;
+  std::uniform_int_distribution<size_t> choose(0, candidates.size() - 1);
+  return candidates[choose(_rng)];
 }
 
 int
@@ -519,6 +501,14 @@ Library::Build(iwstring_data_source& input) {
     }
   }
 
+  std::vector<const SafeFragment*> fragments;
+  fragments.reserve(size());
+  for (const auto& [key, entries] : _frag) {
+    for (const SafeFragment* fragment : entries) {
+      fragments.push_back(fragment);
+    }
+  }
+  _index.Build(std::move(fragments));
   return 1;
 }
 

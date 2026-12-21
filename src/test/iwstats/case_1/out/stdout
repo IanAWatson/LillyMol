@@ -12,8 +12,10 @@ RMS error 2.69582
  marvin_logd000 max_error = 6.71
  marvin_logd000 cMSR95_sd = 211574
  marvin_logd000 cMSR95_mad = 3659.68
+ marvin_logd000 cMSR95_np = 389045
  marvin_logd000 cMSR90_sd = 28646.4
  marvin_logd000 cMSR90_mad = 1099.46
+ marvin_logd000 cMSR90_np = 43651.6
  marvin_logd000 Input Bsquared 0.763605
 Contains duplicate predicted values in column 3, computing best and worst Bsquared
  marvin_logd000 Best Bsquared 0.763605

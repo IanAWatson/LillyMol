@@ -239,4 +239,86 @@ TEST(TestSafeHydrogens, PreservesIsotopesFromSafeText) {
   EXPECT_EQ(repaired, "[13CH3]%10.[7NH]%10CC");
 }
 
+TEST(TestFragmentMetadata, RebuildSafeFragmentReplacesMetadata) {
+  SafeFragment fragment;
+  ASSERT_TRUE(fragment.Build("[7CH]%101CC[7CH]%12CC1", 7));
+  EXPECT_EQ(fragment.ncon(), 2);
+  EXPECT_EQ(fragment.distance(), 3);
+  EXPECT_EQ(fragment.largest_ring_size(), 6);
+  fragment.set_name("old name");
+  fragment.set_ok_to_select(0);
+
+  ASSERT_TRUE(fragment.Build("[1NH2]%13", 1));
+  EXPECT_EQ(fragment.natoms(), 1);
+  EXPECT_EQ(fragment.ncon(), 1);
+  EXPECT_EQ(fragment.distance(), 0);
+  EXPECT_EQ(fragment.nrings(), 0);
+  EXPECT_EQ(fragment.largest_ring_size(), 0);
+  EXPECT_TRUE(fragment.ok_to_select());
+  EXPECT_TRUE(fragment.name().empty());
+  SafeFragment replacement;
+  ASSERT_TRUE(replacement.Build("[1OH]%14", 1));
+  IWString smiles;
+  ASSERT_TRUE(fragment.SameNumbers(replacement, smiles));
+  EXPECT_EQ(smiles, "[1OH]%13");
+}
+
+TEST(TestFragmentMetadata, RebuildLibraryFragmentReplacesMetadata) {
+  dicer_data::DicerFragment proto;
+  proto.set_smi("[7CH]1CC[7CH]CC1");
+  proto.set_par("ring");
+  SafeFragment fragment;
+  ASSERT_TRUE(fragment.Build(proto, 7));
+  EXPECT_EQ(fragment.ncon(), 2);
+  EXPECT_EQ(fragment.distance(), 3);
+  EXPECT_EQ(fragment.largest_ring_size(), 6);
+  fragment.set_ok_to_select(0);
+
+  proto.set_smi("[1NH2]");
+  proto.set_par("amine");
+  ASSERT_TRUE(fragment.Build(proto, 1));
+  EXPECT_EQ(fragment.ncon(), 1);
+  EXPECT_EQ(fragment.natoms(), 1);
+  EXPECT_EQ(fragment.nrings(), 0);
+  EXPECT_EQ(fragment.largest_ring_size(), 0);
+  EXPECT_EQ(fragment.distance(), 0);
+  EXPECT_TRUE(fragment.ok_to_select());
+  EXPECT_EQ(fragment.name(), "amine");
+  EXPECT_EQ(fragment.smiles(), "[1NH2]%11");
+
+  SafeFragment fresh;
+  ASSERT_TRUE(fresh.Build(proto, 1));
+  EXPECT_EQ(fragment.FormulaDifference(fresh), 0u);
+  IWString smiles;
+  ASSERT_TRUE(fragment.SameNumbers(fresh, smiles));
+  EXPECT_EQ(smiles, fresh.smiles());
+}
+
+TEST(TestFragmentMetadata, RebuildAfterFailedBuildAndBetweenFormats) {
+  SafeFragment fragment;
+  EXPECT_FALSE(fragment.Build("[1C]%15%1", 1));
+  dicer_data::DicerFragment proto;
+  proto.set_smi("[1OH]");
+  ASSERT_TRUE(fragment.Build(proto, 1));
+  EXPECT_EQ(fragment.ncon(), 1);
+  ASSERT_TRUE(fragment.Build("[1NH2]%19", 1));
+  SafeFragment replacement;
+  ASSERT_TRUE(replacement.Build(proto, 1));
+  IWString smiles;
+  ASSERT_TRUE(fragment.SameNumbers(replacement, smiles));
+  EXPECT_EQ(smiles, "[1OH]%19");
+}
+
+TEST(TestFragmentMetadata, RejectsDisconnectedFragments) {
+  SafeFragment fragment;
+  EXPECT_FALSE(fragment.Build("[1NH2]%10.CC", 1));
+  dicer_data::DicerFragment proto;
+  proto.set_smi("[1NH2].CC");
+  EXPECT_FALSE(fragment.Build(proto, 1));
+  // A failed build does not prevent a subsequent successful rebuild.
+  proto.set_smi("[1NH]CC");
+  ASSERT_TRUE(fragment.Build(proto, 1));
+  EXPECT_EQ(fragment.ncon(), 1);
+}
+
 }  // namespace

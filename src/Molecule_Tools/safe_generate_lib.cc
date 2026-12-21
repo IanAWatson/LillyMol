@@ -266,6 +266,18 @@ SafeFragment::SafeFragment() {
   _ok_to_select = 1;
 }
 
+void
+SafeFragment::Reset() {
+  _first_digit.resize_keep_storage(0);
+  _ring_sizes.resize_keep_storage(0);
+  _natoms = 0;
+  _nrings = 0;
+  _ncon = 0;
+  _distance = 0;
+  _ok_to_select = 1;
+  _m.set_name("");
+}
+
 int
 SafeFragment::DebugPrint(std::ostream& output) const {
   output << "SafeFragment smiles " << _smiles << " natoms " << _natoms << " ncon " << _ncon << '\n';
@@ -280,6 +292,7 @@ SafeFragment::DebugPrint(std::ostream& output) const {
 
 int
 SafeFragment::Build(const const_IWSubstring& smi, isotope_t attachment_isotope) {
+  Reset();
   _attachment_isotope = attachment_isotope;
   const int nchars = smi.length();
   // cerr << "SafeFragment::Build from '" << smi << "'\n";
@@ -319,6 +332,11 @@ SafeFragment::Build(const const_IWSubstring& smi, isotope_t attachment_isotope) 
 
   if (! _m.build_from_smiles(tmp)) {
     cerr << "SafeFragment::Build:invalid smiles '" << tmp << "' from '" << smi << "'\n";
+    return 0;
+  }
+
+  if (_m.number_fragments() != 1) {
+    cerr << "SafeFragment::Build:expected a single connected fragment '" << smi << "'\n";
     return 0;
   }
 
@@ -420,6 +438,7 @@ SafeFragment::ProcessSquareBracket(const IWString& smi, int &i, int& next_ring,
 
 int
 SafeFragment::Build(const dicer_data::DicerFragment& proto, isotope_t attachment_isotope) {
+  Reset();
   _attachment_isotope = attachment_isotope;
   IWString smi = proto.smi();
   if (smi.empty()) {
@@ -432,6 +451,12 @@ SafeFragment::Build(const dicer_data::DicerFragment& proto, isotope_t attachment
   }
   if (! _m.build_from_smiles(smi)) {
     cerr << "SafeFragment::Build:invalid smiles " << proto.ShortDebugString() << '\n';
+    return 0;
+  }
+
+  if (_m.number_fragments() != 1) {
+    cerr << "SafeFragment::Build:expected a single connected fragment "
+         << proto.ShortDebugString() << '\n';
     return 0;
   }
 

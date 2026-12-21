@@ -69,6 +69,7 @@ class SafeFragment {
     int _ok_to_select;
 
   // Private functions
+    void Reset();
     int ProcessSquareBracket(const IWString& smi, int &i, int& next_ring,
                      IWString& destination);
 
@@ -108,6 +109,8 @@ class SafeFragment {
       return _distance;
     }
 
+    // Each Build replaces the previous fragment. After failure, rebuild or
+    // discard the object before using its metadata.
     int Build(const const_IWSubstring& buffer, isotope_t attachment_isotope = 0);
     int Build(const dicer_data::DicerFragment& proto, isotope_t attachment_isotope = 0);
 

@@ -342,6 +342,13 @@ class AttachmentIsotopes(unittest.TestCase):
                 text=True, check=False, timeout=5)
         self.assertNotEqual(result.returncode, 0)
 
+    def test_disconnected_library_fragment_is_rejected(self):
+        self._library.write_text('smi: "[1NH2].CC" par: "disconnected"\n')
+        result = self.run_tool("-j", "1")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("single connected fragment", result.stderr)
+
     def test_empty_library(self):
         self._library.write_text("")
         result = self.run_tool("-j", "1")

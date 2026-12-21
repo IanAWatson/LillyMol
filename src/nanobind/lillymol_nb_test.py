@@ -1915,6 +1915,19 @@ query {
         finally:
             lillymol.set_ignore_chirality_in_smarts_input(False)
 
+    def test_ignore_chirality_plain_query_matches_chiral_centre(self):
+        # With the setting on, a query with no chirality must still match atoms that
+        # are stereocentres in the target. Previously a chiral matched atom was rejected.
+        chiral = lillymol.MolFromSmiles("C[C@H](N)O")
+        plain = lillymol.MolFromSmiles("CC(N)O")
+        lillymol.set_ignore_chirality_in_smarts_input(True)
+        try:
+            for mol in (chiral, plain):
+                self.assertTrue(lillymol.HasSubstructMatch(mol, "NC"))
+                self.assertTrue(lillymol.HasSubstructMatch(mol, "[N;X3][#6:4]"))
+        finally:
+            lillymol.set_ignore_chirality_in_smarts_input(False)
+
     def test_smarts_fused_ring_pattern_closure_across_branches(self):
         # Ring 2 is opened inside a branch and closed after it. Written as a
         # linear pattern, this matches the same furo[3,4-c]furan as the branch form.

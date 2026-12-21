@@ -142,6 +142,32 @@ MFormula::Build(Molecule& m, const Set_of_Atoms& embedding) {
   return 1;
 }
 
+int
+MFormula::Build(Molecule& m, const int* include_atom) {
+  ZeroCountArray();
+  for (int i = 0; i < m.natoms(); ++i) {
+    if (nullptr != include_atom && 0 == include_atom[i]) {
+      continue;
+    }
+    Build(m, i);
+  }
+
+  _initialised = 1;
+
+  return 1;
+}
+
+bool
+MFormula::IsElementSubset(const MFormula& rhs) const {
+  for (int i = 0; i <= kMFOther; ++i) {
+    if (_count[i] > rhs._count[i]) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
 uint32_t
 MFormula::Diff(const MFormula& rhs) const {
   assert(_initialised);

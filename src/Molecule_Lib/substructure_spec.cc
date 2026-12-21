@@ -3661,7 +3661,8 @@ Substructure_Atom_Specifier::count_attributes_specified() {
     ++rc;
   }
   if (ignore_chirality_in_smarts_input()) {
-    _chirality = 0;
+    // Not 0: 0 is not "unspecified", so it would reject every chiral matched atom.
+    _chirality = SUBSTRUCTURE_NOT_SPECIFIED;
   }
 
 //#define DEBUG_ATTRIBUTES_SPECIFIED

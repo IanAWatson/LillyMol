@@ -107,6 +107,15 @@ class MFormula {
     // Build only for the atoms in `embedding`.
     int Build(Molecule& m, const Set_of_Atoms& embedding);
 
+    // Build only for the atoms with include_atom[i] != 0. If include_atom is
+    // nullptr, all atoms are included.
+    int Build(Molecule& m, const int* include_atom);
+
+    // True if every element count of `this` is at most the corresponding count in
+    // `rhs`, including the count of other elements. Intended for element counts only:
+    // build both with set_consider_aromatic(0) and set_include_hydrogens(0).
+    bool IsElementSubset(const MFormula& rhs) const;
+
     int initialised() const {
       return _initialised;
     }

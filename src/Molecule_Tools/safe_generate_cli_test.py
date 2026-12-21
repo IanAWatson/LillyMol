@@ -282,11 +282,77 @@ class AttachmentIsotopes(unittest.TestCase):
             "[1CH3]%10.[1CH2]%10CC first\n"
             "C[1CH2]%10.[1CH2]%10C second\n")
         self._library.write_text(
-            'smi: "[1CH3]" par: "methyl"\n'
-            'smi: "[1CH2]C" par: "ethyl"\n')
+            'smi: "[1NH]CC" par: "amine3"\n'
+            'smi: "[1NH]C" par: "amine2"\n')
         result = self.run_tool("-j", "1", "-I")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(len(result.stdout.splitlines()), 1, result.stdout)
+
+    def test_unchanged_parents_are_not_products(self):
+        self._input.write_text("[1CH3]%10.[1CH2]%10CC parent\n")
+        self._library.write_text('smi: "[1CH4]" par: "same_methyl"\n')
+        for mode in ("e", "n"):
+            for flags in ((), ("-I",), ("-s",), ("-I", "-s")):
+                with self.subTest(mode=mode, flags=flags):
+                    result = self.run_tool("-j", "1", "-Y", "SMARTS:[1CH3]",
+                                           "-v", *flags, mode=mode, limit=1)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(result.stdout, "")
+                    expected = 1 if mode == "e" else 10
+                    self.assertIn(f"{expected} rejected as unchanged parent", result.stderr)
+        result = self.run_tool("-v")  # Legacy all-isotope mode also excludes no-ops.
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("1 rejected as unchanged parent", result.stderr)
+        result = self.run_tool("-j", "1", "-p")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(result.stdout.splitlines()), 1)
+        self.assertTrue(result.stdout.strip().endswith("parent parent"))
+
+    def test_unchanged_does_not_consume_generation_limit(self):
+        self._input.write_text("[1CH3]%10.[1CH2]%10CC parent\n")
+        self._library.write_text(
+            'smi: "[1CH4]" par: "same_methyl"\n'
+            'smi: "[1NH2]" par: "amine"\n')
+        for mode in ("e", "n"):
+            result = self.run_tool("-j", "1", "-Y", "SMARTS:[1CH3]", "-I",
+                                   mode=mode, limit=1 if mode == "e" else 100)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(len(result.stdout.splitlines()), 1, result.stderr)
+            self.assertIn(" %% amine.", result.stdout)
+
+    def test_atom_count_changes_are_new_products(self):
+        self._input.write_text("[1CH3]%10.[1CH2]%10CC parent\n")
+        for replacement, query, allowance, expected in (
+                ("[1CH4]", "[1CH2]", "fewer=2", 2),
+                ("[1CH2]CC", "[1CH3]", "extra=2", 6)):
+            with self.subTest(replacement=replacement):
+                self._library.write_text(f'smi: "{replacement}" par: "different_size"\n')
+                result = self.run_tool("-j", "1", "-I", "-v", "-Y", "SMARTS:" + query,
+                                       "-x", allowance)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.split()[0].count("C"), expected)
+                self.assertIn("0 rejected as unchanged parent", result.stderr)
+
+    def test_unrelated_isotopes_remain_significant(self):
+        self._input.write_text("[13CH3][1CH2]%10.[1CH2]%10CC parent\n")
+        for isotope, expected in ((13, 0), (14, 1)):
+            self._library.write_text(f'smi: "[{isotope}CH3][1CH2]" par: "labelled"\n')
+            for flags in ((), ("-I",)):
+                with self.subTest(isotope=isotope, flags=flags):
+                    result = self.run_tool("-j", "1", "-Y", "SMARTS:[13C]", *flags)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(len(result.stdout.splitlines()), expected, result.stderr)
+                    if expected:
+                        self.assertIn("[14CH3]", result.stdout)
+
+    def test_attachment_label_positions_do_not_make_a_new_product(self):
+        self._input.write_text("C[1CH2]%10.[1CH2]%10CC parent\n")
+        self._library.write_text(
+            'smi: "[1CH2][1CH3]" par: "extra_marker" ac { count: 1 }\n')
+        result = self.run_tool("-j", "1", "-Y", "SMARTS:[CH3]-[1CH2]")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "")
 
     def test_unsupported_settings_and_negative_limits_fail(self):
         for args in (("-l",), ("-c",), ("-g", "all"), ("-T", "Br=Cl"),

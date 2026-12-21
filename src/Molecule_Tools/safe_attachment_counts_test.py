@@ -28,7 +28,7 @@ class AttachmentCounts(unittest.TestCase):
                     capture_output=True, text=True, timeout=10)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual({line.split()[0] for line in result.stdout.splitlines()},
-                                 {'COC', 'CNC'}, result.stdout)
+                                 {'CNC'}, result.stdout)
             source.write_text(made.stdout)
             result = subprocess.run(
                 [GENERATOR, '-j', '7', '-I', '-b', '100', '-Y', 'SMARTS:[N,O]',
@@ -45,7 +45,7 @@ class AttachmentCounts(unittest.TestCase):
                  '-C', str(config), '-L', str(library), str(source)],
                 capture_output=True, text=True, timeout=10)
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(len(result.stdout.splitlines()), 2, result.stdout)
+            self.assertEqual(len(result.stdout.splitlines()), 1, result.stdout)
             amine = next(line for line in result.stdout.splitlines() if ' amine.' in line)
             self.assertIn('[7NH]%11%10', amine)
 

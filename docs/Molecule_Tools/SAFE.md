@@ -371,6 +371,16 @@ Valence checks, discard queries (`-X` or `discard_if_match`) and the configured
 molecule filter still examine the whole product. Use these filters when an
 undesired feature anywhere in the molecule should cause rejection.
 
+Products identical to the parent being modified are discarded before duplicate
+insertion and do not consume the `-n`, `-b` or `-e` accepted-product limits.
+The atom count is compared first: different-sized products bypass the identity
+comparison. For equal-sized products, unique SMILES are compared after removing
+attachment labels and applying the same hydrogen normalization. With `-j`,
+unrelated isotopes remain significant; without it, all nonzero isotopes are
+attachment labels. This comparison is independent of `-I` and `-s`. The parent
+identity is cached only when first needed. Optional parent output (`-p`) is
+unaffected. The verbose report counts unchanged-parent rejections separately.
+
 Duplicate detection stores accepted products only, and normalizes attachment
 isotopes first when `-I` is specified. Products differing only in attachment
 labels removed from the output are therefore written once. Ordinary isotopes

@@ -7,6 +7,7 @@
 #include <optional>
 #include <random>
 #include <tuple>
+#include <utility>
 
 #include "google/protobuf/io/zero_copy_stream_impl_lite.h"
 #include "google/protobuf/text_format.h"
@@ -117,6 +118,8 @@ class SafedMolecule {
 
     // the SAFE smiles from which we are built.
     IWString _smiles;
+    isotope_t _attachment_isotope = 0;
+    mutable std::optional<IWString> _parent_identity;
 
     // the indices where each fragment starts in _m;
     resizable_array<int> _frag_start_atom;
@@ -153,6 +156,10 @@ class SafedMolecule {
     const IWString& smiles() const {
       return _smiles;
     }
+
+    // Compare only equal-sized products; normalize attachment labels and cache
+    // the parent's unique SMILES on the first comparison that needs it.
+    bool IsUnchanged(Molecule& product) const;
 
     int number_fragments() const {
       return _frag.number_elements();
@@ -230,6 +237,8 @@ SafedMolecule::DebugPrint(std::ostream& output) const {
 
 int
 SafedMolecule::Build(const const_IWSubstring& buffer, isotope_t attachment_isotope) {
+  _attachment_isotope = attachment_isotope;
+  _parent_identity.reset();
   const_IWSubstring smiles, id;
   if (!buffer.split(smiles, ' ', id) || smiles.empty() || id.empty()) {
     cerr << "SafedMolecule::Build:cannot split to smiles id '" << buffer << "'\n";
@@ -270,6 +279,39 @@ SafedMolecule::Build(const const_IWSubstring& buffer, isotope_t attachment_isoto
 }
 
 
+
+bool
+SafedMolecule::IsUnchanged(Molecule& product) const {
+  if (product.natoms() != _m.natoms()) {
+    return false;
+  }
+  if (!_parent_identity) {
+    Molecule normalized(_m);
+    RemoveAttachmentIsotopes(normalized, _attachment_isotope);
+    // Match the product's hydrogen normalization: SAFE input may omit counts.
+    for (int i = 0; i < normalized.natoms(); ++i) {
+      normalized.unset_all_implicit_hydrogen_information(i);
+      normalized.set_implicit_hydrogens_known(i, 0);
+    }
+    _parent_identity = normalized.unique_smiles();
+  }
+
+  // Avoid copying every same-sized product. Restore labels for ordinary output
+  // and duplicate detection, which keep their existing -I-dependent behavior.
+  std::vector<std::pair<atom_number_t, isotope_t>> removed;
+  for (int i = 0; i < product.natoms(); ++i) {
+    const isotope_t iso = product.isotope(i);
+    if (IsAttachmentIsotope(iso, _attachment_isotope)) {
+      removed.emplace_back(i, iso);
+      product.set_isotope(i, 0);
+    }
+  }
+  const bool unchanged = product.unique_smiles() == *_parent_identity;
+  for (const auto& [atom, iso] : removed) {
+    product.set_isotope(atom, iso);
+  }
+  return unchanged;
+}
 
 // Return the fragment number where `zatom` is found.
 // This could be made more efficient with an atom_to_fragment
@@ -634,6 +676,7 @@ class Options {
     uint64_t _new_molecules_formed;
     uint64_t _rejected_by_bad_valence;
     uint64_t _rejected_by_discard_queries;
+    uint64_t _rejected_as_parent = 0;
     uint64_t _rejected_by_seen_before;
     uint64_t _rejected_by_filter;
     uint64_t _rejected_by_new_bonds;
@@ -664,7 +707,7 @@ class Options {
     int OkDistanceDifference(int n1, int n2) const;
     int OkDifferences(const SafeFragment& f1, const SafeFragment& f2) const;
     int OkFormulaDifference(const SafeFragment& f1, const SafeFragment& f2) const;
-    int ProcessNewMolecule(Molecule& m, const IWString& name1,
+    int ProcessNewMolecule(Molecule& m, const SafedMolecule& parent,
                         const IWString& safe_smiles,
                         const SafeFragment& f2, atom_number_t first_atom,
                         IWString_and_File_Descriptor& output);
@@ -1272,6 +1315,7 @@ Options::Report(std::ostream& output) const {
   if (_discard_if_match.size() > 0) {
     output << _rejected_by_discard_queries << " _rejected_by_discard_queries\n";
   }
+  output << _rejected_as_parent << " rejected as unchanged parent\n";
   output << _rejected_by_seen_before << " _rejected_by_seen_before\n";
   output << _rejected_by_filter << " _rejected_by_filter\n";
   output << _rejected_by_new_bonds << " rejected for newly formed bonds\n";
@@ -1459,12 +1503,12 @@ Options::Generate(SafedMolecule& m, const int f1_ndx, const SafeFragment& f2,
     return 0;
   }
 
-  return ProcessNewMolecule(newm, m.name(), tmp, f2,
+  return ProcessNewMolecule(newm, m, tmp, f2,
                             m.fragment_start_atom(f1_ndx), output);
 }
 
 int
-Options::ProcessNewMolecule(Molecule& m, const IWString& name1,
+Options::ProcessNewMolecule(Molecule& m, const SafedMolecule& parent,
                         const IWString& safe_smiles,
                         const SafeFragment& f2, atom_number_t first_atom,
                         IWString_and_File_Descriptor& output) {
@@ -1483,7 +1527,7 @@ Options::ProcessNewMolecule(Molecule& m, const IWString& name1,
   if (! m.valence_ok()) {
 #ifdef DEBUG_GENERATE
     cerr << "Options::ProcessNewMolecule:invalid valence " << m.smiles() <<
-            ' ' << name1 << '\n';
+            ' ' << parent.name() << '\n';
 #endif
     ++_rejected_by_bad_valence;
     return 0;
@@ -1518,6 +1562,11 @@ Options::ProcessNewMolecule(Molecule& m, const IWString& name1,
     RemoveAttachmentIsotopes(m, _attachment_isotope);
   }
 
+  if (parent.IsUnchanged(m)) {
+    ++_rejected_as_parent;
+    return 0;
+  }
+
   if (SeenBefore(m)) {
 #ifdef DEBUG_PROCESS_NEW_MOLECULE
     cerr << "Seen before " << m.smiles() << '\n';
@@ -1527,7 +1576,7 @@ Options::ProcessNewMolecule(Molecule& m, const IWString& name1,
   }
 
   // Form a new name.
-  m << name1;
+  m << parent.name();
 
   m << " %% " << f2.name() << '.' << f2.ncon() << '.' << f2.natoms();
 
@@ -1819,7 +1868,7 @@ Options::Breed(SafedMolecule& m1, SafedMolecule& m2,
     }
   }
 
-  return ProcessNewMolecule(m, m1.name(), new_smiles, *f2,
+  return ProcessNewMolecule(m, m1, new_smiles, *f2,
                             m1.fragment_start_atom(f1_ndx), output);
 }
 
@@ -1885,7 +1934,7 @@ Options::MakeAllLibrary(const SafedMolecule& m,
         _fatal_error = true;
         return 0;
       }
-      rc += ProcessNewMolecule(newmol, m.name(), tmp, *f2,
+      rc += ProcessNewMolecule(newmol, m, tmp, *f2,
                                m.fragment_start_atom(source), output);
       if (_fatal_error || (max_make > 0 && rc >= max_make)) {
         break;

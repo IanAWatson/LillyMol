@@ -195,8 +195,8 @@ class Options {
   bool RingSystemsWithinLimit(Molecule& m) const;
   int PerformTest(Molecule& m, PerMoleculeArrays& data, const IWString& SAFE_smiles);
   void AccumulateFragmentStatistics(const resizable_array_p<Molecule>& components,
-                                    const IWString& parent_name);
-  void AccumulateFragmentStatistics(Molecule& m, const IWString& mname);
+                                    const PerMoleculeArrays& data);
+  void AccumulateFragmentStatistics(Molecule& m, const PerMoleculeArrays& data);
 
  public:
   int Initialise(Command_Line& cl);
@@ -725,7 +725,7 @@ Options::Process(Molecule& m, int hring, IWString_and_File_Descriptor& output) {
 
   // Preserve the original unchecked path and its statistics-writing order.
   if (!_max_rings_per_system && _stream_for_fragment_stats.is_open()) {
-    AccumulateFragmentStatistics(components, data.parent_name);
+    AccumulateFragmentStatistics(components, data);
   }
 
   static NatomsComparitor nac;
@@ -779,7 +779,7 @@ Options::Process(Molecule& m, int hring, IWString_and_File_Descriptor& output) {
 
   // Rejected parents must not contribute even partial library statistics.
   if (_max_rings_per_system && _stream_for_fragment_stats.is_open()) {
-    AccumulateFragmentStatistics(components, data.parent_name);
+    AccumulateFragmentStatistics(components, data);
   }
 
   if (_write_parent) {
@@ -825,9 +825,9 @@ Options::PerformTest(Molecule& m, PerMoleculeArrays& data, const IWString& SAFE_
 
 void
 Options::AccumulateFragmentStatistics(const resizable_array_p<Molecule>& components,
-                                      const IWString& parent_name) {
+                                      const PerMoleculeArrays& data) {
   for (Molecule* m : components) {
-    AccumulateFragmentStatistics(*m, parent_name);
+    AccumulateFragmentStatistics(*m, data);
   }
 }
 
@@ -851,7 +851,7 @@ TooManyNonRingAtoms(Molecule& m, int max_non_ring_atoms) {
 }
 
 void
-Options::AccumulateFragmentStatistics(Molecule& m, const IWString& mname) {
+Options::AccumulateFragmentStatistics(Molecule& m, const PerMoleculeArrays& data) {
   if (_max_atoms > 0 && m.natoms() > _max_atoms) {
     return;
   }
@@ -859,20 +859,61 @@ Options::AccumulateFragmentStatistics(Molecule& m, const IWString& mname) {
     return;
   }
 
-  // Save a copy.
-  IWString smi = m.smiles();
+  // Keep the order associated with this exact stored SMILES, before requesting
+  // unique SMILES (which can change the cached traversal).
+  const IWString smi = m.smiles();
+  const std::vector<atom_number_t> order(m.atom_order_in_smiles().begin(),
+                                       m.atom_order_in_smiles().end());
+  std::vector<int> counts(m.natoms());
+  for (int i = 0; i < m.natoms(); ++i) {
+    counts[i] = data.nbrs[InitialAtomNumber(m, i)].size();
+  }
 
-  const IWString& usmi = m.unique_smiles();
-  auto iter = _fragment.find(usmi);
+  // Include the original graph and a copy decorated with one dummy per cut.
+  // The base graph fixes the original isotope set; a fresh isotope separates
+  // dummy atoms from any existing wildcards, without arithmetic on isotopes.
+  IWString key = m.unique_smiles();
+  std::vector<int> used(m.natoms() + 2, 0);
+  for (int i = 0; i < m.natoms(); ++i) {
+    const isotope_t iso = m.isotope(i);
+    if (iso < used.size()) {
+      used[iso] = 1;
+    }
+  }
+  isotope_t marker = 1;
+  while (used[marker]) {
+    ++marker;
+  }
+  Molecule decorated(m);
+  for (int i = 0; i < m.natoms(); ++i) {
+    decorated.unset_all_implicit_hydrogen_information(i);
+    decorated.set_implicit_hydrogens_known(i, 0);
+    for (int j = 0; j < counts[i]; ++j) {
+      const atom_number_t dummy = decorated.natoms();
+      decorated.add(new Atom(0));
+      decorated.set_isotope(dummy, marker);
+      decorated.add_bond(i, dummy, SINGLE_BOND);
+    }
+  }
+  key << ' ' << decorated.unique_smiles();
+  auto iter = _fragment.find(key);
   if (iter == _fragment.end()) {
     dicer_data::DicerFragment proto;
     proto.set_n(1);
     proto.set_smi(smi.AsString());
-    proto.set_par(mname.AsString());
+    proto.set_par(data.parent_name.AsString());
+    for (int i = 0; i < static_cast<int>(order.size()); ++i) {
+      if (counts[order[i]] == 0) {
+        continue;
+      }
+      auto* ac = proto.add_ac();
+      ac->set_atom(i);
+      ac->set_count(counts[order[i]]);
+    }
     if (_isotope) {
       proto.set_iso(dicer_data::ATT);
     }
-    _fragment.emplace(usmi, std::move(proto));
+    _fragment.emplace(key, std::move(proto));
   } else {
     auto n = iter->second.n();
     iter->second.set_n(n + 1);

@@ -55,7 +55,18 @@ message DicerFragment {
   // Coordinate-free unique smiles. When attachment geometry is requested,
   // `smi` retains the coordinates and this field provides a topology key.
   optional string usmi = 9;
+
+  // SAFE attachment multiplicities. Atom indices refer to the atom order when
+  // reading `smi` (not `usmi`). Includes every attachment atom, with positive
+  // counts and no duplicate atom indices. Absent in legacy libraries, where
+  // each attachment isotope implies one connection.
+  repeated AttachmentCount ac = 10;
 };
+
+message AttachmentCount {
+  uint32 atom = 1;
+  uint32 count = 2;
+}
 
 message AttachmentGeometry {
   // Zero-based atom ordinal of the retained atom in DicerFragment.usmi.

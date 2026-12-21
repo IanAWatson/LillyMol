@@ -268,6 +268,7 @@ SafeFragment::SafeFragment() {
 
 void
 SafeFragment::Reset() {
+  _attachment_count.clear();
   _first_digit.resize_keep_storage(0);
   _ring_sizes.resize_keep_storage(0);
   _natoms = 0;
@@ -276,6 +277,61 @@ SafeFragment::Reset() {
   _distance = 0;
   _ok_to_select = 1;
   _m.set_name("");
+}
+
+void
+SafeFragment::ComputeAttachmentDistance() {
+  _distance = 0;
+  if (_ncon < 2) {
+    return;
+  }
+  for (int count : _attachment_count) {
+    if (count > 1) {
+      return;  // Two connections at the same atom have distance zero.
+    }
+  }
+  _distance = _natoms + 1;
+  for (int i = 0; i < _natoms; ++i) {
+    if (_attachment_count[i] == 0) {
+      continue;
+    }
+    for (int j = i + 1; j < _natoms; ++j) {
+      if (_attachment_count[j] != 0) {
+        _distance = std::min(_distance, _m.bonds_between(i, j));
+      }
+    }
+  }
+}
+
+int
+SafeFragment::ReadAttachmentCounts(const dicer_data::DicerFragment& proto) {
+  _attachment_count.assign(_natoms, 0);
+  _ncon = 0;
+  if (proto.ac().empty()) {
+    for (int i = 0; i < _natoms; ++i) {
+      _attachment_count[i] = IsAttachmentIsotope(_m.isotope(i), _attachment_isotope);
+      _ncon += _attachment_count[i];
+    }
+    return 1;
+  }
+  // Labels 11 through 99 are available. Check before summing or generating text.
+  constexpr uint32_t kMaxConnections = 89;
+  for (const auto& ac : proto.ac()) {
+    if (ac.atom() >= static_cast<uint32_t>(_natoms) || ac.count() == 0 ||
+        ac.count() > kMaxConnections) {
+      cerr << "SafeFragment::Build:invalid attachment count " << ac.ShortDebugString() << '\n';
+      return 0;
+    }
+    if (_attachment_count[ac.atom()] != 0 ||
+        !IsAttachmentIsotope(_m.isotope(ac.atom()), _attachment_isotope) ||
+        ac.count() > kMaxConnections - _ncon) {
+      cerr << "SafeFragment::Build:inconsistent attachment counts\n";
+      return 0;
+    }
+    _attachment_count[ac.atom()] = ac.count();
+    _ncon += ac.count();
+  }
+  return 1;
 }
 
 int
@@ -310,6 +366,24 @@ SafeFragment::Build(const const_IWSubstring& smi, isotope_t attachment_isotope) 
   IWString tmp;
   tmp.reserve(smiles.length());
   for (int i = 0; i < smiles.length(); ++i) {
+    if (smiles[i] == kOpenBracket) {
+      _attachment_count.push_back(0);
+      do {
+        tmp << smiles[i];
+      } while (smiles[i] != kCloseBracket && ++i < smiles.length());
+      continue;
+    }
+    if (std::isalpha(static_cast<unsigned char>(smiles[i])) || smiles[i] == '*') {
+      _attachment_count.push_back(0);
+      const char c = smiles[i];
+      tmp << c;
+      if (i + 1 < smiles.length() &&
+          ((c == 'C' && smiles[i + 1] == 'l') ||
+           (c == 'B' && smiles[i + 1] == 'r'))) {
+        tmp << smiles[++i];
+      }
+      continue;
+    }
     if (smiles[i] != kPercent) {
       tmp << smiles[i];
       continue;
@@ -326,6 +400,11 @@ SafeFragment::Build(const const_IWSubstring& smi, isotope_t attachment_isotope) 
       return 0;
     }
     seen[label] = true;
+    if (_attachment_count.empty()) {
+      cerr << "SafeFragment::Build:connection label without an atom\n";
+      return 0;
+    }
+    ++_attachment_count.back();
     _first_digit << (i + 1);
     i += 2;
   }
@@ -350,33 +429,18 @@ SafeFragment::Build(const const_IWSubstring& smi, isotope_t attachment_isotope) 
     _ring_sizes.add_if_not_already_present(r->size());
   }
 
-  int niso = 0;
-  for (int i = 0; i < _natoms; ++i) {
-    niso += IsAttachmentIsotope(_m.isotope(i), _attachment_isotope);
-  }
-  if (niso == 0) {
-    cerr << "SafeFragment::Build:no attachment isotopes '" << _smiles << "' from '" << smi << "'\n";
+  if (_attachment_count.size() != static_cast<size_t>(_natoms) || _ncon == 0) {
+    cerr << "SafeFragment::Build:invalid attachment positions\n";
     return 0;
   }
-
-  if (niso > 1) {
-    _distance = _natoms + 1;
-    for (int i = 0; i < _natoms; ++i) {
-      if (!IsAttachmentIsotope(_m.isotope(i), _attachment_isotope)) {
-        continue;
-      }
-
-      for (int j = i + 1; j < _natoms; ++j) {
-        if (!IsAttachmentIsotope(_m.isotope(j), _attachment_isotope)) {
-          continue;
-        }
-        const int d = _m.bonds_between(i, j);
-        if (d < _distance) {
-          _distance = d;
-        }
-      }
+  for (int i = 0; i < _natoms; ++i) {
+    if (_attachment_count[i] > 0 &&
+        !IsAttachmentIsotope(_m.isotope(i), _attachment_isotope)) {
+      cerr << "SafeFragment::Build:no attachment isotopes at connection atom " << i << '\n';
+      return 0;
     }
   }
+  ComputeAttachmentDistance();
 
   _mformula.Build(_m);
 
@@ -385,7 +449,7 @@ SafeFragment::Build(const const_IWSubstring& smi, isotope_t attachment_isotope) 
 
 int
 SafeFragment::ProcessSquareBracket(const IWString& smi, int &i, int& next_ring,
-                     IWString& destination) {
+                     int count, IWString& destination) {
   assert(smi[i] == kOpenBracket);
   destination << kOpenBracket;
   ++i;
@@ -395,22 +459,6 @@ SafeFragment::ProcessSquareBracket(const IWString& smi, int &i, int& next_ring,
     return 0;
   }
 
-  // Read the full isotope number: e.g. marker 1 must not match isotope 13.
-  const int isotope_start = i;
-  int isotope_end = i;
-  while (isotope_end < smi.length() &&
-         std::isdigit(static_cast<unsigned char>(smi[isotope_end]))) {
-    ++isotope_end;
-  }
-  isotope_t isotope = 0;
-  if (isotope_end > isotope_start) {
-    const_IWSubstring digits(smi.data() + isotope_start, isotope_end - isotope_start);
-    if (!digits.numeric_value(isotope)) {
-      return 0;
-    }
-  }
-  const bool got_isotope = IsAttachmentIsotope(isotope, _attachment_isotope);
-
   for ( ;i < smi.length(); ++i) {
     destination << smi[i];
     if (smi[i] == kCloseBracket) {
@@ -418,19 +466,20 @@ SafeFragment::ProcessSquareBracket(const IWString& smi, int &i, int& next_ring,
     }
   }
 
-  if (got_isotope) {
+  if (count > 0) {
     // Skip over any ring closures already present.
     for ( ; (i + 1) < smi.length() && std::isdigit(smi[i + 1]); ++i) {
       destination << smi[i + 1];
     }
-    if (next_ring > 99) {
-      cerr << "SafeFragment::ProcessSquareBracket:no available two-digit ring label\n";
-      return 0;
+    for (int j = 0; j < count; ++j) {
+      if (next_ring > 99) {
+        cerr << "SafeFragment::ProcessSquareBracket:no available two-digit ring label\n";
+        return 0;
+      }
+      destination << kPercent;
+      _first_digit << destination.length();
+      destination << next_ring++;
     }
-    destination << '%';
-    _first_digit << destination.length();
-    destination << next_ring;
-    ++next_ring;
   }
 
   return 1;
@@ -471,33 +520,14 @@ SafeFragment::Build(const dicer_data::DicerFragment& proto, isotope_t attachment
   }
   // cerr << "SafeFragment::build:smiles " << smi << " natoms " << _natoms << '\n';
 
-  _ncon = 0;
-  for (int i = 0; i < _natoms; ++i) {
-    _ncon += IsAttachmentIsotope(_m.isotope(i), _attachment_isotope);
-  }
-  if (_ncon == 0) {
-    cerr << "SafeFragment::Build:no attachment isotopes '" << smi << "' from '" <<
-            proto.ShortDebugString() << "'\n";
+  if (!ReadAttachmentCounts(proto)) {
     return 0;
   }
-
-  if (_ncon > 1) {
-    _distance = _natoms + 1;
-    for (int i = 0; i < _natoms; ++i) {
-      if (!IsAttachmentIsotope(_m.isotope(i), _attachment_isotope)) {
-        continue;
-      }
-      for (int j = i + 1; j < _natoms; ++j) {
-        if (!IsAttachmentIsotope(_m.isotope(j), _attachment_isotope)) {
-          continue;
-        }
-        const int d = _m.bonds_between(i, j);
-        if (d < _distance) {
-          _distance = d;
-        }
-      }
-    }
+  if (_ncon == 0) {
+    cerr << "SafeFragment::Build:no attachment isotopes " << proto.ShortDebugString() << '\n';
+    return 0;
   }
+  ComputeAttachmentDistance();
 
   // The smiles that is read does not have the %nn ring opening/closing motifs.
   // We insert those after the isotopic labels.
@@ -505,14 +535,21 @@ SafeFragment::Build(const dicer_data::DicerFragment& proto, isotope_t attachment
   IWString tmp;
   tmp.reserve(smi.length() + 9);
   int next_ring = 11;
+  int atom = 0;
   for (int i = 0; i < smi.length(); ++i) {
     const char c = smi[i];
     if (c == kOpenBracket) {
-      if (!ProcessSquareBracket(smi, i, next_ring, tmp)) {
+      if (!ProcessSquareBracket(smi, i, next_ring, _attachment_count[atom++], tmp)) {
         return 0;
       }
     } else {
       tmp << c;
+      if (std::isalpha(static_cast<unsigned char>(c)) || c == '*') {
+        const int symbol_length = _m.atomic_symbol(atom++).length();
+        for (int j = 1; j < symbol_length; ++j) {
+          tmp << smi[++i];
+        }
+      }
     }
   }
 

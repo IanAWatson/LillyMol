@@ -2,6 +2,7 @@
 #define MOLECULE_TOOLS_SAFE_GENERATE_LIB_H_
 
 #include <algorithm>
+#include <vector>
 
 #include "Molecule_Lib/molecule.h"
 #include "Molecule_Lib/path.h"
@@ -57,6 +58,9 @@ class SafeFragment {
     // A list of ring sizes.
     resizable_array<int> _ring_sizes;
 
+    // Number of cut bonds at each atom (in molecule order).
+    std::vector<int> _attachment_count;
+
     // Number of connections (ring openings) in the fragment.
     int _ncon;
 
@@ -70,8 +74,10 @@ class SafeFragment {
 
   // Private functions
     void Reset();
+    void ComputeAttachmentDistance();
+    int ReadAttachmentCounts(const dicer_data::DicerFragment& proto);
     int ProcessSquareBracket(const IWString& smi, int &i, int& next_ring,
-                     IWString& destination);
+                     int count, IWString& destination);
 
   public:
     SafeFragment();

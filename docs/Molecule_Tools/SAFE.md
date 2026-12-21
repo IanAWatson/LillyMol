@@ -289,6 +289,48 @@ will enforce more similar structures being formed.
 Then follows specification of the molecule filter that is applied to the product
 molecules before writing.
 
+### Multiple connections on one atom
+
+New libraries written by `mol2SAFE -S` contain `ac` records specifying how many
+cut bonds were attached to each atom. The atom index is zero-based in the
+**stored `smi` string**, not the parent molecule or a separately canonicalized
+SMILES. Each attachment atom has one record, including atoms with a single cut:
+
+```text
+smi: "[7OH2]" par: "dimethyl_ether" n: 1 ac { atom: 0 count: 2 }
+```
+
+Protobuf text output may omit `atom: 0`, since zero is its default value.
+
+The oxygen fragment from `COC` has two connections even though only one atom
+carries an isotope. `safe_generate -j 7` uses the count to add two SAFE labels.
+The normal product hydrogen correction also applies to SAFE output (`-s`), so
+replacing this oxygen with a two-connection nitrogen can yield `CNC` with valid
+valence. The same counts are used by random, exhaustive and breeding modes.
+
+When `ac` records are present, they explicitly identify the attachment atoms;
+isotopes on other atoms do not create additional connections. Referenced atoms
+must carry the attachment isotope selected by `-j` (or a nonzero isotope in
+legacy all-isotope mode). Invalid atom indices, duplicate records, zero counts
+and counts exceeding the available SAFE labels are rejected during library loading.
+
+Library accumulation distinguishes fragments with different attachment counts,
+even when their labelled SMILES are identical. Equivalent arrangements under
+atom reordering or molecular symmetry are accumulated together. This uses a
+canonical key formed from the original fragment and a temporary copy decorated
+with one dummy atom per cut bond. The dummy atoms are not stored in the library
+or added to generated products.
+
+The attachment distance is the shortest bond distance between connection sites.
+Two connections on the same atom have distance zero. Parent SAFE strings derive
+these sites from their actual connection labels, so unrelated isotope labels do
+not affect the distance.
+
+Libraries without `ac` remain readable: each matching isotopically labelled atom
+is interpreted as one connection. They cannot recover multiplicities that were
+not stored; regenerate them with `mol2SAFE` to enable these replacements. Updated
+LillyMol binaries are required to read the new textproto field.
+
 ### Candidate selection and input requirements
 
 Exhaustive generation tries each library fragment at **every eligible source

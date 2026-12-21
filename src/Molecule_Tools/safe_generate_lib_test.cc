@@ -95,7 +95,8 @@ TEST(TestAttachmentIsotope, SafeInputIgnoresOtherLabels) {
 
   SafeFragment legacy;
   ASSERT_TRUE(legacy.Build("[13CH3][7CH2]%10CC[7CH2]%11[15NH2]"));
-  EXPECT_EQ(legacy.distance(), 1);
+  // SAFE labels identify the endpoints, even in legacy all-isotope mode.
+  EXPECT_EQ(legacy.distance(), 3);
 }
 
 TEST(TestAttachmentIsotope, LibraryOnlyAddsConnectionsAtSelectedIsotope) {
@@ -319,6 +320,78 @@ TEST(TestFragmentMetadata, RejectsDisconnectedFragments) {
   proto.set_smi("[1NH]CC");
   ASSERT_TRUE(fragment.Build(proto, 1));
   EXPECT_EQ(fragment.ncon(), 1);
+}
+
+TEST(TestAttachmentCounts, MultipleConnectionsAtOneAtom) {
+  SafeFragment source;
+  ASSERT_TRUE(source.Build("[7O]%10%12", 7));
+  EXPECT_EQ(source.ncon(), 2);
+  EXPECT_EQ(source.distance(), 0);
+
+  dicer_data::DicerFragment proto;
+  proto.set_smi("[7NH3]");
+  auto* ac = proto.add_ac();
+  ac->set_atom(0);
+  ac->set_count(2);
+  SafeFragment replacement;
+  ASSERT_TRUE(replacement.Build(proto, 7));
+  EXPECT_EQ(replacement.ncon(), 2);
+  EXPECT_EQ(replacement.distance(), 0);
+  EXPECT_EQ(replacement.smiles(), "[7NH3]%11%12");
+  IWString smiles;
+  ASSERT_TRUE(source.SameNumbers(replacement, smiles));
+  EXPECT_EQ(smiles, "[7NH3]%10%12");
+
+  // Old libraries retain their one-connection-per-labelled-atom meaning.
+  proto.clear_ac();
+  ASSERT_TRUE(replacement.Build(proto, 7));
+  EXPECT_EQ(replacement.ncon(), 1);
+  EXPECT_EQ(replacement.smiles(), "[7NH3]%11");
+}
+
+TEST(TestAttachmentCounts, CountsUseSmilesOrderNotRecordOrder) {
+  dicer_data::DicerFragment proto;
+  proto.set_smi("Cl[7CH2]CC[7CH2][13CH3]");
+  auto* ac = proto.add_ac();
+  ac->set_atom(4);
+  ac->set_count(1);
+  ac = proto.add_ac();
+  ac->set_atom(1);
+  ac->set_count(1);
+  SafeFragment fragment;
+  ASSERT_TRUE(fragment.Build(proto, 7));
+  EXPECT_EQ(fragment.ncon(), 2);
+  EXPECT_EQ(fragment.distance(), 3);
+  EXPECT_EQ(fragment.smiles(), "Cl[7CH2]%11CC[7CH2]%12[13CH3]");
+  proto.mutable_ac(1)->set_count(2);
+  ASSERT_TRUE(fragment.Build(proto, 7));
+  EXPECT_EQ(fragment.ncon(), 3);
+  EXPECT_EQ(fragment.distance(), 0);
+  EXPECT_EQ(fragment.smiles(), "Cl[7CH2]%11%12CC[7CH2]%13[13CH3]");
+}
+
+TEST(TestAttachmentCounts, RejectInvalidMetadata) {
+  for (const auto& [atom, count] : {std::pair<uint32_t, uint32_t>{0, 0},
+                                  {2, 1}, {1, 1}, {0, 90}, {0, 4294967295u}}) {
+    dicer_data::DicerFragment proto;
+    proto.set_smi("[7NH2][13CH3]");
+    auto* ac = proto.add_ac();
+    ac->set_atom(atom);
+    ac->set_count(count);
+    SafeFragment fragment;
+    EXPECT_FALSE(fragment.Build(proto, 7)) << atom << ' ' << count;
+  }
+  dicer_data::DicerFragment proto;
+  proto.set_smi("[7CH3][7CH3]");
+  auto* ac = proto.add_ac();
+  ac->set_count(1);
+  ac = proto.add_ac();
+  ac->set_count(1);
+  SafeFragment fragment;
+  EXPECT_FALSE(fragment.Build(proto, 7));  // Duplicate atom.
+  proto.mutable_ac(0)->set_count(89);
+  proto.mutable_ac(1)->set_atom(1);
+  EXPECT_FALSE(fragment.Build(proto, 7));  // Total exceeds available labels.
 }
 
 }  // namespace

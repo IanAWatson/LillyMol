@@ -4494,3 +4494,11 @@ py_test(
     args = ["$(location :grep_molecule)"],
     data = [":grep_molecule"],
 )
+
+py_test(
+    name = "safe_attachment_counts_test",
+    size = "small",
+    srcs = ["safe_attachment_counts_test.py"],
+    args = ["$(location :mol2SAFE)", "$(location :safe_generate)"],
+    data = [":mol2SAFE", ":safe_generate"],
+)

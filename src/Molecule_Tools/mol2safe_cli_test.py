@@ -1,4 +1,6 @@
 """Optional ring-system complexity and numbering guards for mol2SAFE."""
+import json
+import re
 import pathlib
 import subprocess
 import sys
@@ -24,6 +26,45 @@ class SafeRingGuards(unittest.TestCase):
             capture_output=True, text=True, check=False, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
         return result, self._library.read_text()
+
+    def records(self, text):
+        # These fixtures contain ordinary SMILES and one-line textprotos.
+        result = []
+        for line in text.splitlines():
+            smi = json.loads(re.search(r'smi: ("[^"\\]*(?:\\.[^"\\]*)*")', line)[1])
+            count = int(re.search(r'\bn: (\d+)', line)[1])
+            attachments = {}
+            for record in re.findall(r'ac \{([^}]*)\}', line):
+                atom = re.search(r'atom: (\d+)', record)
+                n = int(re.search(r'count: (\d+)', record)[1])
+                attachments[int(atom[1]) if atom else 0] = n
+            result.append((smi, count, attachments))
+        return result
+
+    def test_attachment_multiplicities_distinguish_identical_fragments(self):
+        _, library = self.run_tool("CNC secondary\nCN(C)C tertiary\nN(C)C repeated\n")
+        nitrogen = [r for r in self.records(library) if 'N' in r[0]]
+        self.assertEqual(sorted((n, ac[0]) for _, n, ac in nitrogen), [(1, 3), (2, 2)])
+        methyl = [r for r in self.records(library) if 'C' in r[0]]
+        self.assertEqual(len(methyl), 1)
+        self.assertEqual(methyl[0][1:], (7, {0: 1}))
+
+    def test_attachment_keys_handle_symmetry_and_different_positions(self):
+        _, library = self.run_tool(
+            "OC(O)C(O)C(O)CO first\n"
+            "OCC(O)C(O)C(O)O reversed\n"
+            "OCC(O)(O)C(O)CO internal\n")
+        carbon = [r for r in self.records(library) if 'C' in r[0]]
+        self.assertEqual(len(carbon), 2, library)
+        self.assertEqual(sorted(n for _, n, _ in carbon), [1, 2])
+        self.assertTrue(all(sorted(ac.values()) == [1, 1, 1, 2]
+                            for _, _, ac in carbon))
+
+    def test_attachment_indices_follow_stored_smiles(self):
+        _, library = self.run_tool("CC(O)CCN forward\nNCCC(O)C reverse\n")
+        carbon = [r for r in self.records(library) if 'C' in r[0]]
+        self.assertEqual(len(carbon), 1, library)
+        self.assertEqual(carbon[0], ("C[7CH2]C[7CH3]", 2, {1: 1, 3: 1}))
 
     def test_small_molecule_default_is_unchanged(self):
         molecule = "COc1ccccc1 anisole\n"

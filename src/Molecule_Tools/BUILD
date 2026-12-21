@@ -1895,6 +1895,7 @@ cc_binary(
         "retrosynthesis.cc",
     ],
     deps = [
+        ":mformula",
         ":reaction_context",
         ":retrosynthesis_noop",
         ":retrosynthesis_cc_proto",

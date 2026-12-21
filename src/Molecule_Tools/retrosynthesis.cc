@@ -35,6 +35,7 @@
 #include "Molecule_Lib/molecule_to_query.h"
 #include "Molecule_Lib/rxn_file.h"
 #include "Molecule_Lib/smiles.h"
+#include "Molecule_Tools/mformula.h"
 #include "Molecule_Tools/retrosynthesis_noop.h"
 #include "Molecule_Lib/standardise.h"
 #include "Molecule_Tools/reaction_context.h"
@@ -147,6 +148,11 @@ static int reaction_name_is_path_name = 0;
 
 static extending_resizable_array<int> acc_nhits;
 
+// -X prescreen=<on|off>. On by default. Off runs every search, for comparison.
+static int prescreen_enabled = 1;
+static int64_t prescreen_checked = 0;
+static int64_t prescreen_rejected = 0;
+
 static int regressionFlag = 0;
 
 /*
@@ -250,6 +256,25 @@ class Reaction_With_Stats : public IWReaction
   {
     return _matches_found;
   }
+
+  // Element prescreen. Element counts of the query atoms of the first reagent,
+  // built once when the reaction is created.
+  void
+  build_query_formula(Molecule& reagent, const int* include_atom)
+  {
+    _query_formula.set_consider_aromatic(0);
+    _query_formula.set_include_hydrogens(0);
+    _query_formula.Build(reagent, include_atom);
+  }
+
+  const mformula::MFormula&
+  query_formula() const
+  {
+    return _query_formula;
+  }
+
+ private:
+  mformula::MFormula _query_formula;
 };
 
 Reaction_With_Stats::Reaction_With_Stats()
@@ -539,7 +564,12 @@ class Set_of_Reactions
 
   IW_STL_Hash_Map_int* _id_to_ndx;
 
+  //  Element prescreen. Element counts of the molecule being processed.
+  mformula::MFormula _target_formula;
+
   //  private functions
+
+  void _build_target_formula(Molecule& m);
 
   int _determine_number_reactions();
 
@@ -1189,6 +1219,22 @@ Set_of_Reactions::_build(const const_IWSubstring& buffer,
 
     t->set_do_not_perceive_symmetry_equivalent_matches(1);
 
+    // Element prescreen. Only the first reagent is searched, and its query atoms
+    // are those whose atom map is included.
+    {
+      ISIS_RXN_FILE_Molecule& reagent0 = rxn.reagent(0);
+      const int n0 = reagent0.natoms();
+      std::unique_ptr<int[]> include(new int[n0]);
+      for (int j = 0; j < n0; ++j) {
+        const int amap = reagent0.atom_map(j);
+        include[j] = (amap > 0 && amap <= highest_atom_map_number &&
+                      include_atom_map[amap])
+                         ? 1
+                         : 0;
+      }
+      t->build_query_formula(reagent0, include.get());
+    }
+
     _rxn[r].add(t.release());
 
     _id_to_ndx[r][rxn.name()] = _rxn[r].number_elements() - 1;
@@ -1197,12 +1243,24 @@ Set_of_Reactions::_build(const const_IWSubstring& buffer,
   return 1;
 }
 
+void
+Set_of_Reactions::_build_target_formula(Molecule& m) {
+  if (!prescreen_enabled) {
+    return;
+  }
+  _target_formula.set_consider_aromatic(0);
+  _target_formula.set_include_hydrogens(0);
+  _target_formula.Build(m);
+}
+
 int
 Set_of_Reactions::process(Molecule& m, Molecule_to_Match& target,
                           IWString_and_File_Descriptor& output)
 {
   int* already_reacted = new_int(_number_reactions);
   std::unique_ptr<int[]> free_already_reacted(already_reacted);
+
+  _build_target_formula(m);
 
   for (int r = _max_radius; r >= 0; --r) {
     if (_rxn[r].empty()) {
@@ -1225,6 +1283,8 @@ Set_of_Reactions::process(Molecule& m, Molecule_to_Match& target, const int radi
   const int nr = _rxn[radius].number_elements();
 
   int rc = 0;
+
+  _build_target_formula(m);
 
   IW_STL_Hash_Set all_smiles_formed;
 
@@ -1636,6 +1696,18 @@ Set_of_Reactions::_process(Molecule& m, Molecule_to_Match& target, const int rad
   Substructure_Results sresults;
 
   // cerr << "Reaction has " << rxn->number_sidechains() << " sidechains\n";
+
+  // Element prescreen. If the query has more atoms of some element than the target
+  // has, the search cannot match, so it is not run.
+  if (prescreen_enabled) {
+    ++prescreen_checked;
+    if (!rxn->query_formula().IsElementSubset(_target_formula)) {
+      ++prescreen_rejected;
+      acc_nhits[0]++;
+      return 0;
+    }
+  }
+
   uint32_t nhits = rxn->substructure_search(target, sresults);
 
   acc_nhits[nhits]++;
@@ -2434,6 +2506,9 @@ display_misc_dash_X_options(int rc) {
   cerr << " -X noop=<drop|keep|warn>  decompositions where the target is itself a "
           "precursor: drop (default) removes them, keep writes them, warn writes and "
           "reports them. Chirality-only matches are always reported\n";
+  cerr << " -X prescreen=<on|off>  before searching a template, skip it if the element "
+          "counts of its query exceed those of the target (default on). Off runs every "
+          "search\n";
   cerr << " -X rpt=<n>      report progress every <n> molecules processed\n";
   cerr << " -X relaxncon      template atoms match atoms with at least as many "
           "connections, rather than exactly the same number; hydrogen counts are unchanged\n";
@@ -2716,6 +2791,16 @@ retrosynthesis(int argc, char** argv)
         report_fname = x;
         if (verbose) {
           cerr << "Report written to '" << report_fname << "'\n";
+        }
+      } else if (x.starts_with("prescreen=")) {
+        x.remove_leading_chars(10);
+        if (x == "on") {
+          prescreen_enabled = 1;
+        } else if (x == "off") {
+          prescreen_enabled = 0;
+        } else {
+          cerr << "-X prescreen= must be on or off\n";
+          return 1;
         }
       } else if (x.starts_with("noop=")) {
         x.remove_leading_chars(5);
@@ -3187,6 +3272,11 @@ retrosynthesis(int argc, char** argv)
       (noop_exact_matches || noop_chirality_only_matches)) {
     cerr << "noop: " << noop_exact_matches << " exact and " << noop_chirality_only_matches
          << " chirality-only decompositions where the target is a precursor\n";
+  }
+
+  if (verbose && prescreen_enabled) {
+    cerr << "prescreen: checked " << prescreen_checked << " rejected "
+         << prescreen_rejected << " searches avoided\n";
   }
 
   if (immediate_exit) {

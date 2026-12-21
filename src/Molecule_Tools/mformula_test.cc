@@ -147,4 +147,59 @@ TEST(TestMFormulaHydrogens, SubstitutedSupersetHasAtLeastTheQueryCounts) {
   EXPECT_LT(candidate_h[kHydrogenAromatic], query_h[kHydrogenAromatic]);
 }
 
+// Element counts only, as used by the retrosynthesis prescreen.
+mformula::MFormula
+ElementFormula(const IWString& smiles) {
+  Molecule m;
+  EXPECT_TRUE(m.build_from_smiles(smiles));
+
+  mformula::MFormula formula;
+  formula.set_consider_aromatic(0);
+  formula.set_include_hydrogens(0);
+  EXPECT_TRUE(formula.Build(m));
+  return formula;
+}
+
+TEST(TestMFormulaElementSubset, SubsetWhenEveryCountIsAtMost) {
+  EXPECT_TRUE(ElementFormula("c1ccccc1O").IsElementSubset(ElementFormula("Oc1ccccc1C")));
+  EXPECT_TRUE(ElementFormula("CC").IsElementSubset(ElementFormula("CCO")));
+}
+
+TEST(TestMFormulaElementSubset, NotSubsetWhenAnElementIsMissing) {
+  EXPECT_FALSE(
+      ElementFormula("c1ccccc1Cl").IsElementSubset(ElementFormula("Oc1ccccc1")));
+}
+
+TEST(TestMFormulaElementSubset, NotSubsetWhenAnElementCountIsTooSmall) {
+  EXPECT_FALSE(ElementFormula("CC(=O)N").IsElementSubset(ElementFormula("CCO")));
+  EXPECT_FALSE(ElementFormula("NN").IsElementSubset(ElementFormula("NC")));
+}
+
+TEST(TestMFormulaElementSubset, AromaticAndAliphaticAreTheSame) {
+  EXPECT_TRUE(
+      ElementFormula("c1ccccc1").IsElementSubset(ElementFormula("C1=CC=CC=C1")));
+  EXPECT_TRUE(
+      ElementFormula("C1=CC=CC=C1").IsElementSubset(ElementFormula("c1ccccc1")));
+}
+
+TEST(TestMFormulaElementSubset, OtherElementsAreCounted) {
+  EXPECT_FALSE(ElementFormula("B").IsElementSubset(ElementFormula("CC")));
+  EXPECT_TRUE(ElementFormula("B").IsElementSubset(ElementFormula("B.C")));
+}
+
+// Only the atoms with include_atom set are counted.
+TEST(TestMFormulaElementSubset, IncludeArrayRestrictsTheCounts) {
+  Molecule m;
+  EXPECT_TRUE(m.build_from_smiles("CCO"));
+  const int include[] = {1, 1, 0};
+
+  mformula::MFormula formula;
+  formula.set_consider_aromatic(0);
+  formula.set_include_hydrogens(0);
+  EXPECT_TRUE(formula.Build(m, include));
+
+  EXPECT_TRUE(ElementFormula("CC").IsElementSubset(formula));
+  EXPECT_FALSE(ElementFormula("CCO").IsElementSubset(formula));
+}
+
 }  // namespace

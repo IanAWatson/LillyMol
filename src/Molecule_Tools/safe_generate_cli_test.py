@@ -171,6 +171,34 @@ class AttachmentIsotopes(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(len(result.stdout.splitlines()), 1, result.stderr)
 
+    def test_breeding_samples_all_equally_close_donors(self):
+        self._input.write_text(
+            "[1CH3]%10.[1CH2]%10CO source\n"
+            "[1NH2]%10.C[1CH]%10%11.[1OH]%11 donor\n")
+        result = self.run_tool("-j", "1", "-I", "-Y", "SMARTS:[1CH3]",
+                               "-Y", "SMARTS:[1N]", "-Y", "SMARTS:[1O]",
+                               mode="b", limit=20, library=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        source_products = {line.split()[0] for line in result.stdout.splitlines()
+                           if " source " in line}
+        self.assertEqual(source_products, {"NCCO", "OCCO"}, result.stdout)
+
+    def test_breeding_preserves_closest_size_preference(self):
+        for donor, expected in (
+                ("[1NH2]%10.C[1CH]%10%11.[1NH]%11CC", {1, 3}),
+                ("[1NH2]%10.C[1C]%10%11%12.[1O]%11C.[1NH]%12CC", {2})):
+            with self.subTest(donor=donor):
+                self._input.write_text(
+                    "C[1CH2]%10.[1CH2]%10CCO source\n" + donor + " donor\n")
+                result = self.run_tool("-j", "1", "-I", "-x", "extra=1",
+                                       "-x", "fewer=1", "-Y", "SMARTS:[CH3]-[1CH2]",
+                                       "-Y", "SMARTS:[1N]", "-Y", "SMARTS:[1O]",
+                                       mode="b", limit=20, library=False)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                donor_sizes = {int(line.rsplit('.', 1)[1])
+                               for line in result.stdout.splitlines() if " source " in line}
+                self.assertEqual(donor_sizes, expected, result.stdout)
+
     def test_query_no_match_is_fatal(self):
         self._input.write_text(
             "[1CH3]%10.[1CH2]%10CC first\n"

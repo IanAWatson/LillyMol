@@ -1664,6 +1664,7 @@ Options::SelectFragments(SafedMolecule& m1, const SafedMolecule& m2,
   // Find the fragment in `m2` closest to atoms_in_f1.
   f2 = -1;
   int min_diff = std::numeric_limits<int>::max();
+  uint32_t tied = 0;
   for (int i : m2.Candidates(ncon1)) {
     const SafeFragment* f = m2.fragment(i);
     if (!OkDifferences(*m1.fragment(f1), *f)) {
@@ -1674,6 +1675,14 @@ Options::SelectFragments(SafedMolecule& m1, const SafedMolecule& m2,
     if (d < min_diff) {
       min_diff = d;
       f2 = i;
+      tied = 1;
+    } else if (d == min_diff) {
+      // Reservoir sampling: every equally close candidate has probability 1/k
+      // of replacing the current selection, where k is the number of ties seen.
+      std::uniform_int_distribution<uint32_t> choose(1, ++tied);
+      if (choose(_rng) == 1) {
+        f2 = i;
+      }
     }
   }
 

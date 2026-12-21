@@ -347,6 +347,13 @@ in which case that parent is skipped and processing continues. These are
 fragment-level restrictions: matching one atom selects or protects its entire
 fragment.
 
+Breeding prefers the eligible donor fragment with the smallest absolute atom-count
+difference from the fragment being replaced. Equally close donors are selected
+with equal probability using reservoir sampling, rather than taking the first in
+input order. This also applies to equally close smaller and larger donors when
+both changes are permitted. All configured fragment constraints still apply.
+The selection uses one pass and constant extra memory.
+
 Random generation (`-n`) requires a nonempty library. Breeding (`-b`) requires at
 least two retained input molecules. Unsupported `atom_type` and `etrans` config
 fields cause an error. Apply preprocessing and element transformations to the

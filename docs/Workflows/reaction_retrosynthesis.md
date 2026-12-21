@@ -183,7 +183,7 @@ line starts. The output is the same either way. Its options are:
 | `-tmpdir`, `--tmpdir` | directory for temporary files (default: the current directory) |
 | `-c`, `--min-change` | skip reactions with fewer than N changed atoms |
 | `-E`, `--exact-connections` | require the template's exact connection count |
-| `-m`, `--matched ISO` | label template-matched target atoms with isotope ISO |
+| `-m`, `--matched ISO` | label template-matched target atoms with isotope ISO in the SMIRKS records (default 1, always on) |
 | `--retro-args` | pass further options to `retrosynthesis`, e.g. `--retro-args='-i do=5'`. With `-thr`, `do=` applies to each part of the file, not the whole file |
 | `-v`, `--verbose` | print a summary and `retrosynthesis` messages to stderr |
 

@@ -162,6 +162,10 @@ class SafedMolecule {
       return _frag[ndx];
     }
 
+    atom_number_t fragment_start_atom(int ndx) const {
+      return _frag_start_atom[ndx];
+    }
+
     int SetupRng(int min_atoms, int max_atoms);
     const std::vector<int>& Candidates(int ncon) const;
 
@@ -629,11 +633,10 @@ class Options {
 
     uint64_t _new_molecules_formed;
     uint64_t _rejected_by_bad_valence;
-    uint64_t _rejected_for_adjacencies;
     uint64_t _rejected_by_discard_queries;
     uint64_t _rejected_by_seen_before;
     uint64_t _rejected_by_filter;
-    uint64_t _rejected_by_adjacent_atoms;
+    uint64_t _rejected_by_new_bonds;
 
   // Private functions.
     int ReadLibrary(IWString& fname);
@@ -663,7 +666,7 @@ class Options {
     int OkFormulaDifference(const SafeFragment& f1, const SafeFragment& f2) const;
     int ProcessNewMolecule(Molecule& m, const IWString& name1,
                         const IWString& safe_smiles,
-                        const SafeFragment& f2,
+                        const SafeFragment& f2, atom_number_t first_atom,
                         IWString_and_File_Descriptor& output);
 
     int Breed(IWString_and_File_Descriptor& output);
@@ -745,11 +748,10 @@ Options::Options() {
 
   _new_molecules_formed = 0;
   _rejected_by_bad_valence = 0;
-  _rejected_for_adjacencies = 0;
   _rejected_by_discard_queries = 0;
   _rejected_by_seen_before = 0;
   _rejected_by_filter = 0;
-  _rejected_by_adjacent_atoms = 0;
+  _rejected_by_new_bonds = 0;
 }
 
 int
@@ -1267,13 +1269,12 @@ Options::Report(std::ostream& output) const {
 
   output << "Options: generated " << _new_molecules_formed << " molecules\n";
   output << _rejected_by_bad_valence << " _rejected_by_bad_valence\n";
-  output << _rejected_for_adjacencies << " rejected for adjacent heteroatoms\n";
   if (_discard_if_match.size() > 0) {
     output << _rejected_by_discard_queries << " _rejected_by_discard_queries\n";
   }
   output << _rejected_by_seen_before << " _rejected_by_seen_before\n";
   output << _rejected_by_filter << " _rejected_by_filter\n";
-  output << _rejected_by_adjacent_atoms << " _rejected_by_adjacent_atoms\n";
+  output << _rejected_by_new_bonds << " rejected for newly formed bonds\n";
 
   if (_number_from_breeding > 0) {
     output << "Breed " << _number_from_breeding << " molecules\n";
@@ -1458,61 +1459,14 @@ Options::Generate(SafedMolecule& m, const int f1_ndx, const SafeFragment& f2,
     return 0;
   }
 
-  return ProcessNewMolecule(newm, m.name(), tmp, f2, output);
-}
-
-bool
-UndesirableAdjacencies(Molecule& m) {
-  m.compute_aromaticity_if_needed();
-
-  for (const Bond* b : m.bond_list()) {
-    if (b->is_aromatic()) {
-      continue;
-    }
-
-    if (! b->is_single_bond()) {
-      continue;
-    }
-
-    atom_number_t a1 = b->a1();
-    atom_number_t a2 = b->a2();
-
-    atomic_number_t z1 = m.atomic_number(a1);
-    atomic_number_t z2 = m.atomic_number(a2);
-
-    if (z1 == 6 && z2 == 6) {
-      continue;
-    }
-
-    // Adjacent heteratoms always bad.
-    if (z1 != 6 && z2 != 6) {
-      return true;
-    }
-
-    // Make sure that a1 is a carbon.
-    if (z1 != 6) {
-      std::swap(a1, a2);
-      std::swap(z1, z2);
-    }
-
-    if (z2 == 7 || z2 == 8) {
-      continue;
-    }
-
-    if ((z2 == 9 || z2 == 17 || z2 == 35 || z2 == 53) &&
-        ! m.is_aromatic(a1)) {
-      return true;
-    }
-  }
-
-  // no problems found.
-  return false;
+  return ProcessNewMolecule(newm, m.name(), tmp, f2,
+                            m.fragment_start_atom(f1_ndx), output);
 }
 
 int
 Options::ProcessNewMolecule(Molecule& m, const IWString& name1,
                         const IWString& safe_smiles,
-                        const SafeFragment& f2,
+                        const SafeFragment& f2, atom_number_t first_atom,
                         IWString_and_File_Descriptor& output) {
   if (!output.write_if_buffer_holds_more_than(4096)) {
     _fatal_error = true;
@@ -1535,8 +1489,11 @@ Options::ProcessNewMolecule(Molecule& m, const IWString& name1,
     return 0;
   }
 
-  if (UndesirableAdjacencies(m)) {
-    ++_rejected_for_adjacencies;
+  if (!NewBondsOk(m, first_atom, f2.natoms())) {
+#ifdef DEBUG_PROCESS_NEW_MOLECULE
+    cerr << m.smiles() << ' ' << m.name() << " adjacent bonds\n";
+#endif
+    ++_rejected_by_new_bonds;
     return 0;
   }
 
@@ -1554,14 +1511,6 @@ Options::ProcessNewMolecule(Molecule& m, const IWString& name1,
     cerr << "Filtered\n";
 #endif
     ++_rejected_by_filter;
-    return 0;
-  }
-
-  if (!BondsOk(m, _attachment_isotope)) {
-#ifdef DEBUG_PROCESS_NEW_MOLECULE
-    cerr << m.smiles() << ' ' << m.name() << " adjacent bonds\n";
-#endif
-    ++_rejected_by_adjacent_atoms;
     return 0;
   }
 
@@ -1870,7 +1819,8 @@ Options::Breed(SafedMolecule& m1, SafedMolecule& m2,
     }
   }
 
-  return ProcessNewMolecule(m, m1.name(), new_smiles, *f2, output);
+  return ProcessNewMolecule(m, m1.name(), new_smiles, *f2,
+                            m1.fragment_start_atom(f1_ndx), output);
 }
 
 int
@@ -1935,7 +1885,8 @@ Options::MakeAllLibrary(const SafedMolecule& m,
         _fatal_error = true;
         return 0;
       }
-      rc += ProcessNewMolecule(newmol, m.name(), tmp, *f2, output);
+      rc += ProcessNewMolecule(newmol, m.name(), tmp, *f2,
+                               m.fragment_start_atom(source), output);
       if (_fatal_error || (max_make > 0 && rc >= max_make)) {
         break;
       }

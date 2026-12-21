@@ -354,10 +354,22 @@ starting molecules with `mol2SAFE`; `safe_generate` rejects `-l`, `-c`, `-g`
 and `-T`, which older versions accepted without applying them. Changing the graph
 after conversion requires rebuilding its SAFE encoding.
 
-The existing undesirable-adjacency check is now enforced: candidates containing
-adjacent heteroatoms connected by a non-aromatic single bond, or non-aromatic
-carbon–halogen single bonds, are rejected. This check examines the whole product,
-including unchanged regions. The separate attachment-bond checks also apply.
+Chemistry checks apply only to **newly formed bonds** joining the replacement
+fragment to the remainder of the parent. The inserted fragment occupies a known
+range of product atom numbers, so bonds crossing that range are identified
+without relying on isotope labels. Bonds within the library fragment, unchanged
+parent bonds, and other SAFE connections in the parent are not rechecked.
+Consequently, existing sulfonamides, phosphates, aliphatic fluorides and other
+features do not automatically prevent unrelated substitutions.
+
+New N–N, N–O and O–O single bonds are rejected, as are new alkyl C–Cl, C–Br and
+C–I bonds. The attachment rules allow C–F, phosphate P–O and sulfonamide S–N
+bonds, as well as ordinary carbon linkages and aryl carbon–halogen bonds.
+These rules apply in random, exhaustive and breeding modes.
+
+Valence checks, discard queries (`-X` or `discard_if_match`) and the configured
+molecule filter still examine the whole product. Use these filters when an
+undesired feature anywhere in the molecule should cause rejection.
 
 Duplicate detection stores accepted products only, and normalizes attachment
 isotopes first when `-I` is specified. Products differing only in attachment

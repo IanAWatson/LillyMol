@@ -394,4 +394,41 @@ TEST(TestAttachmentCounts, RejectInvalidMetadata) {
   EXPECT_FALSE(fragment.Build(proto, 7));  // Total exceeds available labels.
 }
 
+TEST(TestNewBonds, OnlyTheReplacementBoundaryIsChecked) {
+  struct Case {
+    const char* smiles;
+    int first;
+    int natoms;
+    bool expected;
+  };
+  for (const Case& c : std::vector<Case>{
+      {"[7NH2][7NH][7CH2][7CH3]", 3, 1, true}, // Unchanged labelled N-N.
+      {"CNOC", 3, 1, true},                    // Unchanged N-O.
+      {"CNNC", 1, 2, true},                    // Internal library N-N.
+      {"CNNC", 0, 2, false},                   // Newly formed N-N.
+      {"CNOC", 0, 2, false},                   // Newly formed N-O.
+      {"COOC", 0, 2, false},                   // Newly formed O-O.
+      {"CS(=O)(=O)NC", 4, 2, true},            // New sulfonamide S-N.
+      {"CSNC", 2, 2, false},                   // New S-N without S=O.
+      {"COP(=O)(O)O", 0, 2, true},             // New phosphate O-P.
+      {"FCCN", 3, 1, true},                    // Unchanged alkyl fluoride.
+      {"CF", 1, 1, true},                      // New C-F is allowed.
+      {"CCl", 1, 1, false},                    // New alkyl chloride.
+      {"Clc1ccccc1", 0, 1, true}}) {           // New aryl chloride.
+    SCOPED_TRACE(c.smiles);
+    Molecule m;
+    ASSERT_TRUE(m.build_from_smiles(c.smiles));
+    EXPECT_EQ(safe_generate::NewBondsOk(m, c.first, c.natoms), c.expected);
+  }
+}
+
+TEST(TestAttachmentCounts, LabelsAfterBranchesReferToTheBranchAnchor) {
+  SafeFragment fragment;
+  ASSERT_TRUE(fragment.Build("C[7S](=O)(=O)%10", 7));
+  EXPECT_EQ(fragment.ncon(), 1);
+  ASSERT_TRUE(fragment.Build("C[7C](O)([7CH2]%11)%10", 7));
+  EXPECT_EQ(fragment.ncon(), 2);
+  EXPECT_EQ(fragment.distance(), 1);
+}
+
 }  // namespace

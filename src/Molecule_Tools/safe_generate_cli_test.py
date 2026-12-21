@@ -300,13 +300,43 @@ class AttachmentIsotopes(unittest.TestCase):
             result = self.run_tool("-C", self.config(text))
             self.assertNotEqual(result.returncode, 0)
 
-    def test_adjacent_heteroatoms_are_actually_rejected(self):
-        self._input.write_text("[1CH3]%10.[1CH2]%10CNOC parent\n")
+    def test_unchanged_chemistry_is_preserved(self):
         self._library.write_text('smi: "[1NH2]" par: "amine"\n')
-        result = self.run_tool("-j", "1", "-v")
+        for suffix in ("CNOC", "CS(=O)(=O)NC", "COP(=O)(O)O", "C(F)(F)F", "CCl"):
+            self._input.write_text(f"[1CH3]%10.[1CH2]%10{suffix} parent\n")
+            for mode in ("e", "n"):
+                with self.subTest(suffix=suffix, mode=mode):
+                    result = self.run_tool("-j", "1", "-Y", "SMARTS:[1CH3]",
+                                           "-v", mode=mode, limit=1)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(len(result.stdout.splitlines()), 1, result.stderr)
+                    self.assertIn("0 rejected for newly formed bonds", result.stderr)
+
+    def test_other_safe_connections_are_not_rechecked(self):
+        self._input.write_text("[1CH3]%10.[1CH2]%10[1NH]%11.[1O]%11C parent\n")
+        self._library.write_text('smi: "[1NH2]" par: "amine"\n')
+        result = self.run_tool("-j", "1", "-Y", "SMARTS:[1CH3]", "-v")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout, "")
-        self.assertIn("1 rejected for adjacent heteroatoms", result.stderr)
+        self.assertEqual(len(result.stdout.splitlines()), 1, result.stderr)
+        self.assertIn("0 rejected for newly formed bonds", result.stderr)
+
+    def test_new_bond_chemistry(self):
+        for source, replacement, accepted in (
+                ("[1CH3]%10.[1NH]%10C", "[1NH2]", False),
+                ("[1CH3]%10.[1NH]%10C", "[1OH]", False),
+                ("[1CH3]%10.[1O]%10C", "[1OH]", False),
+                ("C[1CH2]%10.[1CH3]%10", "[1Cl]", False),
+                ("C[1CH2]%10.[1CH3]%10", "[1F]", True),
+                ("C[1S](=O)(=O)%10.[1CH3]%10", "[1NH2]", True),
+                ("CO[1P](=O)(O)%10.[1CH3]%10", "[1OH]", True)):
+            with self.subTest(source=source, replacement=replacement):
+                self._input.write_text(source + " parent\n")
+                self._library.write_text(f'smi: "{replacement}" par: "replacement"\n')
+                result = self.run_tool("-j", "1", "-Y", "SMARTS:[1CH3]", "-v")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(len(result.stdout.splitlines()), int(accepted), result.stderr)
+                self.assertIn(f"{int(not accepted)} rejected for newly formed bonds",
+                              result.stderr)
 
     def test_parent_output_also_works_for_exhaustive(self):
         result = self.run_tool("-j", "1", "-p")

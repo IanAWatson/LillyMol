@@ -145,9 +145,13 @@ class SafeFragment {
     int SameNumbers(const SafeFragment& f2, IWString& new_smiles) const;
 };
 
-// Examines all bonds in `m` and returns false if we find bonds that should
-// be rejected.
+// Check labelled bonds throughout a molecule (legacy helper).
 int BondsOk(Molecule& m, isotope_t attachment_isotope = 0);
+
+// The replacement contains natoms atoms starting at first_atom in the product.
+// Only bonds crossing its boundary are newly formed. Check these irrespective
+// of isotope labels, leaving all other parent and library chemistry untouched.
+int NewBondsOk(Molecule& m, atom_number_t first_atom, int natoms);
 
 }  // namespace safe_generate
 

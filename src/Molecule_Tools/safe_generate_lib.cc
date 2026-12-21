@@ -11,6 +11,8 @@ namespace safe_generate {
 constexpr char kPercent = '%';
 constexpr char kOpenBracket = '[';
 constexpr char kCloseBracket = ']';
+constexpr char kOpenParen = '(';
+constexpr char kCloseParen = ')';
 
 using std::cerr;
 
@@ -32,107 +34,75 @@ IsSulfonamide(const Molecule& m, atom_number_t s, atom_number_t n) {
   return 0;
 }
 
+// Shared policy for a proposed attachment bond. Existing chemistry elsewhere
+// in the product is deliberately not considered here.
+static bool
+AttachmentBondOk(Molecule& m, const Bond& bond) {
+  if (bond.is_aromatic() || !bond.is_single_bond()) {
+    return true;
+  }
+  atom_number_t a1 = bond.a1();
+  atom_number_t a2 = bond.a2();
+  atomic_number_t z1 = m.atomic_number(a1);
+  atomic_number_t z2 = m.atomic_number(a2);
+  if (z1 > z2) {
+    std::swap(a1, a2);
+    std::swap(z1, z2);
+  }
+  if (z1 == 6 && z2 == 6) {
+    return true;
+  }
+  if (z2 == 7 || z2 == 8 || z2 == 9) {
+    // C-N, C-O and C-F are allowed; N-N, N-O and O-O are not.
+    return z1 == 6;
+  }
+  if (z2 == 17 || z2 == 35 || z2 == 53) {
+    return z1 == 6 && m.is_aromatic(a1);
+  }
+  if (z2 == lillymol::kSulphur) {
+    if (z1 == 7) {
+      return IsSulfonamide(m, a2, a1);
+    }
+    return z1 == 6;
+  }
+  if (z2 == 15) {
+    return z1 == 6 || z1 == 8;
+  }
+  return false;
+}
+
 int
 BondsOk(Molecule& m, isotope_t attachment_isotope) {
   m.compute_aromaticity_if_needed();
-
   for (const Bond* b : m.bond_list()) {
-    // We don't form new rings, so ignore all ring bonds.
-    if (b->nrings()) {
+    if (b->nrings() ||
+        !IsAttachmentIsotope(m.isotope(b->a1()), attachment_isotope) ||
+        !IsAttachmentIsotope(m.isotope(b->a2()), attachment_isotope)) {
       continue;
     }
-    if (! b->is_single_bond()) {
-      continue;
-    }
-
-    atom_number_t a1 = b->a1();
-    atom_number_t a2 = b->a2();
-
-    // Bonds are only formed with isotopes
-    if (!IsAttachmentIsotope(m.isotope(a1), attachment_isotope) ||
-        !IsAttachmentIsotope(m.isotope(a2), attachment_isotope)) {
-      continue;
-    }
-
-    atomic_number_t z1 = m.atomic_number(a1);
-    atomic_number_t z2 = m.atomic_number(a2);
-    // Carbon-Carbon always OK.
-    if (z1 == 6 && z2 == 6) {
-      continue;
-    }
-
-    // All NN or OO bonds fail
-    if (z1 == 7 && z2 == 7) {
+    if (!AttachmentBondOk(m, *b)) {
       return 0;
     }
-    if (z1 == 8 && z2 == 8) {
-      return 0;
-    }
-    // S-O bonds fail
-    if (z1 == 8 && z2 == 16) {
-      return 0;
-    }
-    if (z1 == 16 && z2 == 8) {
-      return 0;
-    }
-
-    // One atom must be a carbon.
-    if (z1 > z2) {
-      std::swap(a1, a2);
-      std::swap(z1, z2);
-    }
-
-    // All #6-F bonds are OK.
-    if (z2 == 9) {
-      if (z1 == 6) {
-        continue;
-      } else {
-        return 0;
-      }
-    }
-
-    // #6-#7 and #6-#8 are OK.
-    if (z2 == 7 || z2 == 8) {
-      continue;
-    }
-
-    // reject alkyl halides.
-    if (z2 == 17 || z2 == 35 || z2 == 53) {
-      if (m.is_aromatic(a1)) {  // aromatic attachments OK.
-        continue;
-      } else {
-        return 0;
-      }
-    }
-
-    if (z2 == lillymol::kSulphur) {
-      if (z1 == 7) {
-        if (IsSulfonamide(m, a2, a1)) {
-          continue;
-        } else {
-          return 0;
-        }
-      }
-
-      if (z1 == 6 || z1 == 8) {
-        continue;
-      } else {
-        return 0;
-      }
-    }
-
-    // P-O bonds are OK.
-    if (z2 == 15) {
-      if (z1 == 8 || z1 == 6) {
-        continue;
-      } else {
-        return 0;
-      }
-    }
-
-    return 0;
   }
+  return 1;
+}
 
+int
+NewBondsOk(Molecule& m, atom_number_t first_atom, int natoms) {
+  assert(first_atom >= 0 && natoms > 0 && first_atom + natoms <= m.natoms());
+  m.compute_aromaticity_if_needed();
+  const atom_number_t end = first_atom + natoms;
+  for (atom_number_t a = first_atom; a < end; ++a) {
+    for (const Bond* b : m[a]) {
+      const atom_number_t other = b->other(a);
+      if (other >= first_atom && other < end) {
+        continue;  // An internal bond in the replacement fragment.
+      }
+      if (!AttachmentBondOk(m, *b)) {
+        return 0;
+      }
+    }
+  }
   return 1;
 }
 
@@ -365,9 +335,25 @@ SafeFragment::Build(const const_IWSubstring& smi, isotope_t attachment_isotope) 
   bool seen[100] = {};
   IWString tmp;
   tmp.reserve(smiles.length());
+  // A connection label following a branch refers to its anchor atom.
+  atom_number_t current_atom = INVALID_ATOM_NUMBER;
+  std::vector<atom_number_t> branches;
   for (int i = 0; i < smiles.length(); ++i) {
+    if (smiles[i] == kOpenParen) {
+      branches.push_back(current_atom);
+    } else if (smiles[i] == kCloseParen) {
+      if (branches.empty()) {
+        cerr << "SafeFragment::Build:unmatched branch close\n";
+        return 0;
+      }
+      current_atom = branches.back();
+      branches.pop_back();
+    } else if (smiles[i] == '.') {
+      current_atom = INVALID_ATOM_NUMBER;
+    }
     if (smiles[i] == kOpenBracket) {
       _attachment_count.push_back(0);
+      current_atom = _attachment_count.size() - 1;
       do {
         tmp << smiles[i];
       } while (smiles[i] != kCloseBracket && ++i < smiles.length());
@@ -375,6 +361,7 @@ SafeFragment::Build(const const_IWSubstring& smi, isotope_t attachment_isotope) 
     }
     if (std::isalpha(static_cast<unsigned char>(smiles[i])) || smiles[i] == '*') {
       _attachment_count.push_back(0);
+      current_atom = _attachment_count.size() - 1;
       const char c = smiles[i];
       tmp << c;
       if (i + 1 < smiles.length() &&
@@ -400,11 +387,11 @@ SafeFragment::Build(const const_IWSubstring& smi, isotope_t attachment_isotope) 
       return 0;
     }
     seen[label] = true;
-    if (_attachment_count.empty()) {
+    if (current_atom == INVALID_ATOM_NUMBER) {
       cerr << "SafeFragment::Build:connection label without an atom\n";
       return 0;
     }
-    ++_attachment_count.back();
+    ++_attachment_count[current_atom];
     _first_digit << (i + 1);
     i += 2;
   }

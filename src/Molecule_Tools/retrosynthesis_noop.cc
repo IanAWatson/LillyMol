@@ -1,49 +1,76 @@
 #include "Molecule_Tools/retrosynthesis_noop.h"
 
-#include <vector>
-
 #include "Molecule_Lib/smiles.h"
 
-Noop_Match
-IsNoopDecomposition(const Molecule& parent, const Molecule& result) {
-  Molecule target(parent);
-  target.reset_all_atom_map_numbers();
+Noop_Target::Noop_Target(const Molecule& target)
+    : _natoms(target.natoms()), _chiral(target.chiral_centres() > 0) {
+  // unique_smiles() is not const, and the copy is needed for the chirality-free form.
+  Molecule copy(target);
+  _usmi = copy.unique_smiles();
 
-  Molecule whole(result);
-  whole.reset_all_atom_map_numbers();
-
-  resizable_array_p<Molecule> frags;
-  whole.create_components(frags);
-
-  std::vector<Molecule*> candidates;
-  candidates.push_back(&whole);
-  for (int i = 0; i < frags.number_elements(); ++i) {
-    candidates.push_back(frags[i]);
+  if (!_chiral) {
+    _usmi_no_chirality = _usmi;
+    return;
   }
 
-  const IWString target_smi = target.unique_smiles();
-  for (Molecule* c : candidates) {
-    if (c->unique_smiles() == target_smi) {
+  // The guard restores the global setting when it goes out of scope.
+  Temporarily_Set_Include_Chiral_Info_in_Smiles no_chirality(0);
+  copy.invalidate_smiles();
+  _usmi_no_chirality = copy.unique_smiles();
+}
+
+Noop_Match
+IsNoopDecomposition(const Noop_Target& target, Molecule& result,
+                    const IWString& result_usmi) {
+  if (result_usmi == target.usmi()) {
+    return Noop_Match::kExact;
+  }
+
+  // A fragment can only be the target if the result has more than one fragment,
+  // and at least as many atoms as the target. Otherwise the whole result is the
+  // only candidate, and it has already been compared.
+  resizable_array_p<Molecule> frags;
+  if (result.number_fragments() > 1 && target.natoms() <= result.natoms()) {
+    result.create_components(frags);
+  }
+
+  for (int i = 0; i < frags.number_elements(); ++i) {
+    if (frags[i]->unique_smiles() == target.usmi()) {
       return Noop_Match::kExact;
     }
   }
 
-  // whole holds every chiral centre of every fragment, so this is the full test.
-  if (target.chiral_centres() == 0 && whole.chiral_centres() == 0) {
+  // result holds every chiral centre of every fragment, so this is the full test.
+  if (!target.chiral() && result.chiral_centres() == 0) {
     return Noop_Match::kNone;
   }
 
   // Compare again with chirality excluded. The guard restores the global setting
-  // when it goes out of scope. invalidate_smiles() forces regeneration.
-  Temporarily_Set_Include_Chiral_Info_in_Smiles no_chirality(0);
-  target.invalidate_smiles();
-  const IWString target_smi_nc = target.unique_smiles();
-  for (Molecule* c : candidates) {
-    c->invalidate_smiles();
-    if (c->unique_smiles() == target_smi_nc) {
-      return Noop_Match::kChiralityOnly;
+  // when it goes out of scope. The cached smiles of result and its fragments were
+  // made with chirality excluded, so they are discarded before the next use.
+  Noop_Match answer = Noop_Match::kNone;
+  {
+    Temporarily_Set_Include_Chiral_Info_in_Smiles no_chirality(0);
+    result.invalidate_smiles();
+    if (result.unique_smiles() == target.usmi_no_chirality()) {
+      answer = Noop_Match::kChiralityOnly;
+    }
+    for (int i = 0; answer == Noop_Match::kNone && i < frags.number_elements(); ++i) {
+      frags[i]->invalidate_smiles();
+      if (frags[i]->unique_smiles() == target.usmi_no_chirality()) {
+        answer = Noop_Match::kChiralityOnly;
+      }
     }
   }
+  result.invalidate_smiles();
 
-  return Noop_Match::kNone;
+  return answer;
+}
+
+Noop_Match
+IsNoopDecomposition(const Molecule& parent, const Molecule& result) {
+  const Noop_Target target(parent);
+  Molecule copy(result);
+  const IWString result_usmi(copy.unique_smiles());
+  return IsNoopDecomposition(target, copy, result_usmi);
 }

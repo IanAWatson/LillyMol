@@ -13,6 +13,7 @@
 #include <iostream>
 #include <set>
 #include <limits>
+#include <optional>
 #include <memory>
 #include <vector>
 
@@ -1671,6 +1672,12 @@ Set_of_Reactions::_process(Molecule& m, Molecule_to_Match& target, const int rad
 
   _molecules_deconstructed_at_radius[radius]++;
 
+  // The target's smiles are the same for every decomposition of this molecule.
+  std::optional<Noop_Target> noop_target;
+  if (noop_mode != Noop_Mode::kKeep) {
+    noop_target.emplace(m);
+  }
+
   for (uint32_t i = 0; i < nhits; ++i) {
     Molecule result;
     //  cerr << " processing embedding " << *sresults.embedding(i) << endl;
@@ -1679,7 +1686,8 @@ Set_of_Reactions::_process(Molecule& m, Molecule_to_Match& target, const int rad
       return 0;
     }
 
-    const IWString& thisSmi = result.unique_smiles();
+    // A copy, as the no-op check may change the smiles cache of result.
+    const IWString thisSmi(result.unique_smiles());
     if (usmi_here.contains(thisSmi)) {
       continue;
     }
@@ -1687,7 +1695,7 @@ Set_of_Reactions::_process(Molecule& m, Molecule_to_Match& target, const int rad
     usmi_here.insert(thisSmi);
 
     if (noop_mode != Noop_Mode::kKeep) {
-      const Noop_Match nm = IsNoopDecomposition(m, result);
+      const Noop_Match nm = IsNoopDecomposition(*noop_target, result, thisSmi);
       if (nm == Noop_Match::kExact) {
         noop_exact_matches++;
       } else if (nm == Noop_Match::kChiralityOnly) {

@@ -10,8 +10,9 @@ Every option also has a long form: --set, --min-support, --radii,
 --template-dir, --unmatched, --threads (or -j, --jobs), --tmpdir, --binary,
 --verbose, --retro-args, --matched, --min-change, --exact-connections.
 
---matched=ISO labels the target atoms matched by each template with isotope
-ISO in the SMIRKS records (retrosynthesis -X matched=ISO).
+The target atoms matched by each template are labelled with an isotope in the
+SMIRKS records (retrosynthesis -X matched=ISO). The label is on by default,
+with isotope 1. --matched=ISO uses a different isotope.
 
 --min-change=N skips reactions with fewer than N changed atoms, not counting
 atoms that disappear (retrosynthesis -X minchange=N). Zero, the default, uses
@@ -166,9 +167,9 @@ def parse_args(argv):
                       metavar="N",
                       help="skip reactions with fewer than N changed atoms, not counting "
                       "atoms that disappear")
-  parser.add_argument("-m", "--matched", type=parse_isotope, default=None, metavar="ISO",
+  parser.add_argument("-m", "--matched", type=parse_isotope, default=1, metavar="ISO",
                       help="label atoms matched by the template with isotope ISO in the "
-                      "SMIRKS records")
+                      "SMIRKS records; default: %(default)s")
   parser.add_argument("-E", "--exact-connections", action="store_true",
                       help="require query atoms to have exactly the connection count "
                       "of the template (retrosynthesis default); otherwise the count "
@@ -288,7 +289,6 @@ def run_task(runner, binary, targets, radius, chunk, template_file, byte_range,
       "-P", "UST:AZUCORS", "-u", "reac", "-X", "smirks", "-X", "nsmfp",
       "-X", "report=" + files.report,
       "-U", files.unmatched,
-      "-X", "matched=1"
   ]
   if start > 0:
     command += ["-i", "seek=%d" % start]
@@ -415,8 +415,7 @@ def main(argv):
 
   extra_args = [] if args.exact_connections else ["-X", "relaxncon"]
   extra_args += list(args.retro_args)
-  if args.matched is not None:
-    extra_args += ["-X", "matched=%d" % args.matched]
+  extra_args += ["-X", "matched=%d" % args.matched]
   if args.min_change:
     extra_args += ["-X", "minchange=%d" % args.min_change]
 

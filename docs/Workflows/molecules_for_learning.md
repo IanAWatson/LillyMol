@@ -25,7 +25,7 @@ Several LillyMol tools can generate new molecules from a starting set. They use
 very different strategies, and it is usually worth trying more than one method.
 
 | Tool | Strategy | Behaviour | Typical scale |
-| ---- | -------- | --------- | ------------- |
+| -------------------------------- | -------------------------- | ---------------------- | -------------------- |
 | [medchem_wizard](/docs/Molecule_Tools/medchemwizard.md) | reaction-driven transformations | exhaustive, deterministic | moderate |
 | [minor_changes](/docs/Molecule_Tools/minor_changes.md) | small local edits to one molecule | exhaustive | moderate |
 | [random_molecular_permutations](/docs/Molecule_Tools/random_molecular_permutations.md) | larger random edits from fragment rules | stochastic | tunable |

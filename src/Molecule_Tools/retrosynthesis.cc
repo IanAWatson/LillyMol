@@ -1447,6 +1447,24 @@ WriteProto(const IWString& smiles, const retros::Output& proto,
 // -X smirks: also write each decomposition as a reaction SMILES, without maps.
 static int write_smirks_without_atom_maps = 0;
 
+// Writes `reaction` with reactants and products exchanged: a>>b is written as
+// b>>a, and a>c>b as b>c>a. Anything that is not reactants>agents>products is
+// written unchanged. The pieces are written directly, with no temporary strings.
+static void
+WriteReversedReactionSmiles(const IWString& reaction,
+                            IWString_and_File_Descriptor& output) {
+  const_IWSubstring reagents, agents, products;
+  int i = 0;
+  if (!reaction.nextword_single_delimiter(reagents, i, '>') ||
+      !reaction.nextword_single_delimiter(agents, i, '>') ||
+      !reaction.nextword_single_delimiter(products, i, '>') ||
+      i != reaction.length()) {
+    output << reaction;
+    return;
+  }
+  output << products << '>' << agents << '>' << reagents;
+}
+
 int
 do_output(Molecule& parent, Molecule& result, const IWString& reaction_family,
           Reaction_With_Stats& rxn, const int radius,
@@ -1502,7 +1520,8 @@ do_output(Molecule& parent, Molecule& result, const IWString& reaction_family,
       output << precursors.unique_smiles() << ">>" << target.unique_smiles() << ' '
              << desc << " SMIRKS\n";
       if (rxn.reaction_smiles().length() > 0) {
-        output << rxn.reaction_smiles() << ' ' << desc << " REACTION\n";
+        WriteReversedReactionSmiles(rxn.reaction_smiles(), output);
+        output << ' ' << desc << " REACTION\n";
       }
     }
   }

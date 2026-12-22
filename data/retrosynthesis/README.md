@@ -1,7 +1,7 @@
 # Retrosynthesis data
 
 This directory holds reaction collections for building retrosynthesis templates.
-These templates are used by [retrosynthesis](../../docs/Workflows/reaction_retrosynthesis.md).
+These templates are used by [retrosynthesis](../../docs/Molecule_Tools/retrosynthesis.md).
 
 Reaction templates from different sources should be stored in separate directories:
 
@@ -181,7 +181,7 @@ directory:
 
 ```
 $LILLYMOL_HOME/contrib/bin/retrosynthesis_driver.py -s <collection> [-S 2] \
-  -r 1,2,3 -t <template_dir> -U unmatched.smi targets.smi > decompositions.textproto
+  -r 1,2,3 -t <template_dir> -U unmatched.smi targets.smi > decompositions.txt
 ```
 
 `-s` is required. `-S` is the minimum support, default 2, and must match a set of

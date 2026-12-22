@@ -638,9 +638,9 @@ Remove substituents and label the core atoms.
 Remove atoms identified by a query.
 
 ## retrosynthesis
-[Worked workflow: recorded reactions to single-step retrosynthesis](Workflows/reaction_retrosynthesis.md).
-
-Infrastructure. Part of reaction informatics.
+[Single-step retrosynthesis](Molecule_Tools/retrosynthesis.md): run the driver
+with prepared reaction templates to generate possible precursors. The guide also
+explains how to build the template library.
 
 ## rgroup
 Yet another R group utilitiy [rgroup](Molecule_Tools/rgroup.md). This is the most supported of the

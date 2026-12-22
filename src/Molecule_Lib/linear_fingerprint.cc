@@ -2,6 +2,7 @@
 #include <iostream>
 
 #include "linear_fingerprint.h"
+#include "path.h"
 
 #include "Foundational/iwmisc/misc.h"
 
@@ -27,7 +28,7 @@ Options::Options ()
   return;
 }
 
-LinearFpStatus::LinearFpStatus(const Options& opt, const Molecule& m,
+LinearFpStatus::LinearFpStatus(const Options& opt, Molecule& m,
     const int * include_atom,
     const atom_type_t * atype,
     Sparse_Fingerprint_Creator& sfc) :
@@ -49,6 +50,27 @@ LinearFpStatus::LinearFpStatus(const Options& opt, const Molecule& m,
   _bond_magic2 = 351;
   _bond_magic3 = 6001;
   _bond_magic4 = 52;
+
+  if (_options._bond_typing != 0) {
+    _ring_membership = m.ring_membership();
+  }
+  if (_options._bond_typing & static_cast<uint32_t>(BondTyping::kSmallestRing)) {
+    _smallest_ring_size.resize(_nedges, 0);
+    for (const Bond* b : _bond_list) {
+      if (b->nrings() == 0) {
+        continue;
+      }
+      int smallest = 0;
+      for (const Ring* ring : m.sssr_rings()) {
+        if (ring->contains_bond(b->a1(), b->a2()) &&
+            (smallest == 0 || ring->number_elements() < smallest)) {
+          smallest = ring->number_elements();
+        }
+      }
+      _smallest_ring_size[b->bond_number()] = smallest;
+    }
+  }
+
 
   if (_options._check_coverage)
     _coverage = new_int(_matoms);
@@ -155,22 +177,38 @@ LinearFpStatus::DebugPrint(std::ostream& output) const {
 
 uint64_t
 LinearFpStatus::_BondHash(const Bond& b) const {
-  if (b.is_aromatic())
-    return _bond_magic4;
+  uint64_t result;
+  if (b.is_aromatic()) {
+    result = _bond_magic4;
+  } else if (b.is_single_bond()) {
+    result = _bond_magic1;
+  } else if (b.is_double_bond()) {
+    result = _bond_magic2;
+  } else if (b.is_triple_bond()) {
+    result = _bond_magic3;
+  } else {
+    cerr << "LinearFpStatus:_BondHash:what kind of bond ";
+    b.debug_print(cerr);
+    result = 1;
+  }
 
-  if (b.is_single_bond())
-    return _bond_magic1;
-
-  if (b.is_double_bond())
-    return _bond_magic2;
-
-  if (b.is_triple_bond())
-    return _bond_magic3;
-
-  cerr << "LinearFpStatus:_BondHash:what kind of bond ";
-  b.debug_print(cerr);
-
-  return 1;
+  // Separate weights distinguish the contributions of each selected property.
+  if ((_options._bond_typing & static_cast<uint32_t>(BondTyping::kRing)) &&
+      !b.is_aromatic() && b.nrings() > 0) {
+    result += 100003;
+  }
+  if (_options._bond_typing & static_cast<uint32_t>(BondTyping::kSmallestRing)) {
+    result += 1000003ULL * _smallest_ring_size[b.bond_number()];
+  }
+  if (_options._bond_typing & static_cast<uint32_t>(BondTyping::kRingCount)) {
+    result += 10000019ULL * b.nrings();
+  }
+  if ((_options._bond_typing & static_cast<uint32_t>(BondTyping::kInterRing)) &&
+      b.nrings() == 0 && _ring_membership[b.a1()] > 0 &&
+      _ring_membership[b.a2()] > 0) {
+    result += 100000007;
+  }
+  return result;
 }
 
 void

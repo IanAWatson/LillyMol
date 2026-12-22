@@ -70,7 +70,11 @@ usage(int rc)
   cerr << R"(Computes linear path fingerprints
  -r <rad>      minimum path length (def 0)
  -R <rad>      maximum path length (def 7)
- -P ...        atom type specification
+ -b <type>     repeatable bond properties: btype (default), ring, sring, nrings, interring
+               ring: nonaromatic ring/chain; sring/nrings: SSSR size/count
+               interring: non-ring bond joining two ring atoms (any aromaticity)
+ -P ...        atom type specification (default UST:Y; UST:Z for atomic number)
+               individual bonds: -r 1 -R 1 -P UST:Z -b ring
  -J <tag>      tag for fingerprints
  -f            function as a TDT filter
  -X <fname>    look for bits in <fname> and provide explanations
@@ -121,10 +125,8 @@ LinearFingerprint(Molecule & m,
 {
   Sparse_Fingerprint_Creator sfc;
 
-  // A single atom molecule would produce zero bits, or two atoms in different fragments...
-  if (! linear_fp_gen.Fingerprint(m, nullptr, atype, sfc)) {
-    cerr << "LinearFingerprintGenerator:fingerprinting failed " << m.smiles() << " ignored\n";
-  }
+  // An empty fingerprint is legitimate when no paths meet the length limits.
+  linear_fp_gen.Fingerprint(m, nullptr, atype, sfc);
 
   if (gather_molecule_statistics)
     GatherStatistics(m);
@@ -269,7 +271,7 @@ LinearFingerprint(const char * fname, FileType input_type,
 int
 LinearFingerprint(int argc, char ** argv)
 {
-  Command_Line cl(argc, argv, "E:A:K:lg:i:J:P:vfr:R:ysB:cxw");
+  Command_Line cl(argc, argv, "E:A:K:lg:i:J:P:vfr:R:ysB:cxwb:");
 
   DisplayDashHelpIfRequested(cl, 'J', fingerprint_writer::DisplayFingerprintWriterOptions);
 
@@ -303,8 +305,8 @@ LinearFingerprint(int argc, char ** argv)
   int min_length = 0;
   if (cl.option_present('r'))
   {
-    if (cl.value('r', min_length) || min_length < 1) {
-      cerr << "The min atom pair radius (-r) must be > 0\n";
+    if (! cl.value('r', min_length) || min_length < 0) {
+      cerr << "The minimum path length (-r) must be >= 0\n";
       return 1;
     }
 
@@ -379,6 +381,21 @@ LinearFingerprint(int argc, char ** argv)
   }
 
   LinearFingerprintGenerator linear_fp_gen;
+  for (int i = 0; i < cl.option_count('b'); ++i) {
+    const_IWSubstring b = cl.string_value('b', i);
+    if (b == "ring") {
+      linear_fp_gen.add_bond_typing(linear_fingerprint::BondTyping::kRing);
+    } else if (b == "sring") {
+      linear_fp_gen.add_bond_typing(linear_fingerprint::BondTyping::kSmallestRing);
+    } else if (b == "nrings") {
+      linear_fp_gen.add_bond_typing(linear_fingerprint::BondTyping::kRingCount);
+    } else if (b == "interring") {
+      linear_fp_gen.add_bond_typing(linear_fingerprint::BondTyping::kInterRing);
+    } else if (b != "btype" && b != "order") {
+      cerr << "Unrecognised bond typing '" << b << "'; use btype, ring, sring, nrings or interring\n";
+      return 1;
+    }
+  }
   linear_fp_gen.set_min_length(min_length);
   linear_fp_gen.set_max_length(max_length);
   if (cl.option_present('y')) {

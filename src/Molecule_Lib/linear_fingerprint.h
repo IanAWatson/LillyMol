@@ -11,12 +11,20 @@ namespace linear_fingerprint {
 
 using atom_type_t = std::uint64_t;
 
+// Aromatic bonds always form a separate category. Ring mode additionally
+// distinguishes cyclic and acyclic nonaromatic bonds of each order.
+enum class BondTyping : uint32_t {
+  kOrder = 0, kRing = 1, kSmallestRing = 2, kRingCount = 4, kInterRing = 8
+};
+
 namespace internal {
 
 // There are two classes for linear fingerprinting. One public
 // and one internal. Both need a common set of optional behaviours.
 struct Options
 {
+  uint32_t _bond_typing = 0;
+
   // Min and max path length - in bonds.
   int _min_length;
   int _max_length;
@@ -60,6 +68,8 @@ class LinearFpStatus {
 
     // For each bond, indexed by bond number, the invariant used.
     uint64_t * _bond_constant;
+    std::vector<int> _smallest_ring_size;
+    const int* _ring_membership = nullptr;
 
     // For each bond, is it in the current path or not
     int * _bond_in_path;
@@ -146,7 +156,7 @@ class LinearFpStatus {
     int DebugPrint(std::ostream& output) const;
     
   public:
-    LinearFpStatus(const Options& options, const Molecule& m,
+    LinearFpStatus(const Options& options, Molecule& m,
                    const int * include_atom,
                    const atom_type_t * atype,
                    Sparse_Fingerprint_Creator& sfp);
@@ -172,6 +182,9 @@ class LinearFingerprintGenerator {
 
   public:
     LinearFingerprintGenerator();
+
+    void set_bond_typing(BondTyping s) { _options._bond_typing = static_cast<uint32_t>(s); }
+    void add_bond_typing(BondTyping s) { _options._bond_typing |= static_cast<uint32_t>(s); }
 
     void set_min_length(int s) { _options._min_length = s;}
     void set_max_length(int s) { _options._max_length = s;}

@@ -6,6 +6,8 @@
 # Each dependency is opt-in:
 #   BUILD_BDB        BerkeleyDB, needed by BerkeleyDB and Molecule_Tools_Bdb.
 #   BUILD_INCHI, BUILD_XGBOOST, BUILD_NLOPT, BUILD_LIGHTGBM,
+#   BUILD_JULIA      libcxxwrap-julia for the optional Julia bindings.
+#                    JULIA selects the Julia executable (default: julia).
 #   BUILD_SCHRODINGER_2D
 #                    as described in build_linux.sh.
 # Molecule_Lib itself needs none of these unless BUILD_INCHI is set.
@@ -175,4 +177,33 @@ if [[ -v BUILD_SCHRODINGER_2D ]] ; then
     cmake --build coordgenlibs/build --parallel ${THREADS}
     cmake --install coordgenlibs/build
   fi
+fi
+
+# CxxWrap 0.17.5 supports libcxxwrap-julia 0.14.8 and later 0.14 releases.
+# Keep the source version pinned; Julia's CxxWrap package must use a compatible
+# libcxxwrap_julia_jll artifact override before loading LillyMol bindings.
+if [[ -v BUILD_JULIA ]] ; then
+  julia_command=${JULIA:-julia}
+  # Resolve the actual executable via Julia itself (PATH may contain a launcher).
+  if ! julia_executable=$("${julia_command}" --startup-file=no -e \
+      'VERSION >= v"1.10" || error("LillyMol Julia bindings require Julia >= 1.10"); print(joinpath(Sys.BINDIR, Base.julia_exename()))'); then
+    echo "Cannot run Julia >= 1.10; set JULIA to a working Julia executable" >&2
+    exit 1
+  fi
+  cxxwrap_version=0.14.11
+  cxxwrap_source="${third_party}/libcxxwrap-julia-${cxxwrap_version}"
+  if [[ ! -d "${cxxwrap_source}" ]] ; then
+    git clone --depth 1 --branch "v${cxxwrap_version}" \
+      https://github.com/JuliaInterop/libcxxwrap-julia.git \
+      "${cxxwrap_source}" || exit 1
+  fi
+  cmake -S "${cxxwrap_source}" -B "${cxxwrap_source}/build" \
+    -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX="${third_party}" \
+    -DJulia_EXECUTABLE="${julia_executable}" \
+    -DJLCXX_BUILD_EXAMPLES=OFF \
+    -DJLCXX_BUILD_TESTS=OFF || exit 1
+  cmake --build "${cxxwrap_source}/build" --parallel "${THREADS}" || exit 1
+  cmake --install "${cxxwrap_source}/build" || exit 1
 fi

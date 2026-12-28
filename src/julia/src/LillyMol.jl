@@ -76,5 +76,6 @@ function atomic_number(m::Molecule, atom::Integer)
     return _atomic_number(m, Int32(atom))
 end
 include("io.jl")
+include("substructure.jl")
 
 end

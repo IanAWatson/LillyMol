@@ -2,6 +2,7 @@
 
 #include "jlcxx/jlcxx.hpp"
 #include "julia/io.h"
+#include "julia/substructure.h"
 #include "Molecule_Lib/aromatic.h"
 #include "Molecule_Lib/molecule.h"
 
@@ -25,4 +26,5 @@ JLCXX_MODULE define_julia_module(jlcxx::Module& mod) {
         return atom >= 0 && atom < m.natoms() ? m.atomic_number(atom) : -1;
       });
   BindJuliaIo(mod);
+  BindJuliaSubstructure(mod);
 }

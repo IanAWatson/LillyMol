@@ -1,7 +1,8 @@
 # LillyMol Julia bindings
 
 The restarted interface supports bulk and streaming molecule input, molecule
-construction, names, SMILES output, atom counts, and atomic numbers. Atom identifiers are **zero-based**.
+construction, names, SMILES output, atom counts, atomic numbers, and substructure
+searching. Atom identifiers are **zero-based**.
 The abandoned bindings have been removed. This package is the supported
 starting point; representative molecule cases are retained in the new tests.
 
@@ -89,8 +90,8 @@ embedding can be `embedding[1] == 0`.
 
 
 CxxWrap owns constructed molecules and deletes them through Julia finalizers.
-This interface does not expose borrowed Atom/Bond pointers. Substructure
-searching is the next planned addition.
+This interface does not expose borrowed Atom/Bond pointers. Embedding vectors
+own their storage, independently of the query, results and molecule.
 
 ## Reading molecules
 
@@ -129,3 +130,55 @@ For stdin use `MolReader("-"; file_type=:smi)` or
 bulk input discards partial results rather than silently returning an incomplete
 collection. Julia collections are one-based, while atom identifiers are zero-based.
 Python's preprocessing, skip/filter and SDF metadata options are not yet exposed.
+
+## Substructure searching
+
+Build a query from SMARTS, then count hits or request explicit embeddings:
+
+```julia
+query = SubstructureQuery("CO"; unique_embeddings=true)
+results = SubstructureResults()
+molecule = Molecule()
+build_from_smiles!(molecule, "CCO")
+substructure_search(query, molecule, results)  # 1
+length(results)                               # 1
+results[1]                                   # [1, 2]
+embeddings(results)                          # [[1, 2]]
+```
+
+Both levels of Julia arrays are one-based. The values `[1, 2]` above are the
+unchanged, zero-based molecule atom identifiers. `results[0]` raises
+`BoundsError`. Iterating results yields independent vectors; modifying those
+vectors cannot change native results. A subsequent search replaces the contents
+of a `SubstructureResults`, but vectors already returned remain valid.
+
+For existence tests, use `matches(query, molecule)`. Configure `max_matches=1`
+when appropriate; `matches` uses the query's existing settings and does not
+silently alter them. `embeddings(query, molecule)` is a convenience form that
+searches and returns all saved embeddings, or an empty vector if unmatched.
+
+LillyMol SMARTS extensions and native query files are available:
+
+```julia
+isolated_aromatic = SubstructureQuery("[/IWfss1c]"; max_matches=1)
+query_from_file = SubstructureQuery()
+read_proto!(query_from_file, "query.textproto") || error("Cannot load query")
+```
+
+`read_proto!` reads query textprotos, not reaction files or `-q` command-line
+prefixes. An empty query cannot be searched. A failed `build_from_smarts!` or
+`read_proto!` returns `false` and retains the previous valid query. The SMARTS
+constructor raises `ArgumentError` if parsing fails.
+
+The optional `unique_embeddings` and `max_matches` constructor keywords leave
+native defaults or proto settings unchanged when omitted. Explicit settings can
+also be made with `set_find_unique_embeddings_only!` and
+`set_max_matches_to_find!`; these overrides persist when rebuilding the query.
+Uniqueness means the same target atom set, not all forms of chemical symmetry.
+Match limits apply per component and remain subject to native hit-count
+constraints. For specialised queries, the match count, `hits_found(results)` and
+`number_embeddings(results)` need not all agree.
+
+Queries contain mutable search state. Use separate query and results objects
+for concurrent searches. This initial API does not yet expose every Python
+query option; the parity inventory records the supported subset.

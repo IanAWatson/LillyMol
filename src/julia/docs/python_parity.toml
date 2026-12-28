@@ -47,3 +47,75 @@ julia = "name"
 python = "Molecule.name"
 summary = "Return the molecule identifier as an independently owned string."
 notes = "SMILES identifiers and SDF molecule titles are retained by both interfaces."
+
+[[operation]]
+julia = "SubstructureQuery"
+python = "SubstructureQuery"
+summary = "Create an owned substructure query from SMARTS, or an empty query to populate later."
+notes = "Julia accepts SMARTS in the constructor and validates before searching. Options use keywords; mutation names end in !."
+
+[[operation]]
+julia = "SubstructureResults"
+python = "SubstructureResults"
+summary = "Create reusable storage for substructure search results."
+notes = "Julia result positions are one-based, and atom identifiers are zero-based. Returned embedding vectors are independent copies."
+
+[[operation]]
+julia = "build_from_smarts!"
+python = "SubstructureQuery.build_from_smarts"
+summary = "Build a substructure query from SMARTS without replacing it on failure."
+notes = "Julia returns Bool and retains the previous valid query on failure."
+
+[[operation]]
+julia = "read_proto!"
+python = "SubstructureQuery.read_proto"
+summary = "Load a query from a LillyMol textproto file."
+notes = "Julia returns Bool and retains the previous valid query on failure."
+
+[[operation]]
+julia = "substructure_search"
+python = "SubstructureQuery.substructure_search"
+summary = "Search a molecule and return the LillyMol match count."
+notes = "Both count-only and explicit-results forms are supported. Julia uses free-function syntax."
+
+[[operation]]
+julia = "matches"
+python = "SubstructureQuery.substructure_search"
+summary = "Return whether the molecule satisfies the query."
+notes = "Julia convenience Boolean equivalent to Python query.substructure_search(molecule) > 0."
+
+[[operation]]
+julia = "embeddings"
+python = "SubstructureResults.embeddings / SubstructureQuery.substructure_search_embeddings"
+summary = "Return owned vectors of zero-based matched atom identifiers."
+notes = "Julia arrays are one-based; atom identifiers and query atom ordering are retained."
+
+[[operation]]
+julia = "number_embeddings"
+python = "SubstructureResults.number_embeddings"
+summary = "Return the number of saved embeddings in the results."
+notes = "Julia also supports length(results)."
+
+[[operation]]
+julia = "hits_found"
+python = "SubstructureResults.hits_found"
+summary = "Return the native hit count recorded during the search."
+notes = "Native hit counts and saved embedding counts can differ for specialised queries."
+
+[[operation]]
+julia = "reset!"
+python = "SubstructureResults.reset"
+summary = "Clear saved embeddings and search counters for reuse."
+notes = "Julia mutation returns the results object for chaining."
+
+[[operation]]
+julia = "set_find_unique_embeddings_only!"
+python = "SubstructureQuery.set_find_unique_embeddings_only"
+summary = "Control whether embeddings covering the same atom set are collapsed."
+notes = "Julia mutation returns the query and retains the override across rebuilds."
+
+[[operation]]
+julia = "set_max_matches_to_find!"
+python = "SubstructureQuery.set_max_matches_to_find"
+summary = "Request a positive maximum number of matches per query component."
+notes = "Julia validates the integer and returns the query; native hit constraints still apply."

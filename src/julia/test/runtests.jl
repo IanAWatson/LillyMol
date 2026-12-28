@@ -29,3 +29,4 @@ end
 include("documentation.jl")
 include("runtime_check.jl")
 include("io.jl")
+include("substructure.jl")

@@ -2,7 +2,7 @@
 
 The restarted interface supports bulk and streaming molecule input, molecule
 construction, atom/bond properties, isotope and charge edits, molecule output,
-and substructure searching. Atom identifiers are **zero-based**.
+substructure searching, and chemical standardisation. Atom identifiers are **zero-based**.
 The abandoned bindings have been removed. This package is the supported
 starting point; representative molecule cases are retained in the new tests.
 
@@ -255,3 +255,88 @@ and writing to a closed writer raises an error. `write(writer, molecule)` return
 1 on success, counting molecules rather than bytes. Native finalizers close
 unreachable writers but cannot report errors to the caller. A filename of `"-"`
 writes stdout; closing the writer flushes stdout without closing it.
+
+## Chemical standardisation and preparation
+
+Configure once, then reuse the same native standardisation object:
+
+```julia
+standardisation = ChemicalStandardisation("all")
+for molecule in slurp("input.smi")
+    changes = standardise!(standardisation, molecule)
+    println(name(molecule), " ", changes, " ", smiles(molecule))
+end
+```
+
+`ChemicalStandardisation()` is inactive, like Python's `Standardise()`.
+`activate_all!(standardisation)` enables the built-in rules. `active` returns the
+native enabled flag. `standardise!` returns the native transformation count,
+not the number of atoms modified. All chemistry is implemented in C++.
+
+For multiple CLI `-g` specifications, supply an ordered vector. A single string
+is one complete argument and is not shell-tokenised:
+
+```julia
+standardisation = ChemicalStandardisation(["all", "-beta-hydrazone", "beta-enehydrazine"])
+configure!(standardisation, ["nitro", "APP=CHANGED"]) || error("Invalid rules")
+```
+
+`configure!` replaces the whole configuration. Unknown rules or incompatible
+combinations return `false` and leave the previous configuration intact; the
+constructor raises `ArgumentError` on those failures. Invalid argument types,
+empty/NUL-containing strings and `help` raise `ArgumentError`. `help` is never
+forwarded to the native CLI parser because it would exit Julia; use
+`fileconv -g help` for the rule list. An empty vector restores an inactive object.
+The same parser handles exclusions, `APP=...`, `KETO`/`ENOL` and canonical-order
+modifiers as the CLI. Modifiers must accompany a rule, as on the CLI.
+
+The built-in `all` selection does not implicitly load EXT rules. Add them
+explicitly when desired:
+
+```julia
+extra = joinpath(ENV["LILLYMOL_HOME"], "data", "standardisation", "guanine.textproto")
+standardisation = ChemicalStandardisation(["all", "EXT:$extra"])
+```
+
+Paths containing spaces remain single arguments. Relative query filenames inside
+an EXT rule are resolved by the native loader relative to its rule file.
+
+The common preparation functions mutate and return the molecule for chaining:
+
+- `reduce_to_largest_fragment_carefully!` uses LillyMol's organic-fragment
+  preferences and tie-breaking, rather than simply choosing by atom count.
+- `remove_all_chiral_centres!` removes tetrahedral centres.
+- `revert_all_directional_bonds_to_non_directional!` separately removes
+  double-bond directional marks.
+- `remove_isotopes!` clears isotope labels, unsetting implicit-hydrogen information
+  on affected atoms by default. Its `unset_implicit_h=false` keyword preserves it.
+
+These return values differ from the integer statuses/counts of the corresponding
+Python preparation methods. For example, a complete workflow can choose its
+preparation steps before searching:
+
+```julia
+standardisation = ChemicalStandardisation("all")
+query = SubstructureQuery("N(=O)=O"; unique_embeddings=true)
+MolReader("input.smi") do reader
+    MolWriter("prepared.smi") do writer
+        for molecule in reader
+            reduce_to_largest_fragment_carefully!(molecule)
+            remove_all_chiral_centres!(molecule)
+            remove_isotopes!(molecule)
+            standardise!(standardisation, molecule)
+            for embedding in embeddings(query, molecule)
+                set_isotopes!(molecule, embedding, 1)
+            end
+            write(writer, molecule)
+        end
+    end
+end
+```
+
+Standardisation can change atom counts, ordering and chemical representations;
+fragment reduction also renumbers atoms. Discard earlier atom identifiers,
+embeddings and bond snapshots after such changes, and search the prepared
+molecule afresh. Names are retained unless `APP` modifiers request changes.
+Standardisation currently has no concurrency guarantee: its native implementation
+uses mutable statistics and global settings.

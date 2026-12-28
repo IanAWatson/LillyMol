@@ -209,3 +209,57 @@ julia = "MolWriter"
 python = "MolWriterContext"
 summary = "Write molecules using LillyMol SMILES, unique SMILES or SDF output."
 notes = "Julia uses write/flush/close/isopen and do-block cleanup. Existing outputs require overwrite=true; normal suffix handling is documented in MolWriter."
+
+[[operation]]
+julia = "ChemicalStandardisation"
+python = "Standardise"
+summary = "Create a reusable chemical standardisation object with an ordered list of rules."
+notes = "The no-argument object is inactive in both languages. Julia also accepts CLI directives in its constructor."
+
+[[operation]]
+julia = "configure!"
+python = "CLI -g parser (not exposed by Python Standardise)"
+summary = "Replace the standardisation configuration without discarding it on failure."
+notes = "Julia exposes ordered CLI configuration, including external rules; invalid native configurations return false without replacing the previous configuration."
+
+[[operation]]
+julia = "activate_all!"
+python = "Standardise.activate_all"
+summary = "Enable all built-in standardisation rules, retaining other configured settings."
+notes = "Julia returns the standardisation object for chaining."
+
+[[operation]]
+julia = "active"
+python = "Chemical_Standardisation.active (not exposed by Python Standardise)"
+summary = "Return whether chemical standardisation is enabled on the object."
+notes = "Returns Bool in Julia."
+
+[[operation]]
+julia = "standardise!"
+python = "Standardise.process"
+summary = "Apply enabled standardisations and return the native transformation count."
+notes = "Both interfaces use the native process count, not a count of changed atoms."
+
+[[operation]]
+julia = "reduce_to_largest_fragment_carefully!"
+python = "Molecule.reduce_to_largest_fragment_carefully"
+summary = "Keep the fragment chosen by LillyMol's careful largest-fragment selection."
+notes = "Julia returns the molecule for chaining; Python returns the native integer status."
+
+[[operation]]
+julia = "remove_all_chiral_centres!"
+python = "Molecule.remove_all_chiral_centres"
+summary = "Remove tetrahedral chiral-centre objects and return the molecule."
+notes = "Julia returns the molecule; Python returns the number removed. Double-bond directional marks are independent."
+
+[[operation]]
+julia = "remove_isotopes!"
+python = "Molecule.remove_isotopes"
+summary = "Clear isotope labels from all atoms and return the molecule."
+notes = "The implicit-hydrogen reset default matches Python; Julia returns the molecule rather than a count."
+
+[[operation]]
+julia = "revert_all_directional_bonds_to_non_directional!"
+python = "Molecule.revert_all_directional_bonds_to_non_directional"
+summary = "Remove directional bond marks and return the molecule."
+notes = "Julia returns the molecule; this is independent of tetrahedral centre removal."

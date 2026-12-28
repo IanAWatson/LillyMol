@@ -3,6 +3,7 @@
 #include "jlcxx/jlcxx.hpp"
 #include "julia/io.h"
 #include "julia/atoms.h"
+#include "julia/standardise.h"
 #include "julia/substructure.h"
 #include "Molecule_Lib/aromatic.h"
 #include "Molecule_Lib/molecule.h"
@@ -29,4 +30,5 @@ JLCXX_MODULE define_julia_module(jlcxx::Module& mod) {
   BindJuliaAtoms(mod);
   BindJuliaIo(mod);
   BindJuliaSubstructure(mod);
+  BindJuliaStandardise(mod);
 }

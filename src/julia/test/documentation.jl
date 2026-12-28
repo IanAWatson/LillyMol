@@ -46,3 +46,11 @@ end
         @test haskey(metadata[binding].docs, signature)
     end
 end
+
+@testset "Standardisation constructor help includes application" begin
+    registered = Base.Docs.meta(LillyMol)[Base.Docs.Binding(LillyMol, :ChemicalStandardisation)]
+    help = join((join(doc.text) for doc in values(registered.docs)), "\n")
+    @test occursin("changes = standardise!(standardisation, molecule)", help)
+    @test occursin("modifies the molecule in place", help)
+    @test occursin("transformation count", help)
+end

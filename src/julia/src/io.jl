@@ -115,3 +115,106 @@ function slurp(filename::AbstractString; file_type=nothing, max_molecules=nothin
         return result
     end
 end
+
+export MolWriter
+
+"""
+    MolWriter(filename; file_type=nothing, overwrite=false)
+    MolWriter(function, filename; kwargs...)
+
+Write molecules using LillyMol SMILES, unique SMILES or SDF output.
+`file_type` accepts the same symbols/strings as [`MolReader`](@ref). The default
+is inferred from `.smi`, `.usmi` or `.sdf`, falling back to SMILES. A missing or
+mismatched suffix is appended, e.g. `out.txt` with `:smi` becomes `out.txt.smi`.
+Both ordinary and unique SMILES use the native `.smi` suffix (thus a requested
+`unique.usmi` becomes `unique.usmi.smi`). `writer.filename` records the actual
+output path. `"-"` writes stdout.
+
+Existing paths are refused unless `overwrite=true`; do not enable overwriting
+for a path used by an input reader. Open, write, flush and close errors raise
+exceptions. `write(writer, molecule)` returns 1 on success (one molecule, not a
+byte count). `flush(writer)` checks buffered output; `close(writer)` flushes and
+closes, and is idempotent. Prefer a `do` block to ensure explicit error-checked
+cleanup. A native finalizer also closes an unreachable writer, but cannot report
+errors to its caller.
+
+```julia
+MolWriter("labelled.smi") do writer
+    for molecule in slurp("input.smi")
+        write(writer, molecule)
+    end
+end
+```
+"""
+struct MolWriter
+    native::_NativeMolWriter
+    filename::String
+    function MolWriter(filename::AbstractString; file_type=nothing, overwrite::Bool=false)
+        type, _ = _read_options(file_type, nothing)
+        filename = String(filename)
+        isempty(filename) && throw(ArgumentError("output filename must not be empty"))
+        if type == 0
+            type = endswith(filename, ".sdf") ? 2 : endswith(filename, ".usmi") ? 3 : 1
+        end
+        suffix = type == 2 ? ".sdf" : ".smi"
+        if filename != "-" && !endswith(filename, suffix)
+            filename *= endswith(filename, ".") ? suffix[2:end] : suffix
+        end
+        if filename != "-" && !overwrite && (ispath(filename) || islink(filename))
+            throw(ArgumentError("Output '$filename' already exists; use a new path or overwrite=true"))
+        end
+        native = _NativeMolWriter(filename, Int32(type))
+        _writer_isopen(native) || error("Cannot open molecule output '$filename'")
+        new(native, filename)
+    end
+end
+
+function MolWriter(f::Function, filename::AbstractString; kwargs...)
+    writer = MolWriter(filename; kwargs...)
+    try
+        return f(writer)
+    finally
+        close(writer)
+    end
+end
+"""
+    isopen(writer::MolWriter) -> Bool
+
+Return whether the molecule writer is open. This does not test stream health;
+write, flush and close report output errors.
+"""
+Base.isopen(writer::MolWriter) = _writer_isopen(writer.native)
+"""
+    write(writer::MolWriter, molecule::Molecule) -> Int
+
+Write one molecule and return 1, counting molecules rather than bytes.
+Raises on a closed writer or write failure. Use `flush` or `close` to detect
+errors deferred by buffering.
+"""
+function Base.write(writer::MolWriter, molecule::Molecule)
+    isopen(writer) || throw(ArgumentError("Molecule writer is closed"))
+    _writer_write(writer.native, molecule) || error("Error writing molecule output '$(writer.filename)'")
+    return 1
+end
+"""
+    flush(writer::MolWriter)
+
+Flush buffered molecules, raising an exception on failure or a closed writer.
+Returns `nothing` on success.
+"""
+function Base.flush(writer::MolWriter)
+    isopen(writer) || throw(ArgumentError("Molecule writer is closed"))
+    _writer_flush(writer.native) || error("Error flushing molecule output '$(writer.filename)'")
+    return nothing
+end
+"""
+    close(writer::MolWriter)
+
+Flush and close the molecule writer, raising an exception on output failure.
+Closing an already closed writer is harmless. Stdout is flushed but not closed.
+Returns `nothing` on success.
+"""
+function Base.close(writer::MolWriter)
+    _writer_close(writer.native) || error("Error closing molecule output '$(writer.filename)'")
+    return nothing
+end

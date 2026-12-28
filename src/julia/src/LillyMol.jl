@@ -72,9 +72,9 @@ atomic_number(m, 1)  # 8
 ```
 """
 function atomic_number(m::Molecule, atom::Integer)
-    0 <= atom < natoms(m) || throw(BoundsError(m, atom))
-    return _atomic_number(m, Int32(atom))
+    return _atomic_number(m, _atom_index(m, atom))
 end
+include("atoms.jl")
 include("io.jl")
 include("substructure.jl")
 

@@ -7,6 +7,7 @@
 #include "Molecule_Lib/istream_and_type.h"
 #include "Molecule_Lib/molecule.h"
 #include "Molecule_Lib/moleculeio.h"
+#include "Molecule_Lib/output.h"
 
 namespace {
 
@@ -97,6 +98,29 @@ jl_value_t* Slurp(MolReader& reader) {
   return result;
 }
 
+class MolWriter {
+ private:
+  Molecule_Output_Object _output;
+  bool _open = false;
+
+ public:
+  MolWriter(const std::string& filename, int file_type) {
+    const FileType type = file_type == 2 ? FILE_TYPE_SDF :
+                          file_type == 3 ? FILE_TYPE_USMI : FILE_TYPE_SMI;
+    _open = _output.add_output_type(type) && _output.new_stem(IWString(filename), 1);
+  }
+  MolWriter(const MolWriter&) = delete;
+  MolWriter& operator=(const MolWriter&) = delete;
+  bool IsOpen() const { return _open; }
+  bool Write(Molecule& molecule) { return _open && _output.write(molecule); }
+  bool Flush() { return _open && _output.do_flush(); }
+  bool Close() {
+    if (!_open) return true;
+    _open = false;
+    return _output.do_close();
+  }
+};
+
 }  // namespace
 
 void BindJuliaIo(jlcxx::Module& mod) {
@@ -107,4 +131,9 @@ void BindJuliaIo(jlcxx::Module& mod) {
   mod.method("_reader_close", [](MolReader& reader) { reader.Close(); });
   mod.method("_reader_next", &Next);
   mod.method("_reader_slurp", &Slurp);
+  mod.add_type<MolWriter>("_NativeMolWriter").constructor<const std::string&, int>();
+  mod.method("_writer_isopen", [](const MolWriter& writer) { return writer.IsOpen(); });
+  mod.method("_writer_write", [](MolWriter& writer, Molecule& molecule) { return writer.Write(molecule); });
+  mod.method("_writer_flush", [](MolWriter& writer) { return writer.Flush(); });
+  mod.method("_writer_close", [](MolWriter& writer) { return writer.Close(); });
 }

@@ -1,8 +1,8 @@
 # LillyMol Julia bindings
 
 The restarted interface supports bulk and streaming molecule input, molecule
-construction, names, SMILES output, atom counts, atomic numbers, and substructure
-searching. Atom identifiers are **zero-based**.
+construction, atom/bond properties, isotope and charge edits, molecule output,
+and substructure searching. Atom identifiers are **zero-based**.
 The abandoned bindings have been removed. This package is the supported
 starting point; representative molecule cases are retained in the new tests.
 
@@ -182,3 +182,76 @@ constraints. For specialised queries, the match count, `hits_found(results)` and
 Queries contain mutable search state. Use separate query and results objects
 for concurrent searches. This initial API does not yet expose every Python
 query option; the parity inventory records the supported subset.
+
+## Atom and bond properties
+
+Atom properties are accessed through the molecule and a zero-based identifier:
+
+```julia
+m = Molecule()
+build_from_smiles!(m, "CCO")
+atomic_number(m, 2)        # 8
+formal_charge(m, 2)        # 0
+isotope(m, 2)              # 0
+is_aromatic(m, 2)          # false
+hcount(m, 2)               # 1 (implicit + explicitly bonded hydrogens)
+ncon(m, 1)                 # 2
+connections(m, 1)         # [0, 2]
+bond_type_between_atoms(m, 0, 1)  # :single
+```
+
+`implicit_hydrogens` and `explicit_hydrogens` provide separate counts.
+`nedges(m)` counts bonds. `bonds(m)` returns a one-based vector of owned named
+tuples with `a1`, `a2`, and `btype` fields. Endpoints remain zero-based.
+Bond types are `:single`, `:double`, `:triple`, `:aromatic` or `:unknown`;
+`bond_type_between_atoms` returns `nothing` for unbonded atoms. Aromatic bond
+perception takes precedence over the stored Kekule order. This differs from
+Python's Bond/BondType objects and is recorded in the parity inventory.
+Snapshots remain valid after molecule edits; request them again to see changes.
+
+`set_isotope!` and `set_formal_charge!` mutate an atom and return the molecule.
+`set_isotopes!(m, atoms, label)` accepts a vector of zero-based atom identifiers
+and applies the labels in one C++ call. All indices are checked before modifying
+any atom. Isotopes must fit UInt32; formal charges must fit Int32. Invalid atom
+identifiers raise `BoundsError`; invalid property values raise `ArgumentError`.
+These operations do not chemically standardise the molecule or repair valence.
+
+## Read, search, label and write
+
+```julia
+using LillyMol
+query = SubstructureQuery("CO"; unique_embeddings=true)
+results = SubstructureResults()
+MolReader("input.smi") do reader
+    MolWriter("labelled.smi") do writer
+        for molecule in reader
+            substructure_search(query, molecule, results)
+            for embedding in results
+                set_isotopes!(molecule, embedding, 1)
+            end
+            write(writer, molecule)
+        end
+    end
+end
+```
+
+Names and all molecules, including nonmatches, are retained. Each embedding's
+atoms receive isotope 1; other isotope labels are left unchanged. Overlapping
+embeddings simply set the same isotope again.
+
+`MolWriter` supports `:smi`, `:usmi`, and `:sdf`, using filename inference when
+`file_type` is omitted. Both SMILES formats use a `.smi` suffix and SDF uses
+`.sdf`. Missing or mismatched suffixes are appended, preserving the supplied
+stem: `MolWriter("out.txt")` writes `out.txt.smi`, and
+`MolWriter("out.usmi")` writes unique SMILES to `out.usmi.smi`.
+`writer.filename` contains the resolved name. Use `MolWriter("out.smi";
+file_type=:usmi)` to produce canonical SMILES with an ordinary `.smi` filename.
+
+Existing output paths are refused by default. Explicit `overwrite=true` permits
+replacement, but must not be used for an input file. This differs from Python's
+writer, which overwrites existing outputs. Prefer `do` blocks for reliable,
+error-checked cleanup. `close` is idempotent, `flush` reports buffered failures,
+and writing to a closed writer raises an error. `write(writer, molecule)` returns
+1 on success, counting molecules rather than bytes. Native finalizers close
+unreachable writers but cannot report errors to the caller. A filename of `"-"`
+writes stdout; closing the writer flushes stdout without closing it.

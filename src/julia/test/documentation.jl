@@ -34,3 +34,15 @@ end
         println(entry["julia"], " ↔ ", entry["python"], ": ", entry["notes"])
     end
 end
+
+@testset "Molecule writer Base method documentation" begin
+    metadata = Base.Docs.meta(LillyMol)
+    for (name, signature) in ((:write, Tuple{MolWriter,Molecule}),
+                              (:close, Tuple{MolWriter}),
+                              (:flush, Tuple{MolWriter}),
+                              (:isopen, Tuple{MolWriter}))
+        binding = Base.Docs.Binding(Base, name)
+        @test haskey(metadata, binding)
+        @test haskey(metadata[binding].docs, signature)
+    end
+end

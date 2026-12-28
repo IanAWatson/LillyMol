@@ -119,3 +119,93 @@ julia = "set_max_matches_to_find!"
 python = "SubstructureQuery.set_max_matches_to_find"
 summary = "Request a positive maximum number of matches per query component."
 notes = "Julia validates the integer and returns the query; native hit constraints still apply."
+
+[[operation]]
+julia = "formal_charge"
+python = "Molecule.formal_charge"
+summary = "Return the formal charge of a zero-based atom."
+notes = "Julia uses free functions and zero-based atom identifiers; mutating functions end in ! and return the molecule."
+
+[[operation]]
+julia = "isotope"
+python = "Molecule.isotope"
+summary = "Return the isotope label of a zero-based atom, or zero if unlabelled."
+notes = "Julia uses free functions and zero-based atom identifiers; mutating functions end in ! and return the molecule."
+
+[[operation]]
+julia = "is_aromatic"
+python = "Molecule.is_aromatic"
+summary = "Return whether a zero-based atom is aromatic under the current LillyMol model."
+notes = "Julia uses free functions and zero-based atom identifiers; mutating functions end in ! and return the molecule."
+
+[[operation]]
+julia = "implicit_hydrogens"
+python = "Molecule.implicit_hydrogens"
+summary = "Return the implicit hydrogen count of a zero-based atom."
+notes = "Julia uses free functions and zero-based atom identifiers; mutating functions end in ! and return the molecule."
+
+[[operation]]
+julia = "explicit_hydrogens"
+python = "Molecule.explicit_hydrogens"
+summary = "Return the number of explicit hydrogen atoms bonded to a zero-based atom."
+notes = "Julia uses free functions and zero-based atom identifiers; mutating functions end in ! and return the molecule."
+
+[[operation]]
+julia = "hcount"
+python = "Molecule.hcount"
+summary = "Return the sum of implicit and explicit bonded hydrogens for a zero-based atom."
+notes = "Julia uses free functions and zero-based atom identifiers; mutating functions end in ! and return the molecule."
+
+[[operation]]
+julia = "ncon"
+python = "Molecule.ncon"
+summary = "Return the number of bonds incident to a zero-based atom."
+notes = "Julia uses free functions and zero-based atom identifiers; mutating functions end in ! and return the molecule."
+
+[[operation]]
+julia = "nedges"
+python = "Molecule.nedges"
+summary = "Return the number of bonds in the molecule."
+notes = "Julia uses free functions and zero-based atom identifiers; mutating functions end in ! and return the molecule."
+
+[[operation]]
+julia = "connections"
+python = "Molecule.connections"
+summary = "Return owned zero-based identifiers of the neighbours of an atom."
+notes = "Julia uses free functions and zero-based atom identifiers; mutating functions end in ! and return the molecule."
+
+[[operation]]
+julia = "bond_type_between_atoms"
+python = "Molecule.bond_type_between_atoms"
+summary = "Return a bond-type symbol for two zero-based atoms, or nothing if unbonded."
+notes = "Julia returns owned endpoint/type snapshots and bond-type symbols instead of Python Bond objects and BondType enums."
+
+[[operation]]
+julia = "bonds"
+python = "Molecule.bonds"
+summary = "Return owned bond snapshots with a1, a2 and btype fields."
+notes = "Julia returns owned endpoint/type snapshots and bond-type symbols instead of Python Bond objects and BondType enums."
+
+[[operation]]
+julia = "set_isotope!"
+python = "Molecule.set_isotope"
+summary = "Set an isotope label on a zero-based atom and return the molecule."
+notes = "Julia uses free functions and zero-based atom identifiers; mutating functions end in ! and return the molecule."
+
+[[operation]]
+julia = "set_isotopes!"
+python = "Molecule.set_isotopes"
+summary = "Set one isotope label on a collection of zero-based atoms in one native call."
+notes = "Julia uses free functions and zero-based atom identifiers; mutating functions end in ! and return the molecule."
+
+[[operation]]
+julia = "set_formal_charge!"
+python = "Molecule.set_formal_charge"
+summary = "Set the formal charge of a zero-based atom and return the molecule."
+notes = "Julia uses free functions and zero-based atom identifiers; mutating functions end in ! and return the molecule."
+
+[[operation]]
+julia = "MolWriter"
+python = "MolWriterContext"
+summary = "Write molecules using LillyMol SMILES, unique SMILES or SDF output."
+notes = "Julia uses write/flush/close/isopen and do-block cleanup. Existing outputs require overwrite=true; normal suffix handling is documented in MolWriter."

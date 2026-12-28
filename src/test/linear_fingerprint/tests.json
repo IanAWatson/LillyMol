@@ -1,0 +1,35 @@
+{
+  "executable": "linear_fingerprint",
+  "test": [
+    {
+      "name": "order",
+      "args": [
+        "-r 1 -R 1 -P UST:Z -b order -J NCB #{indir}/input.smi"
+      ]
+    },
+    {
+      "name": "ring",
+      "args": [
+        "-r 1 -R 1 -P UST:Z -b ring -J NCB #{indir}/input.smi"
+      ]
+    },
+    {
+      "name": "combined",
+      "args": [
+        "-r 1 -R 1 -P UST:Z -J NCB -b btype -b ring -b sring -b nrings -b interring #{indir}/input.smi"
+      ]
+    },
+    {
+      "name": "combined_reversed",
+      "args": [
+        "-r 1 -R 1 -P UST:Z -J NCB -b interring -b nrings -b sring -b ring -b btype #{indir}/input.smi"
+      ]
+    },
+    {
+      "name": "combined_repeated",
+      "args": [
+        "-r 1 -R 1 -P UST:Z -J NCB -b btype -b ring -b sring -b nrings -b interring -b btype -b ring -b sring -b nrings -b interring #{indir}/input.smi"
+      ]
+    }
+  ]
+}

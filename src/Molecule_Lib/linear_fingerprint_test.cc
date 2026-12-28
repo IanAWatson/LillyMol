@@ -377,5 +377,92 @@ TEST_F(TestLinearFingerprint, DISABLED_TestPathsCanCross)
     " got " << _fingerprint;
 }
 
+// Each bond contributes once, including symmetric and disconnected structures.
+TEST_F(TestLinearFingerprint, BondTypingCounts) {
+  ASSERT_TRUE(_atom_typing.build("UST:Z"));
+  _lfp.set_min_length(1);
+  _lfp.set_max_length(1);
+  for (BondTyping mode : {BondTyping::kOrder, BondTyping::kRing}) {
+    _lfp.set_bond_typing(mode);
+    for (const char* smiles : {"CCCC", "C1CC1", "c1ccccc1", "CC.CN", "C.C"}) {
+      Molecule m;
+      ASSERT_TRUE(m.build_from_smiles(smiles));
+      auto atype = std::make_unique<atom_type_t[]>(m.natoms());
+      ASSERT_TRUE(_atom_typing.assign_atom_types(m, atype.get()));
+      Sparse_Fingerprint_Creator fp;
+      _lfp.Fingerprint(m, nullptr, atype.get(), fp);
+      int count = 0;
+      for (const auto& [bit, hits] : fp.bits_found()) {
+        count += hits;
+      }
+      EXPECT_EQ(count, m.nedges()) << smiles;
+    }
+  }
+}
+
+TEST_F(TestLinearFingerprint, RingTypingDistinguishesOnlyNonaromaticRingBonds) {
+  ASSERT_TRUE(_atom_typing.build("UST:Z"));
+  _lfp.set_min_length(1);
+  _lfp.set_max_length(1);
+  // All endpoints have the same type; only bond order/ring status distinguishes bits.
+  for (BondTyping mode : {BondTyping::kOrder, BondTyping::kRing}) {
+    _lfp.set_bond_typing(mode);
+    Molecule m;
+    ASSERT_TRUE(m.build_from_smiles("CC.C1CC1.C=C.C1=CCC1.C#C.C1#CCCCC1.c1ccccc1"));
+    auto atype = std::make_unique<atom_type_t[]>(m.natoms());
+    ASSERT_TRUE(_atom_typing.assign_atom_types(m, atype.get()));
+    Sparse_Fingerprint_Creator fp;
+    ASSERT_TRUE(_lfp.Fingerprint(m, nullptr, atype.get(), fp));
+    EXPECT_EQ(fp.nbits(), mode == BondTyping::kOrder ? 4u : 7u);
+  }
+}
+
+TEST_F(TestLinearFingerprint, AdditionalBondProperties) {
+  ASSERT_TRUE(_atom_typing.build("UST:Z"));
+  _lfp.set_min_length(1);
+  _lfp.set_max_length(1);
+  struct TestCase {
+    const char* smiles;
+    BondTyping typing;
+    unsigned int expected_bits;
+  };
+  for (const TestCase& test : {
+      TestCase{"C1CC1.C1CCC1", BondTyping::kSmallestRing, 2},
+      TestCase{"C1CC1.C1CCC1", BondTyping::kRing, 1},
+      TestCase{"c1ccc2ccccc2c1", BondTyping::kRingCount, 2},
+      TestCase{"C1CC1C2CC2.CC", BondTyping::kInterRing, 2},
+      TestCase{"c1ccccc1-c2ccccc2.CC", BondTyping::kInterRing, 3},
+      TestCase{"CC1CC1", BondTyping::kInterRing, 1}}) {
+    Molecule m;
+    ASSERT_TRUE(m.build_from_smiles(test.smiles));
+    auto atype = std::make_unique<atom_type_t[]>(m.natoms());
+    ASSERT_TRUE(_atom_typing.assign_atom_types(m, atype.get()));
+    _lfp.set_bond_typing(test.typing);
+    Sparse_Fingerprint_Creator fp;
+    ASSERT_TRUE(_lfp.Fingerprint(m, nullptr, atype.get(), fp));
+    EXPECT_EQ(fp.nbits(), test.expected_bits) << test.smiles;
+    int count = 0;
+    for (const auto& [bit, hits] : fp.bits_found()) {
+      count += hits;
+    }
+    EXPECT_EQ(count, m.nedges()) << test.smiles;
+  }
+}
+
+TEST_F(TestLinearFingerprint, RadiusOneIncludesAtomsAndBonds) {
+  ASSERT_TRUE(_m.build_from_smiles("CCC"));
+  ASSERT_TRUE(_atom_typing.build("UST:Z"));
+  atom_type_t atype[3];
+  ASSERT_TRUE(_atom_typing.assign_atom_types(_m, atype));
+  _lfp.set_max_length(1);
+  ASSERT_TRUE(_lfp.Fingerprint(_m, nullptr, atype, _sfc));
+  ASSERT_EQ(_sfc.nbits(), 2u);
+  int count = 0;
+  for (const auto& [bit, hits] : _sfc.bits_found()) {
+    count += hits;
+  }
+  EXPECT_EQ(count, 5);  // Three atoms and two bonds.
+}
+
 }  // namespace
 }  // namespace linear_fingerprint

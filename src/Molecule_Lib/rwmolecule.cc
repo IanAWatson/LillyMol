@@ -805,83 +805,83 @@ static void
 display_input_help(std::ostream& os) {
   // clang-format off
   os << R"( -i sdf                  SDF input\n";
- -i smi                  smiles input
- -i tdt                  TDT input
- -i mdl                  MDL format (generally, use 'sdf' instead)
- -i textproto            certain text proto file formats, see 'prototag' below
- -i ICTE                 ignore all connection table errors. Each is reported to stderr
- -i ICTE=<nn>            ignore as many as <nn> connection table errors, each reported to stderr
-                         (fileconv: -B log=<fname> writes the unchanged rejected records)
- -i info                 collect extra text records in input (SDF and TDT only)
- -i skip=nn              skip over the first MM molecules in the input
- -i do=nn                only process NN molecules
- -i seek=offset          seek to byte offset OFFSET before starting reading
- -i stop=offset          stop reading once file is at byte offset OFFSET
- -i maxq=<charge>        set maximum plausible atomic partial charge
- -i minq=<charge>        set minimum plausible atomic partial charge
- -i mq=<charge>          set min (-charge) and max (+charge) plausible atomic partial charge
- -i mfc=<charge>         set min and max plausible formal charges
- -i d@3d                 Discern chirality from 3d coordinates
- -i ignore_bad_chiral    ignore obviously incorrect chirality specifications
- -i ignore_extended_chiral accept @AL/@SP/@TB/@OH, discarding their stereochemistry
- -i discard_chiral       discard all chiral information input
- -i mdlRincch            read incorrect chirality flags - explicit Hydrogen problem
- -i addmih               add implicit hydrogens to H deficient chiral centres
- -i dctb                 Discern Cis-Trans Bonds from geometry
- -i dwedge               Discern chirality from Wedge bonds only
- -i xctb                 Discard all cis-trans information on input
- -i ibctb                Ignore erroneous cis-trans bond input
- -i ignore_self_bonds    ignore bonds with the same atom at each end
- -i uccvno               immediately unconnect covalently bonded non organics on input
- -i Hiso                 allow implicit Hydrogens on aromatic isotopically labeled atoms [9c]
- -i rmhknown             remove implicit Hydrogens known property if possible
- -i RMHKNOWN             remove ALL implicit Hydrogens known attributes
- -i fixnd3v4             put formal charge on 3 connected, 4 bonded neutral Nitrogen
- -i mscale=<scale>       multiply all coordinates by <scale> upon reading
- -i mdlD                 allow D to be recognised as [2H]
- -i mdlT                 allow T to be recognised as [3H]
- -i mdl3chop             chop long elements in MDL files to first 2 chars
- -i mdl3=XX              change all long element symbols to XX
- -i ignore_bad_m         ignore unrecognised 'M' records in SDF files
- -i ignore_fatal_m       ignore otherwise fatal errors in M records
+ -i smi                  smiles input.
+ -i tdt                  TDT input.
+ -i mdl                  MDL format (generally, use 'sdf' instead).
+ -i textproto            certain text proto file formats, see 'prototag' below.
+ -i ICTE                 ignore all connection table errors. Each is reported to stderr.
+ -i ICTE=<nn>            ignore as many as <nn> connection table errors, each reported to stderr.
+                         (fileconv: -B log=<fname> writes the unchanged rejected records).
+ -i info                 collect extra text records in input (SDF and TDT only).
+ -i skip=nn              skip over the first MM molecules in the input.
+ -i do=nn                only process NN molecules.
+ -i seek=offset          seek to byte offset OFFSET before starting reading.
+ -i stop=offset          stop reading once file is at byte offset OFFSET.
+ -i maxq=<charge>        set maximum plausible atomic partial charge.
+ -i minq=<charge>        set minimum plausible atomic partial charge.
+ -i mq=<charge>          set min (-charge) and max (+charge) plausible atomic partial charge.
+ -i mfc=<charge>         set min and max plausible formal charges.
+ -i d@3d                 Discern chirality from 3d coordinates - any existing chirality info is discarded.
+ -i ignore_bad_chiral    ignore obviously incorrect chirality specifications.
+ -i ignore_extended_chiral accept @AL/@SP/@TB/@OH, discarding their stereochemistry.
+ -i discard_chiral       discard all chiral information input.
+ -i mdlRincch            read incorrect chirality flags - explicit Hydrogen problem.
+ -i addmih               add implicit hydrogens to H deficient chiral centres.
+ -i dctb                 Discern Cis-Trans Bonds from geometry.
+ -i dwedge               Discern chirality from Wedge bonds only.
+ -i xctb                 Discard all cis-trans information on input.
+ -i ibctb                Ignore erroneous cis-trans bond input.
+ -i ignore_self_bonds    ignore bonds with the same atom at each end.
+ -i uccvno               immediately unconnect covalently bonded non organics on input.
+ -i Hiso                 allow implicit Hydrogens on aromatic isotopically labeled atoms [9c].
+ -i rmhknown             remove implicit Hydrogens known property if possible.
+ -i RMHKNOWN             remove ALL implicit Hydrogens known attributes.
+ -i fixnd3v4             put formal charge on 3 connected, 4 bonded neutral Nitrogen.
+ -i mscale=<scale>       multiply all coordinates by <scale> upon reading.
+ -i mdlD                 allow D to be recognised as [2H].
+ -i mdlT                 allow T to be recognised as [3H].
+ -i mdl3chop             chop long elements in MDL files to first 2 chars.
+ -i mdl3=XX              change all long element symbols to XX.
+ -i ignore_bad_m         ignore unrecognised 'M' records in SDF files.
+ -i ignore_fatal_m       ignore otherwise fatal errors in M records.
  -i mdlquiet             don't report unrecognised records to stdout
- -i SDFID:XX             name follows '> <XX>' record in SDF file
- -i SDFNONAME            discard name in first record of SD file
- -i SDFNOPREPEND         do not prepend the SDF identifier to the identifier value
- -i SDFTAG2JSON          append all sdf tags as JSON form\
- -i NAME2JSON            when writing in JSON form, convert the name to 'name: "...."'
- -i firstsdftag          take first tag in an sd file as the name
- -i allsdfid             concatenate all sdf identifiers
- -i ISISEXTREG           try to discern the ISIS external registry number in SDF files
- -i mdlatomalias         replace elements by their alias symbols, A records in MDL files
- -i Galias               replace elements by their alias symbols, G records in MDL files
- -i gsubsdf=<c>          gsub all spaced values in sdf data records with <c>
- -i mdlRisonum           read isotopes as numbers rather than diffs from normal mass
- -i MDLIBT:num1=num2     translate input bond type 'num1' to 'num2'
- -i mdlustere            accumulate unclassified MDL chiral centres (type 3)
- -i mdlsep=<..>          separator between tags when reading mdl files 
- -i mdlnwce              do NOT write messages about chirality problems in sdf files
- -i sasge                MDL V30: convert single atom SGROUP labels to elements
- -i RDFID:XX             detect RDFILE info in tag <XX>
- -i RDFSTART:XX          records in RDFILES start with tag <XX>
- -i mol2fc               try to assign formal changes when reading MOL2 files
- -i mol2rfc              interpret mol2 charges as formal charges
- -i TDTSMI:XX            smiles is in tag XX rather than $SMI<>
- -i TDTID:XX             identifier is XX rather than PCN
- -i TDTAPPEND:XX         append dataitem XX to name
- -i TDTINCTAG            when appending TDT items, keep tags
- -i ignoretdtnosmi       ignore TDT's with no '$SMI' dataitem
- -i DOS                  remove '^M' characters from the end of each record
- -i delim=<char>         record delimiter (default '\\n', use ^M for DOS)
- -i chemaxon             parse 'smiles |chemaxon| name' forms
- -i squoted              smiles records may have double quotes (typically \"smiles |chemaxon|\", name)
- -i csvsmicol=<col>      when reading csv files, smiles is in column number <col>
- -i csvsminam=<col>      when reading csv files, smiles is in column name <col>
- -i csvidcol=<col>       when reading csv files, identifier is in column number <col>
- -i csvidnam=<col>       when reading csv files, identifier is in column name <col>
- -i csvallcol            when reading csv files, all extra columns become the name
- -i prototag=<tag>       when reading textptoto files, the smiles tag
- -i MOEFRAGS=<fname>     when reading Moe files, write named fragments to <fname>
+ -i SDFID:XX             name follows '> <XX>' record in SDF file.
+ -i SDFNONAME            discard name in first record of SD file.
+ -i SDFNOPREPEND         do not prepend the SDF identifier to the identifier value.
+ -i SDFTAG2JSON          append all sdf tags as JSON form\.
+ -i NAME2JSON            when writing in JSON form, convert the name to 'name: "...."'.
+ -i firstsdftag          take first tag in an sd file as the name.
+ -i allsdfid             concatenate all sdf identifiers.
+ -i ISISEXTREG           try to discern the ISIS external registry number in SDF files.
+ -i mdlatomalias         replace elements by their alias symbols, A records in MDL files.
+ -i Galias               replace elements by their alias symbols, G records in MDL files.
+ -i gsubsdf=<c>          gsub all spaced values in sdf data records with <c>.
+ -i mdlRisonum           read isotopes as numbers rather than diffs from normal mass.
+ -i MDLIBT:num1=num2     translate input bond type 'num1' to 'num2'.
+ -i mdlustere            accumulate unclassified MDL chiral centres (type 3).
+ -i mdlsep=<..>          separator between tags when reading mdl files .
+ -i mdlnwce              do NOT write messages about chirality problems in sdf files.
+ -i sasge                MDL V30: convert single atom SGROUP labels to elements.
+ -i RDFID:XX             detect RDFILE info in tag <XX>.
+ -i RDFSTART:XX          records in RDFILES start with tag <XX>.
+ -i mol2fc               try to assign formal changes when reading MOL2 files.
+ -i mol2rfc              interpret mol2 charges as formal charges.
+ -i TDTSMI:XX            smiles is in tag XX rather than $SMI<>.
+ -i TDTID:XX             identifier is XX rather than PCN.
+ -i TDTAPPEND:XX         append dataitem XX to name.
+ -i TDTINCTAG            when appending TDT items, keep tags.
+ -i ignoretdtnosmi       ignore TDT's with no '$SMI' dataitem.
+ -i DOS                  remove '^M' characters from the end of each record.
+ -i delim=<char>         record delimiter (default '\\n', use ^M for DOS).
+ -i chemaxon             parse 'smiles |chemaxon| name' forms.
+ -i squoted              smiles records may have double quotes (typically \"smiles |chemaxon|\", name).
+ -i csvsmicol=<col>      when reading csv files, smiles is in column number <col>.
+ -i csvsminam=<col>      when reading csv files, smiles is in column name <col>.
+ -i csvidcol=<col>       when reading csv files, identifier is in column number <col>.
+ -i csvidnam=<col>       when reading csv files, identifier is in column name <col>.
+ -i csvallcol            when reading csv files, all extra columns become the name.
+ -i prototag=<tag>       when reading textptoto files, the smiles tag.
+ -i MOEFRAGS=<fname>     when reading Moe files, write named fragments to <fname>.
 )";
 
   // Unimplemented or deprecated features. TODO:ianwatson cleanup/implement...

@@ -280,7 +280,8 @@ modules. `run_python.sh` sets the checkout library paths and checks the staged
 module ABI. Select a matching interpreter with `PYTHON=/path/to/python` if
 necessary. See the
 [Python build guide](../python/Build.md). This requirement is for ingestion,
-not the standard-library-only driver.
+not the standard-library-only driver. In the development environment this is the
+venv's `python3`, version 3.12.
 
 The signature helper currently calls the installed
 `$LILLYMOL_HOME/bin/Linux/rxn_signature`. Ensure that it and the driver's chosen
@@ -302,6 +303,8 @@ annotations, and keep the original metadata separately. For a real collection,
 assign short unique IDs first if the source identifiers are missing, repeated or
 contain whitespace. Ingestion can assign `line<N>` to missing IDs, but meaningful,
 unique IDs make grouping and provenance easier to audit.
+
+Agents are ignored and can be absent.
 
 The examples below use this three-reaction file, named `example.smi`. The second
 record is the same transformation as the first, with different atom order and map

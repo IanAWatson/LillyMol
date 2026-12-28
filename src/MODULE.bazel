@@ -184,3 +184,6 @@ cc_library(
 """,
 )
 
+# Loaded lazily: ordinary builds do not require a Julia installation.
+julia_runtime = use_repo_rule("//julia:repositories.bzl", "julia_runtime")
+julia_runtime(name = "lillymol_julia_runtime")

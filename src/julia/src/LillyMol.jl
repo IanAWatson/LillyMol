@@ -1,0 +1,80 @@
+"""Molecular operations backed by LillyMol C++. Atom identifiers are zero-based."""
+module LillyMol
+using CxxWrap
+using Libdl
+export Molecule, build_from_smiles!, natoms, smiles, atomic_number, name
+
+const binding_library = joinpath(@__DIR__, "..", "lib", "lillymol_minimal.so")
+@wrapmodule(() -> binding_library)
+function __init__()
+    @initcxx
+end
+
+"""
+    Molecule()
+
+Create an empty molecule owned by Julia's garbage collector.
+Construct a molecule, then populate it with [`build_from_smiles!`](@ref).
+"""
+Molecule
+
+"""
+    build_from_smiles!(m::Molecule, text::AbstractString) -> Bool
+
+Replace the molecule contents by parsing a SMILES string.
+Return `true` on success and `false` on failure. The molecule may be partially
+modified after failure; discard it or rebuild it before further use.
+
+```julia
+m = Molecule()
+build_from_smiles!(m, "CO")
+```
+"""
+build_from_smiles!
+
+"""
+    natoms(m::Molecule) -> Integer
+
+Return the number of atoms in the molecule.
+Implicit hydrogens are not counted. Explicit hydrogen atoms are counted.
+"""
+natoms
+
+"""
+    smiles(m::Molecule) -> String
+
+Return a SMILES representation of the molecule.
+The returned string owns its storage independently of the molecule. This is
+ordinary SMILES, not a canonical structural identity key.
+"""
+smiles
+
+"""
+    name(m::Molecule) -> String
+
+Return the molecule identifier as an independently owned string.
+For SMILES input this is the text following the SMILES; for SDF input it is the
+molecule title unless the reader has been configured otherwise.
+"""
+name
+
+"""
+    atomic_number(m::Molecule, atom::Integer) -> Integer
+
+Return the atomic number of the atom with the given zero-based identifier.
+Valid identifiers are `0:natoms(m)-1`; invalid identifiers raise `BoundsError`.
+
+```julia
+m = Molecule()
+build_from_smiles!(m, "CO")
+atomic_number(m, 0)  # 6
+atomic_number(m, 1)  # 8
+```
+"""
+function atomic_number(m::Molecule, atom::Integer)
+    0 <= atom < natoms(m) || throw(BoundsError(m, atom))
+    return _atomic_number(m, Int32(atom))
+end
+include("io.jl")
+
+end

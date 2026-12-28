@@ -1,0 +1,28 @@
+#include <string>
+
+#include "jlcxx/jlcxx.hpp"
+#include "julia/io.h"
+#include "Molecule_Lib/aromatic.h"
+#include "Molecule_Lib/molecule.h"
+
+JLCXX_MODULE define_julia_module(jlcxx::Module& mod) {
+  set_global_aromaticity_type(Daylight);
+  mod.add_type<Molecule>("Molecule")
+      .constructor<>()
+      .method("build_from_smiles!", [](Molecule& m, const std::string& smiles) {
+        return m.build_from_smiles(smiles.c_str()) != 0;
+      })
+      .method("natoms", [](const Molecule& m) { return m.natoms(); })
+      .method("smiles", [](Molecule& m) {
+        const IWString& s = m.smiles();
+        return std::string(s.rawchars(), s.length());
+      })
+      .method("name", [](const Molecule& m) {
+        const IWString& s = m.name();
+        return std::string(s.rawchars(), s.length());
+      })
+      .method("_atomic_number", [](const Molecule& m, int atom) {
+        return atom >= 0 && atom < m.natoms() ? m.atomic_number(atom) : -1;
+      });
+  BindJuliaIo(mod);
+}

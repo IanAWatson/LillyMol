@@ -1,0 +1,13 @@
+name = "LillyMol"
+uuid = "ec195c55-ff49-4d56-ae43-ddd006e051b4"
+version = "0.1.0"
+
+[deps]
+CxxWrap = "1f15a43c-97ca-5a2a-ae31-89f07a497df4"
+Libdl = "8f399da3-3557-5675-b5ff-fb832c97cbdb"
+libcxxwrap_julia_jll = "3eaa8342-bff7-56a5-9981-c04077f7cee7"
+
+[compat]
+CxxWrap = "=0.17.5"
+libcxxwrap_julia_jll = "=0.14.11"
+julia = "1.10"

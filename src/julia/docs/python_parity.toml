@@ -1,0 +1,49 @@
+# Every supported public Julia operation must have an explicit Python mapping.
+# Semantic differences belong in notes; spelling and calling conventions differ.
+[[operation]]
+julia = "Molecule"
+python = "lillymol.Molecule"
+summary = "Create an empty molecule owned by Julia's garbage collector."
+notes = "Both languages own constructed molecules; this entry describes Julia ownership."
+
+[[operation]]
+julia = "build_from_smiles!"
+python = "Molecule.build_from_smiles"
+summary = "Replace the molecule contents by parsing a SMILES string."
+notes = "Julia uses ! to mark mutation and returns Bool. Python uses method syntax."
+
+[[operation]]
+julia = "natoms"
+python = "Molecule.natoms"
+summary = "Return the number of atoms in the molecule."
+notes = "Implicit hydrogens are excluded in both languages."
+
+[[operation]]
+julia = "smiles"
+python = "Molecule.smiles"
+summary = "Return a SMILES representation of the molecule."
+notes = "Returns a language-owned string in both interfaces."
+
+[[operation]]
+julia = "atomic_number"
+python = "Molecule.atomic_number"
+summary = "Return the atomic number of the atom with the given zero-based identifier."
+notes = "Atom identifiers are zero-based in both interfaces. Julia raises BoundsError for an invalid identifier."
+
+[[operation]]
+julia = "MolReader"
+python = "MolReaderContext"
+summary = "Stream independently owned molecules from a file."
+notes = "Julia uses iteration, close/isopen and do-block cleanup. File types use Julia symbols. Only structure input and max_molecules are currently exposed."
+
+[[operation]]
+julia = "slurp"
+python = "slurp"
+summary = "Read molecules in bulk without copying them across the language boundary."
+notes = "Julia returns a one-based vector with zero-based atom identifiers. It raises on failure; Python slurp returns None. Preprocessing/filtering options remain Python-only."
+
+[[operation]]
+julia = "name"
+python = "Molecule.name"
+summary = "Return the molecule identifier as an independently owned string."
+notes = "SMILES identifiers and SDF molecule titles are retained by both interfaces."

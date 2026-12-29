@@ -413,3 +413,75 @@ julia = "set_one_embedding_per_start_atom!"
 python = "Reaction.set_one_embedding_per_start_atom"
 summary = "Control whether each starting atom can yield only one embedding in reaction queries."
 notes = "Matches the native reaction-wide scope: scaffold and sidechain queries. Existing fixed reagent choices are not re-enumerated; the override persists across rebuilds but is not exported."
+
+[[operation]]
+julia = "nrings"
+python = "Molecule.nrings / Molecule.NumAtomRings"
+summary = "Return the native ring count for a molecule or zero-based atom."
+notes = "Native cache/basis semantics are preserved; Julia atom identifiers remain zero-based."
+
+[[operation]]
+julia = "rings"
+python = "Molecule.rings / Ring properties"
+summary = "Return owned snapshots of the native perceived rings and their fusion relationships."
+notes = "Julia returns owned records instead of borrowed ring(i) views, preserving fusion lists that native Ring copies used by Python rings() omit. Fusion neighbour indices address the returned list and are one-based."
+
+[[operation]]
+julia = "ring_membership"
+python = "Molecule.get_ring_membership"
+summary = "Return owned per-atom counts of membership in the native perceived ring basis."
+notes = "Julia adds a bulk path with one native call; Python ring_membership itself only forces perception."
+
+[[operation]]
+julia = "ring_bond_count"
+python = "Molecule.ring_bond_count"
+summary = "Return the number of cyclic bonds incident on a zero-based atom."
+notes = "Checked scalar access; cyclic-bond count differs from SSSR membership count."
+
+[[operation]]
+julia = "ring_bond_counts"
+python = "Molecule.ring_bond_counts"
+summary = "Return an owned vector of cyclic bond counts for all atoms in one native call."
+notes = "Array position atom+1 corresponds to zero-based atom atom."
+
+[[operation]]
+julia = "is_ring_atom"
+python = "Molecule.is_ring_atom"
+summary = "Return whether a zero-based atom belongs to any ring."
+notes = "Boolean result with checked atom identifiers."
+
+[[operation]]
+julia = "in_ring_of_given_size"
+python = "Molecule.in_ring_of_given_size"
+summary = "Return whether a zero-based atom belongs to a perceived ring of the requested size."
+notes = "Julia validates size >=3 and Int32 range; the selected ring basis determines membership."
+
+[[operation]]
+julia = "is_spiro_fused"
+python = "Molecule.is_spiro_fused"
+summary = "Return the native spiro-fusion classification of a zero-based atom."
+notes = "Boolean native classification with checked atom identifiers."
+
+[[operation]]
+julia = "spiro_atoms"
+python = "Molecule.is_spiro_fused (bulk scan)"
+summary = "Return owned zero-based identifiers of native spiro-fused atoms in one native call."
+notes = "Native loop avoids a Julia/C++ crossing per atom."
+
+[[operation]]
+julia = "ring_systems"
+python = "Ring.fused_system_identifier / Molecule.label_atoms_by_ring_system_including_spiro_fused"
+summary = "Return owned atom groups for ring systems with explicit treatment of spiro fusions."
+notes = "Separate spiro systems overlap at the shared atom. Merged systems use native spiro-inclusive labels."
+
+[[operation]]
+julia = "label_atoms_by_ring_system"
+python = "Molecule.label_atoms_by_ring_system / Molecule.label_atoms_by_ring_system_including_spiro_fused"
+summary = "Return owned native ring-system labels for every atom, with zero for non-ring atoms."
+notes = "Julia selects the policy with include_spiro and adds bulk input. Split spiro labels retain the native ambiguity at shared atoms."
+
+[[operation]]
+julia = "number_ring_systems"
+python = "Molecule.number_ring_systems / spiro-inclusive labelling"
+summary = "Return the number of ring-system groups under the requested spiro policy."
+notes = "Julia exposes an explicit spiro policy; count matches the returned atom groups."

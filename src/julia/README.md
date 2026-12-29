@@ -3,7 +3,7 @@
 The restarted interface supports bulk and streaming molecule input, molecule
 construction, atom/bond properties, isotope and charge edits, molecule output,
 substructure searching, chemical standardisation, iwdescr descriptor arrays,
-fingerprints/similarity searches, and reaction application. Atom identifiers
+fingerprints/similarity searches, reaction application, and ring-system analysis. Atom identifiers
 are **zero-based**.
 The abandoned bindings have been removed. This package is the supported
 starting point; representative molecule cases are retained in the new tests.
@@ -743,3 +743,92 @@ A current Python binding caveat: inherited uniqueness and maximum-match setters
 can affect only the base query, missing scaffold queries stored by textproto
 reactions. The Julia methods call the reaction-specific native setters and cover
 these cases. The parity inventory records this difference.
+
+
+## Rings and ring systems
+
+Ring access returns owned arrays and named records, rather than borrowed native
+Ring objects:
+
+```julia
+molecule = Molecule()
+build_from_smiles!(molecule, "c1ccc2ccccc2c1")
+println(nrings(molecule))
+snapshot = rings(molecule)
+for ring in snapshot
+    println(length(ring.atoms), " atoms: ", ring.atoms,
+            " aromatic: ", ring.aromatic,
+            " fused neighbours: ", ring.fused_neighbours)
+end
+counts = ring_membership(molecule)
+cyclic_bonds = ring_bond_counts(molecule)
+```
+
+Each ring record contains:
+
+| Field | Meaning |
+| --- | --- |
+| `atoms` | Zero-based atom identifiers in cyclic order |
+| `aromatic` | Ring aromaticity after native aromaticity perception |
+| `fused_neighbours` | One-based positions in this returned ring list |
+| `strongly_fused_neighbours` | Native count of strongly fused neighbouring rings |
+| `max_shared_bonds` | Largest native number of bonds shared with another ring |
+
+A spiro connection alone is not a bond fusion. Snapshot arrays survive molecule
+edits, rebuilding and garbage collection. After an edit they still describe the
+old graph; call the functions again for current properties. Editing a returned
+array cannot alter the molecule. When comparing fusion relationships with Python,
+use `molecule.ring(i)` views: the native Ring copies returned by Python's
+`molecule.rings()` omit fused-neighbour links, while these snapshots retain them.
+
+`nrings(molecule, atom)`, `is_ring_atom(molecule, atom)`,
+`ring_bond_count(molecule, atom)`, `in_ring_of_given_size(molecule, atom, size)` and
+`is_spiro_fused(molecule, atom)` provide checked scalar access. Atom identifiers
+remain zero-based. Per-atom vectors use `atom+1` as their Julia array position.
+`spiro_atoms(molecule)` returns all native spiro atom identifiers in one call.
+
+### Choose how spiro fusions define a system
+
+```julia
+build_from_smiles!(molecule, "C1CCC2(CC1)CCCC2")
+separate = ring_systems(molecule)                      # two overlapping groups
+combined = ring_systems(molecule; include_spiro=true)  # one group
+labels = label_atoms_by_ring_system(molecule; include_spiro=true)
+count = number_ring_systems(molecule; include_spiro=true)
+```
+
+By default, systems join rings through native bond fusions, including strongly
+fused rings, and keep spiro-connected systems separate. The shared spiro atom
+appears in **both** atom groups. `include_spiro=true` uses native labelling that
+also joins systems across spiro atoms. Groups contain sorted zero-based atom
+identifiers and exclude non-ring atoms. A chain or single non-ring bond joining
+two rings does not merge their systems. Non-ring fragments contribute no systems.
+
+Native scalar labels use zero for non-ring atoms and positive system labels
+starting at one. With `include_spiro=false`, a shared spiro atom receives only
+one label, determined by native ring order; a scalar cannot express membership
+in both systems. Use the full `ring_systems` groups when that distinction matters.
+System labels and group positions are not canonical identifiers.
+
+### Bulk access and ring-basis limitations
+
+```julia
+molecules = slurp("input.smi")
+memberships = ring_membership(molecules)
+snapshots = rings(molecules)
+labels = label_atoms_by_ring_system(molecules; include_spiro=true)
+```
+
+These bulk forms process the molecule vector inside C++, avoiding per-molecule
+or per-atom Julia/C++ calls. Outputs retain input order; empty molecules yield
+empty arrays and snapshot lists. Molecules are passed by reference and only
+native derived caches are populated.
+
+The returned rings are LillyMol's selected perceived ring basis, not all graph
+cycles. SSSR/ESSR settings and atom ordering can affect the particular rings,
+ring sizes, atom membership counts and fusion relationships, especially for
+bridged and cage molecules. `nrings` follows native cache/Euler behaviour; its
+fast count is not a list of every possible cycle. Cyclic bond counts answer a
+different question from the number of selected rings containing an atom. Reuse
+native semantics when comparing with Python, and avoid treating a particular
+SSSR basis or discovery order as a canonical molecular identifier.

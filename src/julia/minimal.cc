@@ -3,6 +3,7 @@
 #include "jlcxx/jlcxx.hpp"
 #include "julia/io.h"
 #include "julia/reactions.h"
+#include "julia/rings.h"
 #include "julia/fingerprints.h"
 #include "julia/descriptors.h"
 #include "julia/atoms.h"
@@ -37,4 +38,5 @@ JLCXX_MODULE define_julia_module(jlcxx::Module& mod) {
   BindJuliaDescriptors(mod);
   BindJuliaFingerprints(mod);
   BindJuliaReactions(mod);
+  BindJuliaRings(mod);
 }

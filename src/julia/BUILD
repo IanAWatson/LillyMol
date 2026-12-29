@@ -14,6 +14,8 @@ cc_binary(
         "minimal.cc",
         "reactions.cc",
         "reactions.h",
+        "rings.cc",
+        "rings.h",
         "standardise.cc",
         "standardise.h",
         "substructure.cc",

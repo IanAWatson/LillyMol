@@ -86,6 +86,18 @@ TEST(ChiralCentreIterator, CopyHasSameAttachments) {
   EXPECT_EQ(Attachments(d), Attachments(c));
 }
 
+TEST(ChiralCentreCopy, PreservesKnownAndUnknownChirality) {
+  for (int known : {0, 1, 2}) {
+    Chiral_Centre original = MakeCentre();
+    original.set_chirality_known(known);
+    const Chiral_Centre copy(original);
+    EXPECT_EQ(copy.centre(), original.centre());
+    EXPECT_EQ(Attachments(copy), Attachments(original));
+    EXPECT_EQ(copy.chirality_known(), known);
+    EXPECT_EQ(copy.complete(), original.complete());
+  }
+}
+
 TEST(ChiralCentreNames, ShortNames) {
   EXPECT_STREQ(Chiral_Centre::short_name(ChiralPoint::kTopFront), "TF");
   EXPECT_STREQ(Chiral_Centre::short_name(ChiralPoint::kTopBack), "TB");

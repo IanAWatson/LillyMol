@@ -3,6 +3,7 @@
 #include "jlcxx/jlcxx.hpp"
 #include "julia/atom_typing.h"
 #include "julia/chemical_properties.h"
+#include "julia/chirality.h"
 #include "julia/io.h"
 #include "julia/graph.h"
 #include "julia/geometry.h"
@@ -53,4 +54,5 @@ JLCXX_MODULE define_julia_module(jlcxx::Module& mod) {
   BindJuliaRings(mod);
   BindJuliaAtomTyping(mod);
   BindJuliaSymmetry(mod);
+  BindJuliaChirality(mod);
 }

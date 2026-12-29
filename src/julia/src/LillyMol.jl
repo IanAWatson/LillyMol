@@ -91,5 +91,6 @@ include("reactions.jl")
 include("rings.jl")
 include("atom_typing.jl")
 include("symmetry.jl")
+include("chirality.jl")
 
 end

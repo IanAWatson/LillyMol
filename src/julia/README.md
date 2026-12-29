@@ -4,7 +4,8 @@ The restarted interface supports bulk and streaming molecule input, molecule
 construction, atom/bond properties, isotope and charge edits, molecule output,
 substructure searching, chemical standardisation, iwdescr descriptor arrays,
 fingerprints/similarity searches, reaction application, ring systems, atom typing,
-molecular properties, graph distances/paths, coordinates, geometry and symmetry. Atom identifiers
+molecular properties, graph distances/paths, coordinates, geometry, symmetry and
+stored tetrahedral chirality. Atom identifiers
 are **zero-based**.
 The abandoned bindings have been removed. This package is the supported
 starting point; representative molecule cases are retained in the new tests.
@@ -1184,3 +1185,61 @@ charged, disconnected and stereochemical examples. Temporary isotope tags track
 atom correspondence and are removed before computing symmetry; leaving those
 unique labels in place would destroy the symmetry being tested. The tests compare
 which atom pairs share a class, rather than requiring unchanged numeric labels.
+
+## Stored tetrahedral chirality
+
+```julia
+m = MolFromSmiles("N[C@H](C)O")
+number_chiral_centres(m)          # 1 stored centre; not a stereogenicity count.
+centres = chiral_centres(m)       # Owned immutable named-tuple snapshots.
+centre = chiral_centre_at_atom(m, 1)
+centre.atom                      # 1: zero-based central atom ID.
+centre.top_back                  # :implicit_hydrogen for this SMILES.
+centre.implicit_hydrogens         # 1 virtual attachment.
+centre.lone_pairs                # 0.
+centre.chirality_known            # true.
+centre.complete                  # true.
+atom_chiral_tags(m)               # [0, 2, 0, 0], relative to adjacency order.
+
+invert_chirality_on_atom!(m, 1)    # Returns m; invalidates native SMILES/rank caches.
+atom_chiral_tags(m)               # [0, 1, 0, 0].
+invert_chirality_on_atom!(m, 1)    # Restores the original stored configuration.
+remove_chiral_centre_at_atom!(m, 1)
+chiral_centre_at_atom(m, 1)        # nothing.
+```
+
+Records have fields `atom`, `top_front`, `top_back`, `left_down`, `right_down`,
+`chirality_known`, `complete`, `implicit_hydrogens` and `lone_pairs`. The four
+named attachments retain LillyMol's native ordering. Actual atoms are zero-based
+IDs. Virtual attachments use `:implicit_hydrogen` and `:lone_pair`; an unfilled
+slot in an incomplete stored object uses `:unspecified`. An explicit hydrogen is
+an ordinary atom ID, not a virtual attachment. The hydrogen/lone-pair count fields
+count only their virtual symbols.
+
+The snapshots contain no borrowed pointers and remain valid as values after the
+parent is modified or collected. They describe the old configuration after edits;
+request new records to inspect the updated molecule. Mutating a detached centre
+object is deliberately not part of this interface. `chiral_centre_at_atom`,
+`invert_chirality_on_atom!` and `remove_chiral_centre_at_atom!` also accept
+`AtomView`. Atom IDs and views remain valid during these chirality-only edits,
+but centre snapshots, tags and stereo-dependent query results must be refreshed.
+No coordinates are changed.
+
+`atom_chiral_tags` returns an owned `Vector{Int}` in native atom order: zero means
+unspecified, one clockwise and two counterclockwise, relative to the atom's bond
+adjacency order with a virtual hydrogen or lone pair placed last. These are
+**not CIP R/S labels**. Reordering neighbours can reverse a tag without changing
+the enantiomer. Unknown, incomplete or unsupported stored centres receive zero.
+
+These functions inspect stored tetrahedral information; they neither discover
+stereogenic atoms nor test whether a stored centre is actually chiral. For
+example, a stored centre with equivalent substituents can still produce a tag.
+Counts include unknown/incomplete stored objects. No double-bond stereo or
+chirality perception from coordinates is added by this interface.
+
+Inversion requires a complete stored centre; otherwise it raises `ArgumentError`.
+Its known/unknown flag is retained. Removal of a valid atom with no stored centre
+is a quiet no-op. Both mutators return the parent molecule; Python instead returns
+a Boolean change status for individual removal. Invalid atom IDs raise
+`BoundsError`. Empty molecules return zero centres and typed empty arrays.
+Double-bond directional information is preserved by individual centre removal.

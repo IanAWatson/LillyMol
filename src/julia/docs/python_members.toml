@@ -783,10 +783,10 @@ notes = "Julia returns a parent-retaining index view, not a native Atom pointer 
 class = "Molecule"
 name = "atom_chiral_tags"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "atom_chiral_tags"
 group = "stereochemistry"
-notes = "Not yet exposed; review in the stereochemistry batch."
+notes = "Int array: 0 unspecified, 1 clockwise, 2 counterclockwise; implicit H/lone pair last; not CIP."
 
 [[member]]
 class = "Molecule"
@@ -1017,19 +1017,19 @@ notes = "Not yet exposed; review in the editing batch."
 class = "Molecule"
 name = "chiral_centre_at_atom"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "chiral_centre_at_atom"
 group = "stereochemistry"
-notes = "Not yet exposed; review in the stereochemistry batch."
+notes = "Checked zero-based lookup or AtomView; same immutable snapshot shape as bulk output."
 
 [[member]]
 class = "Molecule"
 name = "chiral_centres"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "chiral_centres"
 group = "stereochemistry"
-notes = "Not yet exposed; review in the stereochemistry batch."
+notes = "Named-tuple snapshots instead of mutable native centre copies; virtual attachments are explicit symbols."
 
 [[member]]
 class = "Molecule"
@@ -1377,10 +1377,10 @@ notes = "Not yet exposed; review in the rings batch."
 class = "Molecule"
 name = "invert_chirality_on_atom"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "invert_chirality_on_atom!"
 group = "stereochemistry"
-notes = "Not yet exposed; review in the stereochemistry batch."
+notes = "Checked mutator and AtomView overload; missing/incomplete centres raise ArgumentError; native cache invalidation."
 
 [[member]]
 class = "Molecule"
@@ -1674,10 +1674,10 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Molecule"
 name = "number_chiral_centres"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "number_chiral_centres"
 group = "stereochemistry"
-notes = "Not yet exposed; review in the stereochemistry batch."
+notes = "Stored count only; does not discover or validate stereogenic atoms."
 
 [[member]]
 class = "Molecule"
@@ -1890,10 +1890,10 @@ notes = "Not yet exposed; review in the editing batch."
 class = "Molecule"
 name = "remove_chiral_centre_at_atom"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "remove_chiral_centre_at_atom!"
 group = "stereochemistry"
-notes = "Not yet exposed; review in the stereochemistry batch."
+notes = "Returns parent for chaining rather than Python Boolean; quiet no-op if no stored centre, checked atom ID."
 
 [[member]]
 class = "Molecule"

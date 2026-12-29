@@ -31,8 +31,8 @@ Statuses describe functionality rather than identical spelling:
   reconsidered, not an instruction never to implement the underlying capability.
 
 The inventory contains 271 distinct class/method names. It does not count each
-C++ overload as a separate capability. There are 121 implemented, 12 partial,
-113 deferred and 25 deliberately omitted entries. These counts show that broad
+C++ overload as a separate capability. There are 127 implemented, 12 partial,
+107 deferred and 25 deliberately omitted entries. These counts show that broad
 Python parity remains substantial work; they are not a performance comparison.
 
 ## Graph inspection
@@ -102,11 +102,18 @@ Labels/ranks are native values, not atom IDs or stable atom correspondence acros
 reordered molecules. Tests compare partitions across fixed SMILES permutations,
 removing temporary isotope correspondence tags before perception.
 
+Stored tetrahedral chirality is now available through immutable centre records,
+count/lookup functions, per-centre inversion/removal and adjacency-order atom
+chiral tags. See [chirality examples](../README.md#stored-tetrahedral-chirality).
+Implicit hydrogen/lone-pair attachments use explicit symbols; tags and native
+attachment order are not CIP R/S. These APIs inspect stored data, not actual
+stereogenicity or chirality perceived from coordinates. Double-bond stereo and
+additional chirality diagnostics remain separate work.
+
 The next useful batches are:
 
-1. Stereochemistry: chiral-centre data and supported chirality edits, with explicit
-   distinctions from CIP and bond stereo.
-2. Remaining geometry: rotation, selected-atom transforms, alignment and dihedral scans.
+1. Remaining geometry: rotation, selected-atom transforms, alignment and dihedral scans.
+2. Additional chirality diagnostics and stereochemical/3D perception operations.
 3. Remaining chemical properties: element-counting overloads, hydrogen-state
    flags, explicit hydrogen editing, organic/halogen classifications, exact mass,
    and donor/acceptor counts.

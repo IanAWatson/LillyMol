@@ -917,3 +917,39 @@ julia = "canonical_rank"
 python = "Molecule.canonical_rank"
 summary = "Return the native canonical rank of one zero-based atom."
 notes = "Checked scalar or AtomView accessor; positive ranking value rather than atom ID."
+
+[[operation]]
+julia = "number_chiral_centres"
+python = "Molecule.number_chiral_centres"
+summary = "Return the number of stored native chiral-centre objects."
+notes = "Stored count only; does not discover or validate stereogenic atoms."
+
+[[operation]]
+julia = "chiral_centres"
+python = "Molecule.chiral_centres"
+summary = "Return owned immutable records of all stored chiral centres."
+notes = "Named-tuple snapshots instead of mutable native centre copies; virtual attachments are explicit symbols."
+
+[[operation]]
+julia = "chiral_centre_at_atom"
+python = "Molecule.chiral_centre_at_atom"
+summary = "Return an owned chiral-centre record, or nothing if no centre is stored there."
+notes = "Checked zero-based lookup or AtomView; same immutable snapshot shape as bulk output."
+
+[[operation]]
+julia = "atom_chiral_tags"
+python = "Molecule.atom_chiral_tags"
+summary = "Return owned native tetrahedral tags relative to atom adjacency order."
+notes = "Int array: 0 unspecified, 1 clockwise, 2 counterclockwise; implicit H/lone pair last; not CIP."
+
+[[operation]]
+julia = "invert_chirality_on_atom!"
+python = "Molecule.invert_chirality_on_atom"
+summary = "Invert a stored complete chiral centre and return its parent molecule."
+notes = "Checked mutator and AtomView overload; missing/incomplete centres raise ArgumentError; native cache invalidation."
+
+[[operation]]
+julia = "remove_chiral_centre_at_atom!"
+python = "Molecule.remove_chiral_centre_at_atom"
+summary = "Remove a stored chiral centre and return its parent molecule."
+notes = "Returns parent for chaining rather than Python Boolean; quiet no-op if no stored centre, checked atom ID."

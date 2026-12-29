@@ -53,6 +53,7 @@ Chiral_Centre::Chiral_Centre(const Chiral_Centre& rhs) {
   _top_back = rhs._top_back;
   _left_down = rhs._left_down;
   _right_down = rhs._right_down;
+  _chirality_known = rhs._chirality_known;
 
   return;
 }

@@ -9,6 +9,8 @@ cc_binary(
         "atoms.h",
         "chemical_properties.cc",
         "chemical_properties.h",
+        "chirality.cc",
+        "chirality.h",
         "descriptors.cc",
         "descriptors.h",
         "editing.cc",

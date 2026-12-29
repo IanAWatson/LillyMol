@@ -589,8 +589,8 @@ BindReaction(nb::module_& m) {
       .def("perform_reaction", &PerformReactionWithReagents, nb::arg("reagents"),
            "React a list whose first item is scaffold and remaining items are sidechains");
 
-  m.def("set_smirks_lost_atom_means_remove_frgment",
-        &set_smirks_lost_atom_means_remove_frgment,
+  m.def("set_smirks_lost_atom_means_remove_fragment",
+        &set_smirks_lost_atom_means_remove_fragment,
         nb::arg("value"), "Atoms lost in a SMIRKS are removed");
   m.def("set_smirks_remove_elements_in_lhs_but_missing_in_rhs",
         &set_smirks_remove_elements_in_lhs_but_missing_in_rhs,

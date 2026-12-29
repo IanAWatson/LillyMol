@@ -2575,7 +2575,7 @@ reachable_product_semantics: true
         core = lillymol.MolFromSmiles("*c1c(C)cccc1O")
         sidechain = lillymol.MolFromSmiles("CN*")
 
-        lillymol.set_smirks_lost_atom_means_remove_frgment(1)
+        lillymol.set_smirks_lost_atom_means_remove_fragment(1)
 
         reaction = lillymol.Reaction()
         self.assertTrue(reaction.construct_from_smirks(

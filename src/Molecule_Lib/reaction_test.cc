@@ -1966,4 +1966,32 @@ TEST(ReactionMatchConditions, AbsentCombinationModeRemainsDisabled) {
   ASSERT_TRUE(conditions.ConstructFromProto(proto));
   EXPECT_EQ(conditions.combinatorial_expansion_of_scaffold_hits(), 0);
 }
+// A valid first site followed by a site at which Kekule repair fails used to
+// install the original reagent before returning failure. The copying overload
+// then deleted it, leaving a dangling sidechain entry and leaking its copies.
+TEST_F(TestReaction, FailedReagentExpansionDoesNotTakeOwnership) {
+  ASSERT_TRUE(google::protobuf::TextFormat::ParseFromString(R"pb(
+    scaffold { smarts: "O" }
+    sidechain {
+      id: 1
+      smarts: "[#6]~[#6]"
+      toggle_kekule_form { bond { a1: 0 a2: 1 btype: SS_DOUBLE_BOND } }
+      join { a1: 0 a2: 0 btype: SS_SINGLE_BOND }
+    }
+  )pb", &_proto));
+  ASSERT_TRUE(_rxn.ConstructFromProto(_proto, _unused_fname, _smc));
+  Molecule reagent;
+  ASSERT_TRUE(reagent.build_from_smiles("c1ccccc1.CC"));
+  _smc.set_make_new_reagent_for_each_hit(1);
+  EXPECT_FALSE(_rxn.add_sidechain_reagent(0, reagent, _smc));
+  EXPECT_EQ(_rxn.sidechain(0)->number_reagents(), 0);
+  EXPECT_EQ(reagent.natoms(), 8);
+  _rxn.remove_all_reagents();
+  ASSERT_TRUE(reagent.build_from_smiles("c1ccccc1"));
+  EXPECT_TRUE(_rxn.add_sidechain_reagent(0, reagent, _smc));
+  EXPECT_GT(_rxn.sidechain(0)->number_reagents(), 0);
+  _rxn.remove_all_reagents();
+  EXPECT_EQ(_rxn.sidechain(0)->number_reagents(), 0);
+}
+
 }  // namespace

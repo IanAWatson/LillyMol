@@ -3913,10 +3913,13 @@ Sidechain_Reaction_Site::add_reagent(Molecule_and_Embedding* m,
       return 0;
     }
 
-    _reagents.add(m);
-
+    // Do not take ownership of m until every embedding has been prepared.
+    // A later Kekule failure must leave the caller owning m and must not
+    // retain any of the preceding copies in this sidechain.
+    std::vector<std::unique_ptr<Molecule_and_Embedding>> copies;
+    copies.reserve(nhits - 1);
     for (int i = 1; i < nhits; i++) {
-      Molecule_and_Embedding* mcopy = new Molecule_and_Embedding;
+      auto mcopy = std::make_unique<Molecule_and_Embedding>();
       mcopy->add_molecule(m);
       mcopy->set_name(m->name());
       mcopy->collect_matched_atoms(sresults, i);
@@ -3924,10 +3927,13 @@ Sidechain_Reaction_Site::add_reagent(Molecule_and_Embedding* m,
           !mcopy->do_toggle_kekule_form(_toggle_kekule_form)) {
         return 0;
       }
-
-      _reagents.add(mcopy);
+      copies.push_back(std::move(mcopy));
     }
 
+    _reagents.add(m);
+    for (auto& copy : copies) {
+      _reagents.add(copy.release());
+    }
     return 1;
   }
 

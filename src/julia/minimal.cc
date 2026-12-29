@@ -3,6 +3,7 @@
 #include "jlcxx/jlcxx.hpp"
 #include "julia/atom_typing.h"
 #include "julia/io.h"
+#include "julia/graph.h"
 #include "julia/properties.h"
 #include "julia/reactions.h"
 #include "julia/rings.h"
@@ -35,6 +36,7 @@ JLCXX_MODULE define_julia_module(jlcxx::Module& mod) {
       });
   BindJuliaAtoms(mod);
   BindJuliaProperties(mod);
+  BindJuliaGraph(mod);
   BindJuliaIo(mod);
   BindJuliaSubstructure(mod);
   BindJuliaStandardise(mod);

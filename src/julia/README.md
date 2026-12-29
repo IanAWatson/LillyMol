@@ -3,7 +3,8 @@
 The restarted interface supports bulk and streaming molecule input, molecule
 construction, atom/bond properties, isotope and charge edits, molecule output,
 substructure searching, chemical standardisation, iwdescr descriptor arrays,
-fingerprints/similarity searches, reaction application, ring systems and atom typing. Atom identifiers
+fingerprints/similarity searches, reaction application, ring systems, atom typing,
+molecular properties and graph distances/paths. Atom identifiers
 are **zero-based**.
 The abandoned bindings have been removed. This package is the supported
 starting point; representative molecule cases are retained in the new tests.
@@ -78,6 +79,11 @@ description to occur in Julia help. The test run prints the parity inventory.
 This is a checklist for the implemented subset, not a claim that the full Python
 API is available. Comparing Python help text automatically is deferred; native
 calling syntax and examples are expected to differ.
+
+[Python functionality roadmap](docs/PythonParity.md) inventories the Python
+`Molecule`, `Atom` and `Bond` methods, including explicit deferred and omitted
+entries. Tests keep names and overload counts aligned with the binding sources.
+It also documents graph inspection, path conventions and the remaining batches.
 
 Run the molecule and documentation tests after building:
 

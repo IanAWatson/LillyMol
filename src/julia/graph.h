@@ -1,0 +1,5 @@
+#ifndef LILLYMOL_JULIA_GRAPH_H_
+#define LILLYMOL_JULIA_GRAPH_H_
+#include "jlcxx/module.hpp"
+void BindJuliaGraph(jlcxx::Module& mod);
+#endif  // LILLYMOL_JULIA_GRAPH_H_

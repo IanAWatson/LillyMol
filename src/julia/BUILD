@@ -11,6 +11,8 @@ cc_binary(
         "descriptors.h",
         "fingerprints.cc",
         "fingerprints.h",
+        "graph.cc",
+        "graph.h",
         "io.cc",
         "io.h",
         "minimal.cc",

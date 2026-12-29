@@ -557,3 +557,51 @@ julia = "fragment_membership"
 python = "Molecule.get_fragment_membership / Molecule.fragment_membership"
 summary = "Return zero-based connected-component identifiers in native atom order."
 notes = "Owned Julia Int vector is one-based; atom identifiers and stored component labels remain zero-based. Atom and AtomView overloads return one label."
+
+[[operation]]
+julia = "are_bonded"
+python = "Molecule.are_bonded"
+summary = "Return whether two zero-based atoms are directly bonded."
+notes = "Boolean result; self pairs are false and invalid IDs raise BoundsError."
+
+[[operation]]
+julia = "bond_between_atoms"
+python = "Molecule.bond_between_atoms"
+summary = "Return an owned bond snapshot, or nothing for an unbonded pair."
+notes = "Julia returns a1/a2/btype fields instead of a borrowed Bond object."
+
+[[operation]]
+julia = "bonds_between"
+python = "Molecule.bonds_between"
+summary = "Return the shortest bond distance between two zero-based atoms."
+notes = "Julia explicitly guards disconnected endpoints regardless of distance-cache state; -1 denotes disconnected."
+
+[[operation]]
+julia = "atoms_on_shortest_path"
+python = "Molecule.atoms_on_shortest_path"
+summary = "Return owned internal atoms of one shortest path, excluding both endpoints."
+notes = "Nothing for an empty internal path or disconnected endpoints; native tie ordering."
+
+[[operation]]
+julia = "all_atoms_between"
+python = "Molecule.all_atoms_between"
+summary = "Return the union of internal atoms on all shortest paths, excluding endpoints."
+notes = "Owned zero-based IDs in native discovery order; nothing when empty or disconnected."
+
+[[operation]]
+julia = "longest_path"
+python = "Molecule.longest_path"
+summary = "Return the largest finite shortest-path distance within any component."
+notes = "Julia handles empty/disconnected input and fresh distance caches explicitly. This means diameter, not longest simple path."
+
+[[operation]]
+julia = "most_distant_pair"
+python = "Molecule.most_distant_pair"
+summary = "Return the first zero-based atom pair with maximum finite bond distance."
+notes = "Julia returns nothing instead of (-1, -1) when there is no connected distinct pair."
+
+[[operation]]
+julia = "topological_distance_matrix"
+python = "Molecule.compute_distance_matrix"
+summary = "Return an owned matrix of shortest bond distances between all atoms."
+notes = "Python only populates its internal cache; Julia additionally returns a symmetric Int matrix with -1 for disconnected pairs."

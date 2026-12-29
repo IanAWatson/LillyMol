@@ -46,3 +46,6 @@ include("atom_typing.jl")
 include("iteration.jl")
 
 include("properties.jl")
+
+include("graph.jl")
+include("python_members.jl")

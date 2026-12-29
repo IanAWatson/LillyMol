@@ -1,0 +1,2445 @@
+# Complete named-method inventory for the three core Python graph classes.
+# Tests compare names and overload counts with nanobind source declarations.
+# Status applies to functionality, not identical spelling or object ownership.
+# Constructors, free functions and other classes are outside this inventory.
+# implemented: useful equivalent; partial: documented subset; deferred: planned gap;
+# omitted: deliberately different Julia API or internal/compatibility-only operation.
+
+[[member]]
+class = "Atom"
+name = "__contains__"
+overloads = 1
+status = "omitted"
+julia = ""
+group = "objects and protocols"
+notes = "Use are_bonded(parent, atom_number(view), other)."
+
+[[member]]
+class = "Atom"
+name = "__getitem__"
+overloads = 1
+status = "omitted"
+julia = ""
+group = "objects and protocols"
+notes = "Borrowed atom-to-bond indexing is replaced by owned bonds/connections; richer bond views remain deferred."
+
+[[member]]
+class = "Atom"
+name = "__iter__"
+overloads = 1
+status = "omitted"
+julia = ""
+group = "objects and protocols"
+notes = "Iteration over borrowed native bond pointers is not carried over; use molecule bonds and connections."
+
+[[member]]
+class = "Atom"
+name = "__len__"
+overloads = 1
+status = "omitted"
+julia = ""
+group = "objects and protocols"
+notes = "Use ncon(atom_view) rather than treating an atom as a bond container."
+
+[[member]]
+class = "Atom"
+name = "__repr__"
+overloads = 1
+status = "implemented"
+julia = "show"
+group = "objects and protocols"
+notes = "Julia displays the view index and selected properties, not standalone native Atom formatting."
+
+[[member]]
+class = "Atom"
+name = "__str__"
+overloads = 1
+status = "omitted"
+julia = ""
+group = "objects and protocols"
+notes = "Use Julia show for AtomView."
+
+[[member]]
+class = "Atom"
+name = "__sub__"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "coordinates"
+notes = "Not yet exposed; review in the coordinates batch."
+
+[[member]]
+class = "Atom"
+name = "atomic_number"
+overloads = 1
+status = "implemented"
+julia = "atomic_number"
+group = "chemical properties"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Atom"
+name = "atomic_symbol"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Atom"
+name = "atomic_weight"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Atom"
+name = "connections"
+overloads = 1
+status = "implemented"
+julia = "connections"
+group = "graph"
+notes = "AtomView already retains its parent/index, so no atom_number argument is required."
+
+[[member]]
+class = "Atom"
+name = "distance"
+overloads = 2
+status = "deferred"
+julia = ""
+group = "coordinates"
+notes = "Not yet exposed; review in the coordinates batch."
+
+[[member]]
+class = "Atom"
+name = "exact_mass"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Atom"
+name = "formal_charge"
+overloads = 1
+status = "implemented"
+julia = "formal_charge"
+group = "chemical properties"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Atom"
+name = "fully_saturated"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Atom"
+name = "implicit_hydrogens"
+overloads = 1
+status = "implemented"
+julia = "implicit_hydrogens"
+group = "chemical properties"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Atom"
+name = "is_bonded_to"
+overloads = 1
+status = "partial"
+julia = "are_bonded"
+group = "graph"
+notes = "Use are_bonded(parent, atom_number(view), other); no AtomView overload yet."
+
+[[member]]
+class = "Atom"
+name = "is_organic"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Atom"
+name = "isotope"
+overloads = 1
+status = "implemented"
+julia = "isotope"
+group = "chemical properties"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Atom"
+name = "nbonds"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "graph"
+notes = "Not yet exposed; review in the graph batch."
+
+[[member]]
+class = "Atom"
+name = "ncon"
+overloads = 1
+status = "implemented"
+julia = "ncon"
+group = "graph"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Atom"
+name = "other"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "graph"
+notes = "Not yet exposed; review in the graph batch."
+
+[[member]]
+class = "Atom"
+name = "set_user_data_key"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Atom"
+name = "unsaturation"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Atom"
+name = "user_data_key"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "identity and metadata"
+notes = "Not yet exposed; review in the identity and metadata batch."
+
+[[member]]
+class = "Atom"
+name = "valence_ok"
+overloads = 1
+status = "implemented"
+julia = "valence_ok"
+group = "chemical properties"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Atom"
+name = "x"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "coordinates"
+notes = "Not yet exposed; review in the coordinates batch."
+
+[[member]]
+class = "Atom"
+name = "y"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "coordinates"
+notes = "Not yet exposed; review in the coordinates batch."
+
+[[member]]
+class = "Atom"
+name = "z"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "coordinates"
+notes = "Not yet exposed; review in the coordinates batch."
+
+[[member]]
+class = "Bond"
+name = "GetBeginAtomIdx"
+overloads = 1
+status = "omitted"
+julia = "snapshot.a1"
+group = "graph"
+notes = "Compatibility alias spelling is omitted; use snapshot.a1 in Julia."
+
+[[member]]
+class = "Bond"
+name = "GetBondType"
+overloads = 1
+status = "omitted"
+julia = "snapshot.btype"
+group = "graph"
+notes = "Compatibility alias spelling is omitted; use snapshot.btype in Julia."
+
+[[member]]
+class = "Bond"
+name = "GetEndAtomIdx"
+overloads = 1
+status = "omitted"
+julia = "snapshot.a2"
+group = "graph"
+notes = "Compatibility alias spelling is omitted; use snapshot.a2 in Julia."
+
+[[member]]
+class = "Bond"
+name = "IsInRing"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "graph"
+notes = "Not yet exposed; review in the graph batch."
+
+[[member]]
+class = "Bond"
+name = "__contains__"
+overloads = 1
+status = "omitted"
+julia = ""
+group = "graph"
+notes = "Use snapshot endpoint comparison; no standalone Bond container."
+
+[[member]]
+class = "Bond"
+name = "__repr__"
+overloads = 1
+status = "omitted"
+julia = ""
+group = "graph"
+notes = "Owned bond snapshots use Julia named-tuple display."
+
+[[member]]
+class = "Bond"
+name = "__str__"
+overloads = 1
+status = "omitted"
+julia = ""
+group = "graph"
+notes = "No standalone Bond wrapper; current bonds are owned named-tuple snapshots."
+
+[[member]]
+class = "Bond"
+name = "a1"
+overloads = 1
+status = "implemented"
+julia = "snapshot.a1"
+group = "graph"
+notes = "Owned bond record field; no standalone mutable Bond object."
+
+[[member]]
+class = "Bond"
+name = "a2"
+overloads = 1
+status = "implemented"
+julia = "snapshot.a2"
+group = "graph"
+notes = "Owned bond record field; no standalone mutable Bond object."
+
+[[member]]
+class = "Bond"
+name = "bond_number"
+overloads = 1
+status = "omitted"
+julia = ""
+group = "graph"
+notes = "Internal assigned bond number is not exposed; Julia collection positions are one-based."
+
+[[member]]
+class = "Bond"
+name = "bond_number_assigned"
+overloads = 1
+status = "omitted"
+julia = ""
+group = "graph"
+notes = "Internal native bond-number bookkeeping is not a Julia public concept."
+
+[[member]]
+class = "Bond"
+name = "btype"
+overloads = 1
+status = "implemented"
+julia = "snapshot.btype"
+group = "graph"
+notes = "Owned bond record field; no standalone mutable Bond object."
+
+[[member]]
+class = "Bond"
+name = "involves"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "graph"
+notes = "Not yet exposed; review in the graph batch."
+
+[[member]]
+class = "Bond"
+name = "is_aromatic"
+overloads = 1
+status = "partial"
+julia = "snapshot.btype"
+group = "graph"
+notes = "Compare the owned snapshot btype symbol with :single/:double/:triple/:aromatic. Aromatic takes precedence over underlying Kekule order."
+
+[[member]]
+class = "Bond"
+name = "is_aromatic_bond"
+overloads = 1
+status = "omitted"
+julia = "snapshot.btype"
+group = "graph"
+notes = "Compatibility alias spelling is omitted; use snapshot.btype in Julia."
+
+[[member]]
+class = "Bond"
+name = "is_directional"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "graph"
+notes = "Not yet exposed; review in the graph batch."
+
+[[member]]
+class = "Bond"
+name = "is_double_bond"
+overloads = 1
+status = "partial"
+julia = "snapshot.btype"
+group = "graph"
+notes = "Compare the owned snapshot btype symbol with :single/:double/:triple/:aromatic. Aromatic takes precedence over underlying Kekule order."
+
+[[member]]
+class = "Bond"
+name = "is_single_bond"
+overloads = 1
+status = "partial"
+julia = "snapshot.btype"
+group = "graph"
+notes = "Compare the owned snapshot btype symbol with :single/:double/:triple/:aromatic. Aromatic takes precedence over underlying Kekule order."
+
+[[member]]
+class = "Bond"
+name = "is_triple_bond"
+overloads = 1
+status = "partial"
+julia = "snapshot.btype"
+group = "graph"
+notes = "Compare the owned snapshot btype symbol with :single/:double/:triple/:aromatic. Aromatic takes precedence over underlying Kekule order."
+
+[[member]]
+class = "Bond"
+name = "nrings"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "graph"
+notes = "Not yet exposed; review in the graph batch."
+
+[[member]]
+class = "Bond"
+name = "other"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "graph"
+notes = "Not yet exposed; review in the graph batch."
+
+[[member]]
+class = "Molecule"
+name = "AddHs"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "GetAtomWithIdx"
+overloads = 1
+status = "omitted"
+julia = "AtomView"
+group = "objects and protocols"
+notes = "Compatibility alias spelling is omitted; use AtomView in Julia."
+
+[[member]]
+class = "Molecule"
+name = "GetAtoms"
+overloads = 1
+status = "omitted"
+julia = "iterate"
+group = "objects and protocols"
+notes = "Compatibility alias spelling is omitted; use iterate in Julia."
+
+[[member]]
+class = "Molecule"
+name = "GetBondWithIdx"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "objects and protocols"
+notes = "Not yet exposed; review in the objects and protocols batch."
+
+[[member]]
+class = "Molecule"
+name = "GetBonds"
+overloads = 1
+status = "omitted"
+julia = "bonds"
+group = "objects and protocols"
+notes = "Compatibility alias spelling is omitted; use bonds in Julia."
+
+[[member]]
+class = "Molecule"
+name = "GetNumAtoms"
+overloads = 1
+status = "omitted"
+julia = "natoms"
+group = "chemical properties"
+notes = "Compatibility alias spelling is omitted; use natoms in Julia."
+
+[[member]]
+class = "Molecule"
+name = "GetNumBonds"
+overloads = 1
+status = "omitted"
+julia = "nedges"
+group = "chemical properties"
+notes = "Compatibility alias spelling is omitted; use nedges in Julia."
+
+[[member]]
+class = "Molecule"
+name = "GetNumHeavyAtoms"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "GetRingInfo"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "IsAtomInRingOfSize"
+overloads = 1
+status = "omitted"
+julia = "in_ring_of_given_size"
+group = "chemical properties"
+notes = "Compatibility alias spelling is omitted; use in_ring_of_given_size in Julia."
+
+[[member]]
+class = "Molecule"
+name = "IsInRing"
+overloads = 1
+status = "omitted"
+julia = "is_ring_atom"
+group = "chemical properties"
+notes = "Compatibility alias spelling is omitted; use is_ring_atom in Julia."
+
+[[member]]
+class = "Molecule"
+name = "NumAtomRings"
+overloads = 1
+status = "omitted"
+julia = "nrings"
+group = "chemical properties"
+notes = "Compatibility alias spelling is omitted; use nrings in Julia."
+
+[[member]]
+class = "Molecule"
+name = "RemoveHs"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "__add__"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "__contains__"
+overloads = 3
+status = "deferred"
+julia = ""
+group = "objects and protocols"
+notes = "Not yet exposed; review in the objects and protocols batch."
+
+[[member]]
+class = "Molecule"
+name = "__copy__"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "objects and protocols"
+notes = "Not yet exposed; review in the objects and protocols batch."
+
+[[member]]
+class = "Molecule"
+name = "__deepcopy__"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "objects and protocols"
+notes = "Not yet exposed; review in the objects and protocols batch."
+
+[[member]]
+class = "Molecule"
+name = "__eq__"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "objects and protocols"
+notes = "Not yet exposed; review in the objects and protocols batch."
+
+[[member]]
+class = "Molecule"
+name = "__getitem__"
+overloads = 1
+status = "omitted"
+julia = ""
+group = "objects and protocols"
+notes = "Use explicit AtomView(m, zero_based_atom) instead of ambiguous molecule indexing."
+
+[[member]]
+class = "Molecule"
+name = "__iadd__"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "__iter__"
+overloads = 1
+status = "implemented"
+julia = "iterate"
+group = "objects and protocols"
+notes = "Julia yields parent-retaining AtomView objects; structural edits invalidate views."
+
+[[member]]
+class = "Molecule"
+name = "__len__"
+overloads = 1
+status = "implemented"
+julia = "length"
+group = "objects and protocols"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "__repr__"
+overloads = 1
+status = "implemented"
+julia = "show"
+group = "objects and protocols"
+notes = "Julia show is an inexpensive count/name summary, not Python molecular-formula formatting."
+
+[[member]]
+class = "Molecule"
+name = "__str__"
+overloads = 1
+status = "omitted"
+julia = ""
+group = "objects and protocols"
+notes = "Use smiles(m) and name(m) explicitly; Julia display uses show."
+
+[[member]]
+class = "Molecule"
+name = "add"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "add_atom"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "add_bond"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "all_atoms_between"
+overloads = 1
+status = "implemented"
+julia = "all_atoms_between"
+group = "graph"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "amw"
+overloads = 1
+status = "implemented"
+julia = "molecular_weight"
+group = "chemical properties"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "amw_ignore_isotopes"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "are_bonded"
+overloads = 1
+status = "implemented"
+julia = "are_bonded"
+group = "graph"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "aromatic_atom_count"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "aromatic_ring_count"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "rings"
+notes = "Not yet exposed; review in the rings batch."
+
+[[member]]
+class = "Molecule"
+name = "aromatic_smiles"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "identity and metadata"
+notes = "Not yet exposed; review in the identity and metadata batch."
+
+[[member]]
+class = "Molecule"
+name = "assign_bond_numbers_to_bonds"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "atom"
+overloads = 1
+status = "implemented"
+julia = "AtomView"
+group = "objects and protocols"
+notes = "Julia returns a parent-retaining index view, not a native Atom pointer or standalone atom."
+
+[[member]]
+class = "Molecule"
+name = "atom_chiral_tags"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "stereochemistry"
+notes = "Not yet exposed; review in the stereochemistry batch."
+
+[[member]]
+class = "Molecule"
+name = "atom_map_number"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "atom_user_data_key"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "identity and metadata"
+notes = "Not yet exposed; review in the identity and metadata batch."
+
+[[member]]
+class = "Molecule"
+name = "atom_with_atom_map_number"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "atomic_number"
+overloads = 1
+status = "implemented"
+julia = "atomic_number"
+group = "chemical properties"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "atomic_numbers"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "atomic_symbol"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "atoms_by_radius"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "graph"
+notes = "Not yet exposed; review in the graph batch."
+
+[[member]]
+class = "Molecule"
+name = "atoms_in_fragment"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "atoms_in_largest_fragment"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "atoms_on_shortest_path"
+overloads = 1
+status = "implemented"
+julia = "atoms_on_shortest_path"
+group = "graph"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "attached_heteroatom_count"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "bond"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "graph"
+notes = "Not yet exposed; review in the graph batch."
+
+[[member]]
+class = "Molecule"
+name = "bond_angle"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "coordinates"
+notes = "Not yet exposed; review in the coordinates batch."
+
+[[member]]
+class = "Molecule"
+name = "bond_between_atoms"
+overloads = 1
+status = "partial"
+julia = "bond_between_atoms"
+group = "graph"
+notes = "Owned a1/a2/btype snapshot, not the full Python Bond interface."
+
+[[member]]
+class = "Molecule"
+name = "bond_conjugation"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "bond_length"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "coordinates"
+notes = "Not yet exposed; review in the coordinates batch."
+
+[[member]]
+class = "Molecule"
+name = "bond_type_between_atoms"
+overloads = 1
+status = "implemented"
+julia = "bond_type_between_atoms"
+group = "graph"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "bonds"
+overloads = 1
+status = "partial"
+julia = "bonds"
+group = "graph"
+notes = "Owned a1/a2/btype records; further Python Bond properties remain deferred."
+
+[[member]]
+class = "Molecule"
+name = "bonds_between"
+overloads = 1
+status = "implemented"
+julia = "bonds_between"
+group = "graph"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "build_from_smiles"
+overloads = 1
+status = "implemented"
+julia = "build_from_smiles!"
+group = "identity and metadata"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "bump_check"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "coordinates"
+notes = "Not yet exposed; review in the coordinates batch."
+
+[[member]]
+class = "Molecule"
+name = "canonical_rank"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "symmetry"
+notes = "Not yet exposed; review in the symmetry batch."
+
+[[member]]
+class = "Molecule"
+name = "canonical_ranks"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "symmetry"
+notes = "Not yet exposed; review in the symmetry batch."
+
+[[member]]
+class = "Molecule"
+name = "centroid"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "coordinates"
+notes = "Not yet exposed; review in the coordinates batch."
+
+[[member]]
+class = "Molecule"
+name = "change_to_graph_form"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "chiral_centre_at_atom"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "stereochemistry"
+notes = "Not yet exposed; review in the stereochemistry batch."
+
+[[member]]
+class = "Molecule"
+name = "chiral_centres"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "stereochemistry"
+notes = "Not yet exposed; review in the stereochemistry batch."
+
+[[member]]
+class = "Molecule"
+name = "chop"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "clear_atom_user_data_keys"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "compute_aromaticity_if_needed"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "compute_distance_matrix"
+overloads = 1
+status = "implemented"
+julia = "topological_distance_matrix"
+group = "graph"
+notes = "Julia topological_distance_matrix returns an owned matrix instead of a cache-only operation."
+
+[[member]]
+class = "Molecule"
+name = "connections"
+overloads = 1
+status = "implemented"
+julia = "connections"
+group = "graph"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "copy"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "objects and protocols"
+notes = "Not yet exposed; review in the objects and protocols batch."
+
+[[member]]
+class = "Molecule"
+name = "create_components"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "debug_string"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "rings"
+notes = "Not yet exposed; review in the rings batch."
+
+[[member]]
+class = "Molecule"
+name = "delete_all_fragments_except"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "delete_fragment"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "dihedral_angle"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "coordinates"
+notes = "Not yet exposed; review in the coordinates batch."
+
+[[member]]
+class = "Molecule"
+name = "dihedral_scan"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "coordinates"
+notes = "Not yet exposed; review in the coordinates batch."
+
+[[member]]
+class = "Molecule"
+name = "discern_chirality_from_3d_structure"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "stereochemistry"
+notes = "Not yet exposed; review in the stereochemistry batch."
+
+[[member]]
+class = "Molecule"
+name = "distance_between_atoms"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "coordinates"
+notes = "Not yet exposed; review in the coordinates batch."
+
+[[member]]
+class = "Molecule"
+name = "down_the_bond"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "graph"
+notes = "Not yet exposed; review in the graph batch."
+
+[[member]]
+class = "Molecule"
+name = "empty"
+overloads = 1
+status = "implemented"
+julia = "length"
+group = "objects and protocols"
+notes = "Use length(m) == 0, or isempty after iteration; no separate exported spelling."
+
+[[member]]
+class = "Molecule"
+name = "exact_mass"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "explicit_hydrogens"
+overloads = 1
+status = "implemented"
+julia = "explicit_hydrogens"
+group = "chemical properties"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "find_kekule_form"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "first_atom_with_isotope"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "formal_charge"
+overloads = 1
+status = "implemented"
+julia = "formal_charge"
+group = "chemical properties"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "fragment_membership"
+overloads = 1
+status = "implemented"
+julia = "fragment_membership"
+group = "chemical properties"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "fused_system_identifier"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "rings"
+notes = "Not yet exposed; review in the rings batch."
+
+[[member]]
+class = "Molecule"
+name = "fused_system_size"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "rings"
+notes = "Not yet exposed; review in the rings batch."
+
+[[member]]
+class = "Molecule"
+name = "get_coordinates"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "coordinates"
+notes = "Not yet exposed; review in the coordinates batch."
+
+[[member]]
+class = "Molecule"
+name = "get_coordinates_numpy"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "coordinates"
+notes = "Not yet exposed; review in the coordinates batch."
+
+[[member]]
+class = "Molecule"
+name = "get_fragment_membership"
+overloads = 1
+status = "implemented"
+julia = "fragment_membership"
+group = "chemical properties"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "get_ring_membership"
+overloads = 1
+status = "implemented"
+julia = "ring_membership"
+group = "rings"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "has_formal_charges"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "hcount"
+overloads = 1
+status = "implemented"
+julia = "hcount"
+group = "chemical properties"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "highest_coordinate_dimensionality"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "coordinates"
+notes = "Not yet exposed; review in the coordinates batch."
+
+[[member]]
+class = "Molecule"
+name = "hybridization"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "implicit_hydrogens"
+overloads = 1
+status = "implemented"
+julia = "implicit_hydrogens"
+group = "chemical properties"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "implicit_hydrogens_known"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "in_ring_of_given_size"
+overloads = 1
+status = "implemented"
+julia = "in_ring_of_given_size"
+group = "rings"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "in_ring_of_size"
+overloads = 1
+status = "omitted"
+julia = "in_ring_of_given_size"
+group = "rings"
+notes = "Compatibility alias spelling is omitted; use in_ring_of_given_size in Julia."
+
+[[member]]
+class = "Molecule"
+name = "in_same_ring"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "rings"
+notes = "Not yet exposed; review in the rings batch."
+
+[[member]]
+class = "Molecule"
+name = "in_same_ring_system"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "rings"
+notes = "Not yet exposed; review in the rings batch."
+
+[[member]]
+class = "Molecule"
+name = "invert_chirality_on_atom"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "stereochemistry"
+notes = "Not yet exposed; review in the stereochemistry batch."
+
+[[member]]
+class = "Molecule"
+name = "is_aromatic"
+overloads = 1
+status = "implemented"
+julia = "is_aromatic"
+group = "chemical properties"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "is_halogen"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "is_organic"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "is_ring_atom"
+overloads = 1
+status = "implemented"
+julia = "is_ring_atom"
+group = "rings"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "is_spiro_fused"
+overloads = 1
+status = "implemented"
+julia = "spiro_atoms"
+group = "rings"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "isotope"
+overloads = 1
+status = "implemented"
+julia = "isotope"
+group = "chemical properties"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "isotopes"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "isotopically_labelled_smiles"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "identity and metadata"
+notes = "Not yet exposed; review in the identity and metadata batch."
+
+[[member]]
+class = "Molecule"
+name = "label_atoms_by_atom_number"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "label_atoms_by_ring_system"
+overloads = 1
+status = "implemented"
+julia = "label_atoms_by_ring_system"
+group = "rings"
+notes = "Julia keyword include_spiro selects behaviour; labels are owned arrays."
+
+[[member]]
+class = "Molecule"
+name = "label_atoms_by_ring_system_including_spiro_fused"
+overloads = 1
+status = "implemented"
+julia = "label_atoms_by_ring_system"
+group = "rings"
+notes = "Use include_spiro=true; zero-based atom IDs and native component labels."
+
+[[member]]
+class = "Molecule"
+name = "label_atoms_by_ring_system_including_spiro_fused_np"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "rings"
+notes = "Not yet exposed; review in the rings batch."
+
+[[member]]
+class = "Molecule"
+name = "largest_ring_size"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "rings"
+notes = "Not yet exposed; review in the rings batch."
+
+[[member]]
+class = "Molecule"
+name = "lipinski_num_h_acceptors"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "lipinski_num_h_donors"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "lone_pair_count"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "longest_intra_molecular_distance"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "coordinates"
+notes = "Not yet exposed; review in the coordinates batch."
+
+[[member]]
+class = "Molecule"
+name = "longest_path"
+overloads = 1
+status = "implemented"
+julia = "longest_path"
+group = "graph"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "make_implicit_hydrogens_explicit"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "molecular_formula"
+overloads = 1
+status = "implemented"
+julia = "molecular_formula"
+group = "identity and metadata"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "most_distant_pair"
+overloads = 1
+status = "implemented"
+julia = "most_distant_pair"
+group = "graph"
+notes = "Julia returns nothing when no connected distinct pair exists; Python returns (-1, -1)."
+
+[[member]]
+class = "Molecule"
+name = "move_to_end_of_connection_table"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "name"
+overloads = 1
+status = "implemented"
+julia = "name"
+group = "identity and metadata"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "natoms"
+overloads = 3
+status = "partial"
+julia = "natoms"
+group = "chemical properties"
+notes = "Total atom count is exposed; Python element-number and element-symbol counting overloads remain deferred."
+
+[[member]]
+class = "Molecule"
+name = "nbonds"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "graph"
+notes = "Not yet exposed; review in the graph batch."
+
+[[member]]
+class = "Molecule"
+name = "ncon"
+overloads = 1
+status = "implemented"
+julia = "ncon"
+group = "graph"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "nedges"
+overloads = 1
+status = "implemented"
+julia = "nedges"
+group = "graph"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "net_formal_charge"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "non_organic_atom_count"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "non_sssr_ring"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "rings"
+notes = "Not yet exposed; review in the rings batch."
+
+[[member]]
+class = "Molecule"
+name = "non_sssr_rings"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "rings"
+notes = "Not yet exposed; review in the rings batch."
+
+[[member]]
+class = "Molecule"
+name = "nrings"
+overloads = 1
+status = "implemented"
+julia = "nrings"
+group = "rings"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "number_chiral_centres"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "stereochemistry"
+notes = "Not yet exposed; review in the stereochemistry batch."
+
+[[member]]
+class = "Molecule"
+name = "number_formal_charges"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "number_fragments"
+overloads = 1
+status = "implemented"
+julia = "number_fragments"
+group = "chemical properties"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "number_isotopic_atoms"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "number_records_text_info"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "identity and metadata"
+notes = "Not yet exposed; review in the identity and metadata batch."
+
+[[member]]
+class = "Molecule"
+name = "number_ring_systems"
+overloads = 1
+status = "implemented"
+julia = "number_ring_systems"
+group = "rings"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "number_symmetry_classes"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "symmetry"
+notes = "Not yet exposed; review in the symmetry batch."
+
+[[member]]
+class = "Molecule"
+name = "ok"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "objects and protocols"
+notes = "Not yet exposed; review in the objects and protocols batch."
+
+[[member]]
+class = "Molecule"
+name = "organic_only"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "other_atom"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "graph"
+notes = "Not yet exposed; review in the graph batch."
+
+[[member]]
+class = "Molecule"
+name = "partial_charges"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "pi_electrons"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "random_smiles"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "identity and metadata"
+notes = "Not yet exposed; review in the identity and metadata batch."
+
+[[member]]
+class = "Molecule"
+name = "rdkit_num_h_acceptors"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "rdkit_num_h_donors"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "reduce_to_largest_fragment"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "reduce_to_largest_fragment_carefully"
+overloads = 1
+status = "implemented"
+julia = "reduce_to_largest_fragment_carefully!"
+group = "editing"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "remove_all"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "remove_all_bonds"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "remove_all_chiral_centres"
+overloads = 1
+status = "implemented"
+julia = "remove_all_chiral_centres!"
+group = "stereochemistry"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "remove_atom"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "remove_atoms"
+overloads = 2
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "remove_bond_between_atoms"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "remove_bonds_to_atom"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "remove_chiral_centre_at_atom"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "stereochemistry"
+notes = "Not yet exposed; review in the stereochemistry batch."
+
+[[member]]
+class = "Molecule"
+name = "remove_edge"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "remove_explicit_hydrogens"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "remove_fragment"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "remove_fragment_containing_atom"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "remove_hydrogens_known_flag_to_fix_valence_errors"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "remove_isotopes"
+overloads = 1
+status = "implemented"
+julia = "remove_isotopes!"
+group = "editing"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "remove_non_periodic_table_elements"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "renumber_atoms"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "reset_atom_map_numbers"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "resize"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "revert_all_directional_bonds_to_non_directional"
+overloads = 1
+status = "implemented"
+julia = "revert_all_directional_bonds_to_non_directional!"
+group = "stereochemistry"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "ring"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "rings"
+notes = "Not yet exposed; review in the rings batch."
+
+[[member]]
+class = "Molecule"
+name = "ring_bond_count"
+overloads = 1
+status = "implemented"
+julia = "ring_bond_count"
+group = "rings"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "ring_bond_counts"
+overloads = 1
+status = "implemented"
+julia = "ring_bond_counts"
+group = "rings"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "ring_info"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "rings"
+notes = "Not yet exposed; review in the rings batch."
+
+[[member]]
+class = "Molecule"
+name = "ring_membership"
+overloads = 1
+status = "implemented"
+julia = "ring_membership"
+group = "rings"
+notes = "Julia also returns the owned membership array; Python this spelling only forces cache perception."
+
+[[member]]
+class = "Molecule"
+name = "rings"
+overloads = 1
+status = "partial"
+julia = "rings"
+group = "rings"
+notes = "Owned ring records with fusion information; not native Ring objects."
+
+[[member]]
+class = "Molecule"
+name = "rotate"
+overloads = 2
+status = "deferred"
+julia = ""
+group = "coordinates"
+notes = "Not yet exposed; review in the coordinates batch."
+
+[[member]]
+class = "Molecule"
+name = "saturated"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "scaffold"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "sdf_tags"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "identity and metadata"
+notes = "Not yet exposed; review in the identity and metadata batch."
+
+[[member]]
+class = "Molecule"
+name = "set_atom_map_number"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "set_atom_user_data_key"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "set_atomic_number"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "set_bond_type_between_atoms"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "set_coordinates"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "coordinates"
+notes = "Not yet exposed; review in the coordinates batch."
+
+[[member]]
+class = "Molecule"
+name = "set_coordinates_numpy"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "coordinates"
+notes = "Not yet exposed; review in the coordinates batch."
+
+[[member]]
+class = "Molecule"
+name = "set_formal_charge"
+overloads = 1
+status = "implemented"
+julia = "set_formal_charge!"
+group = "editing"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "set_isotope"
+overloads = 1
+status = "implemented"
+julia = "set_isotope!"
+group = "editing"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "set_isotopes"
+overloads = 3
+status = "partial"
+julia = "set_isotopes!"
+group = "editing"
+notes = "Uniform label assignment to selected atoms is supported; Python per-atom NumPy-array assignment remains deferred."
+
+[[member]]
+class = "Molecule"
+name = "set_name"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "set_user_data_key"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "setx"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "coordinates"
+notes = "Not yet exposed; review in the coordinates batch."
+
+[[member]]
+class = "Molecule"
+name = "setxyz"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "coordinates"
+notes = "Not yet exposed; review in the coordinates batch."
+
+[[member]]
+class = "Molecule"
+name = "sety"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "coordinates"
+notes = "Not yet exposed; review in the coordinates batch."
+
+[[member]]
+class = "Molecule"
+name = "setz"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "coordinates"
+notes = "Not yet exposed; review in the coordinates batch."
+
+[[member]]
+class = "Molecule"
+name = "shortest_nonbonded_distance"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "coordinates"
+notes = "Not yet exposed; review in the coordinates batch."
+
+[[member]]
+class = "Molecule"
+name = "signed_dihedral_angle"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "coordinates"
+notes = "Not yet exposed; review in the coordinates batch."
+
+[[member]]
+class = "Molecule"
+name = "smarts"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "identity and metadata"
+notes = "Not yet exposed; review in the identity and metadata batch."
+
+[[member]]
+class = "Molecule"
+name = "smarts_equivalent_for_atom"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "identity and metadata"
+notes = "Not yet exposed; review in the identity and metadata batch."
+
+[[member]]
+class = "Molecule"
+name = "smiles"
+overloads = 1
+status = "implemented"
+julia = "smiles"
+group = "identity and metadata"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "smiles_atom_order"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "identity and metadata"
+notes = "Not yet exposed; review in the identity and metadata batch."
+
+[[member]]
+class = "Molecule"
+name = "smiles_starting_with_atom"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "identity and metadata"
+notes = "Not yet exposed; review in the identity and metadata batch."
+
+[[member]]
+class = "Molecule"
+name = "sort_atoms"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "symmetry_class"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "symmetry"
+notes = "Not yet exposed; review in the symmetry batch."
+
+[[member]]
+class = "Molecule"
+name = "symmetry_equivalents"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "symmetry"
+notes = "Not yet exposed; review in the symmetry batch."
+
+[[member]]
+class = "Molecule"
+name = "text_info"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "identity and metadata"
+notes = "Not yet exposed; review in the identity and metadata batch."
+
+[[member]]
+class = "Molecule"
+name = "to_graph"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "to_scaffold"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "transform_to_non_isotopic_form"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "translate"
+overloads = 3
+status = "deferred"
+julia = ""
+group = "coordinates"
+notes = "Not yet exposed; review in the coordinates batch."
+
+[[member]]
+class = "Molecule"
+name = "translate_coordinates"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "coordinates"
+notes = "Not yet exposed; review in the coordinates batch."
+
+[[member]]
+class = "Molecule"
+name = "unique_kekule_smiles"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "identity and metadata"
+notes = "Not yet exposed; review in the identity and metadata batch."
+
+[[member]]
+class = "Molecule"
+name = "unique_smiles"
+overloads = 1
+status = "implemented"
+julia = "unique_smiles"
+group = "identity and metadata"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "unsaturation"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "chemical properties"
+notes = "Not yet exposed; review in the chemical properties batch."
+
+[[member]]
+class = "Molecule"
+name = "unset_all_implicit_hydrogen_information"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "editing"
+notes = "Not yet exposed; review in the editing batch."
+
+[[member]]
+class = "Molecule"
+name = "user_data_key"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "identity and metadata"
+notes = "Not yet exposed; review in the identity and metadata batch."
+
+[[member]]
+class = "Molecule"
+name = "valence_ok"
+overloads = 2
+status = "implemented"
+julia = "valence_ok"
+group = "chemical properties"
+notes = "Use the Julia operation with Julia argument order and ownership rules; see its help for differences."
+
+[[member]]
+class = "Molecule"
+name = "x"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "coordinates"
+notes = "Not yet exposed; review in the coordinates batch."
+
+[[member]]
+class = "Molecule"
+name = "y"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "coordinates"
+notes = "Not yet exposed; review in the coordinates batch."
+
+[[member]]
+class = "Molecule"
+name = "z"
+overloads = 1
+status = "deferred"
+julia = ""
+group = "coordinates"
+notes = "Not yet exposed; review in the coordinates batch."

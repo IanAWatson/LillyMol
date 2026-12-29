@@ -1,0 +1,92 @@
+# Julia and Python functionality
+
+Julia should provide the useful molecular operations exposed by Python while
+retaining Julia conventions: functions instead of member-method syntax, `!` for
+mutations, owned result arrays and parent-retaining atom views. Similar
+functionality does not require the same object hierarchy or every compatibility
+alias. Both interfaces use **zero-based atom identifiers**; Julia arrays remain
+one-based.
+
+There are two complementary inventories:
+
+- [python_parity.toml](python_parity.toml) maps every Julia export to its Python
+  equivalent and records semantic differences. Tests check exports and help text.
+- [python_members.toml](python_members.toml) lists every named method declared for
+  Python `Molecule`, `Atom` and `Bond`, including overload counts, a functional
+  group, a Julia alternative and an explicit status. Tests compare it with the
+  nanobind C++ declarations, so additions/removals and new overloads require an
+  inventory update. Constructors, inherited implementation details, free
+  functions, and other Python classes are outside this inventory.
+
+Statuses describe functionality rather than identical spelling:
+
+- **implemented:** a useful Julia equivalent exists; see its help for argument,
+  return and ownership conventions.
+- **partial:** only a documented subset is available. For example, `natoms(m)`
+  exists but Python's element-counting overloads do not; bond snapshots expose
+  endpoints and type but not the entire Python Bond API.
+- **deferred:** a gap to address in a later batch.
+- **omitted:** an intentional API difference, compatibility alias or internal
+  operation, with the reason recorded. This is a design decision that can be
+  reconsidered, not an instruction never to implement the underlying capability.
+
+The inventory contains 271 distinct class/method names. It does not count each
+C++ overload as a separate capability. There are 61 implemented, 10 partial,
+175 deferred and 25 deliberately omitted entries. These counts show that broad
+Python parity remains substantial work; they are not a performance comparison.
+
+## Graph inspection
+
+```julia
+m = Molecule()
+build_from_smiles!(m, "CCCC.O")
+are_bonded(m, 0, 1)               # true
+bond_between_atoms(m, 0, 1)       # Owned (a1, a2, btype) snapshot.
+bonds_between(m, 0, 3)            # 3
+bonds_between(m, 0, 4)            # -1: different components.
+atoms_on_shortest_path(m, 0, 3)   # [1, 2], endpoints excluded.
+all_atoms_between(m, 0, 3)        # Union of internal atoms on shortest paths.
+longest_path(m)                   # 3: graph diameter, not longest simple path.
+most_distant_pair(m)              # (0, 3)
+topological_distance_matrix(m)    # Owned matrix, diagonal 0, disconnected -1.
+```
+
+`atoms_on_shortest_path` follows native connection order when several shortest
+paths exist. `all_atoms_between` returns their union in native discovery order;
+its output is not an ordered path. Both return `nothing` for identical,
+directly bonded or disconnected endpoints. Native path routines assume connected
+endpoints, so Julia checks this before calling them even when a distance cache
+already exists.
+
+`most_distant_pair` resolves ties by input atom order. For empty molecules or
+collections of isolated atoms it returns `nothing`; Python returns `(-1, -1)`.
+`longest_path` returns zero for those cases. Only finite distances within a
+connected component contribute. Neither routine solves the longest-simple-path
+problem.
+
+Distance matrices require quadratic output storage. Their Julia positions are
+one-based: entry `[i+1, j+1]` describes zero-based atoms `i` and `j`. A returned
+matrix or bond/path snapshot owns its data and survives edits, but describes the
+old graph. Native caches are populated on demand; no standardisation is applied.
+Concurrent operations on the same mutable molecule remain unsupported.
+
+## Remaining work
+
+The next useful batches are:
+
+1. Chemical properties and graph labels: atomic symbols and bulk numbers,
+   bond-order sums, saturation, hybridisation, conjugation, total charge,
+   explicit/implicit hydrogen state and partial charges.
+2. Molecular editing: independent copying, atom/bond additions and removal,
+   subsets, fragment extraction and molecule combination. Specify view
+   invalidation and atom renumbering alongside each operation.
+3. Coordinates: owned coordinate arrays, centroid/translation, geometric
+   distances and alignment, with bulk calls to minimise language crossings.
+4. Symmetry and stereochemistry: symmetry classes/ranks, chiral-centre data and
+   supported chirality edits, with explicit distinctions from CIP and bond stereo.
+5. Remaining ring, metadata, input/output and representation operations.
+
+Avoid a large mechanical port. Each batch should reuse the native implementation,
+add edge-case and ownership tests, compare with Python where practical, and update
+both inventories. Bulk operations are useful when they avoid repeated Julia/C++
+crossings; they should supplement the equivalent individual operations.

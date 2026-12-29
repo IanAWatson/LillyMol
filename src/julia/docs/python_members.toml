@@ -981,19 +981,19 @@ notes = "Native integer count; Julia validates nonnegative finite Float32 thresh
 class = "Molecule"
 name = "canonical_rank"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "canonical_rank"
 group = "symmetry"
-notes = "Not yet exposed; review in the symmetry batch."
+notes = "Checked scalar or AtomView accessor; positive ranking value rather than atom ID."
 
 [[member]]
 class = "Molecule"
 name = "canonical_ranks"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "canonical_ranks"
 group = "symmetry"
-notes = "Not yet exposed; review in the symmetry batch."
+notes = "Preserves native 1:N ranking values, not zero-based atom IDs. Tied atoms/component ordering preclude stable cross-order correspondence."
 
 [[member]]
 class = "Molecule"
@@ -1728,10 +1728,10 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Molecule"
 name = "number_symmetry_classes"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "number_symmetry_classes"
 group = "symmetry"
-notes = "Not yet exposed; review in the symmetry batch."
+notes = "Zero for an empty molecule; not an automorphism count."
 
 [[member]]
 class = "Molecule"
@@ -2295,19 +2295,19 @@ notes = "Not yet exposed; review in the editing batch."
 class = "Molecule"
 name = "symmetry_class"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "symmetry_class"
 group = "symmetry"
-notes = "Not yet exposed; review in the symmetry batch."
+notes = "Checked scalar or AtomView accessor; positive native class label."
 
 [[member]]
 class = "Molecule"
 name = "symmetry_equivalents"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "symmetry_equivalents"
 group = "symmetry"
-notes = "Not yet exposed; review in the symmetry batch."
+notes = "Excludes the requested atom, follows increasing atom order, includes equivalent disconnected fragments; AtomView overload available."
 
 [[member]]
 class = "Molecule"

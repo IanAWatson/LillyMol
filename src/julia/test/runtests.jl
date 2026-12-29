@@ -55,3 +55,5 @@ include("chemical_properties.jl")
 include("editing.jl")
 
 include("geometry.jl")
+
+include("symmetry.jl")

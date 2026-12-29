@@ -32,6 +32,8 @@ cc_binary(
         "standardise.h",
         "substructure.cc",
         "substructure.h",
+        "symmetry.cc",
+        "symmetry.h",
     ],
     linkshared = True,
     tags = ["manual", "julia"],

@@ -4,7 +4,7 @@ The restarted interface supports bulk and streaming molecule input, molecule
 construction, atom/bond properties, isotope and charge edits, molecule output,
 substructure searching, chemical standardisation, iwdescr descriptor arrays,
 fingerprints/similarity searches, reaction application, ring systems, atom typing,
-molecular properties, graph distances/paths, coordinates and geometry. Atom identifiers
+molecular properties, graph distances/paths, coordinates, geometry and symmetry. Atom identifiers
 are **zero-based**.
 The abandoned bindings have been removed. This package is the supported
 starting point; representative molecule cases are retained in the new tests.
@@ -1138,3 +1138,49 @@ and near-planar signed dihedrals is retained. The dimensionality method preserve
 the native component-based heuristic; it is not an affine-rank calculation or a
 coordinate-validity test. Longest distance and bump checks retain native behaviour
 on zero coordinates; only the shortest-distance routine has the all-zero guard.
+
+## Symmetry classes and canonical atom ranks
+
+```julia
+m = MolFromSmiles("c1ccccc1")
+classes = symmetry_classes(m)     # Owned Vector{Int}; one native call.
+number_symmetry_classes(m)        # 1 for benzene.
+symmetry_class(m, 0)              # Native class label for atom zero.
+symmetry_equivalents(m, 0)        # [1, 2, 3, 4, 5]; excludes atom zero itself.
+ranks = canonical_ranks(m)        # Owned Vector{Int}; distinct values 1:N.
+canonical_rank(m, 0)              # ranks[1].
+
+for atom in m
+    println(atom_number(atom), " ", symmetry_class(atom), " ", canonical_rank(atom))
+end
+```
+
+Both arrays use one-based Julia positions: entry `i + 1` describes zero-based
+atom `i`. Symmetry labels are opaque positive native integers. Equal values
+within one molecule identify its native atom-equivalence classes; the numeric
+labels should not be compared across different atom orderings. Equivalent atoms
+can belong to identical disconnected components. `symmetry_equivalents` returns
+an owned array of **other** equivalent atom IDs in increasing input order; an
+asymmetric atom returns an empty array.
+
+Canonical ranks are a permutation of `1:natoms(m)`, even for symmetric atoms.
+These are native ranking values, **not atom identifiers**. Their assignments to
+equivalent atoms follow native tie-breaking and are not stable cross-order atom
+correspondence. Disconnected-component ordering also matters. Use structural
+matching when atom correspondence is needed and `unique_smiles` for molecular
+identity; neither numeric class labels nor ranks are portable identity keys.
+
+All calculations use the native canonicalisation settings and may populate
+aromaticity/ranking caches. They do not reorder atoms or replace ordinary SMILES
+with a map-free canonical string. Returned arrays own their storage and survive
+molecule destruction, but must be recomputed after structural, isotope or formal
+charge edits. Empty molecules return empty arrays and zero symmetry classes.
+Invalid scalar atom IDs raise `BoundsError`. Coordinate-only edits leave these
+graph-based properties unchanged.
+
+Regression tests compare symmetry partitions for 92 fixed `random_smiles`
+permutations across 16 molecules, including aromatic/fused, spiro, bridged/cage,
+charged, disconnected and stereochemical examples. Temporary isotope tags track
+atom correspondence and are removed before computing symmetry; leaving those
+unique labels in place would destroy the symmetry being tested. The tests compare
+which atom pairs share a class, rather than requiring unchanged numeric labels.

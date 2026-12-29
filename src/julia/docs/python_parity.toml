@@ -881,3 +881,39 @@ julia = "bump_check"
 python = "Molecule.bump_check"
 summary = "Count non-bonded atom pairs with geometric distance strictly below threshold."
 notes = "Native integer count; Julia validates nonnegative finite Float32 threshold."
+
+[[operation]]
+julia = "symmetry_classes"
+python = "Molecule.symmetry_class (bulk native symmetry_classes alternative)"
+summary = "Return owned native atom symmetry classes in one C++ call."
+notes = "Python has scalar symmetry_class; Julia also exposes the native bulk array. Labels are opaque, not stable IDs."
+
+[[operation]]
+julia = "symmetry_class"
+python = "Molecule.symmetry_class"
+summary = "Return the native symmetry class of one zero-based atom."
+notes = "Checked scalar or AtomView accessor; positive native class label."
+
+[[operation]]
+julia = "symmetry_equivalents"
+python = "Molecule.symmetry_equivalents"
+summary = "Return owned zero-based IDs of other atoms in the same symmetry class."
+notes = "Excludes the requested atom, follows increasing atom order, includes equivalent disconnected fragments; AtomView overload available."
+
+[[operation]]
+julia = "number_symmetry_classes"
+python = "Molecule.number_symmetry_classes"
+summary = "Return the number of distinct native atom symmetry classes."
+notes = "Zero for an empty molecule; not an automorphism count."
+
+[[operation]]
+julia = "canonical_ranks"
+python = "Molecule.canonical_ranks"
+summary = "Return owned native canonical atom ranks in one C++ call."
+notes = "Preserves native 1:N ranking values, not zero-based atom IDs. Tied atoms/component ordering preclude stable cross-order correspondence."
+
+[[operation]]
+julia = "canonical_rank"
+python = "Molecule.canonical_rank"
+summary = "Return the native canonical rank of one zero-based atom."
+notes = "Checked scalar or AtomView accessor; positive ranking value rather than atom ID."

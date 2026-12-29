@@ -15,6 +15,7 @@
 #include "julia/atoms.h"
 #include "julia/standardise.h"
 #include "julia/substructure.h"
+#include "julia/symmetry.h"
 #include "Molecule_Lib/aromatic.h"
 #include "Molecule_Lib/molecule.h"
 
@@ -51,4 +52,5 @@ JLCXX_MODULE define_julia_module(jlcxx::Module& mod) {
   BindJuliaReactions(mod);
   BindJuliaRings(mod);
   BindJuliaAtomTyping(mod);
+  BindJuliaSymmetry(mod);
 }

@@ -31,8 +31,8 @@ Statuses describe functionality rather than identical spelling:
   reconsidered, not an instruction never to implement the underlying capability.
 
 The inventory contains 271 distinct class/method names. It does not count each
-C++ overload as a separate capability. There are 116 implemented, 12 partial,
-118 deferred and 25 deliberately omitted entries. These counts show that broad
+C++ overload as a separate capability. There are 121 implemented, 12 partial,
+113 deferred and 25 deliberately omitted entries. These counts show that broad
 Python parity remains substantial work; they are not a performance comparison.
 
 ## Graph inspection
@@ -95,10 +95,17 @@ There is no custom Julia Coordinates class; returned matrices and vectors work
 with ordinary Julia array operations. Rotation, selected-atom translation,
 alignment and dihedral scans remain deferred.
 
+The symmetry batch now exposes owned symmetry-class and canonical-rank arrays,
+scalar/AtomView accessors, class counts and other-equivalent-atom lookup.
+See [symmetry examples](../README.md#symmetry-classes-and-canonical-atom-ranks).
+Labels/ranks are native values, not atom IDs or stable atom correspondence across
+reordered molecules. Tests compare partitions across fixed SMILES permutations,
+removing temporary isotope correspondence tags before perception.
+
 The next useful batches are:
 
-1. Symmetry and stereochemistry: symmetry classes/ranks, chiral-centre data and
-   supported chirality edits, with explicit distinctions from CIP and bond stereo.
+1. Stereochemistry: chiral-centre data and supported chirality edits, with explicit
+   distinctions from CIP and bond stereo.
 2. Remaining geometry: rotation, selected-atom transforms, alignment and dihedral scans.
 3. Remaining chemical properties: element-counting overloads, hydrogen-state
    flags, explicit hydrogen editing, organic/halogen classifications, exact mass,

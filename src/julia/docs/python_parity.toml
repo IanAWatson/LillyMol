@@ -287,3 +287,57 @@ julia = "descriptors!"
 python = "IWDescr.process/process_list"
 summary = "Compute iwdescr values in place without copying molecules."
 notes = "Matches native/Python mutation. Float32 matrices follow Julia column-major storage with molecules as rows; unavailable values are NaN."
+
+[[operation]]
+julia = "FingerprintGenerator"
+python = "GFPContext.standard / GFPContext.from_specs"
+summary = "Create a reusable generator backed by the native GFP context."
+notes = "Julia initially exposes standard GFP, EC and formula generators, with optional binary folding and native preprocessing."
+
+[[operation]]
+julia = "Fingerprint"
+python = "GFPFingerprint"
+summary = "An owned fingerprint with its generation context retained."
+notes = "The context survives generator collection; compatibility additionally checks preprocessing policy."
+
+[[operation]]
+julia = "FingerprintCollection"
+python = "GFPList"
+summary = "A packed native fingerprint collection in input-molecule order."
+notes = "Collection rows and nearest-neighbour indices are one-based in Julia, zero-based in Python. Molecule atom identifiers remain zero-based."
+
+[[operation]]
+julia = "fingerprint"
+python = "GFPContext.fingerprint"
+summary = "Generate one owned fingerprint from a molecule."
+notes = "Native preprocessing follows the context setting and preserves input through a copy when enabled."
+
+[[operation]]
+julia = "fingerprints"
+python = "GFPList.add_molecules / GFPList.standard_from_molecules"
+summary = "Generate a packed collection in one native call without per-molecule Julia calls."
+notes = "Uses packed native storage rather than one Julia object per fingerprint; metadata is not duplicated."
+
+[[operation]]
+julia = "fingerprint_distance"
+python = "GFPContext.distance / GFPList.distance"
+summary = "Return the native GFP distance, one minus similarity."
+notes = "Standard GFP is a weighted composite; collection row arguments are one-based in Julia."
+
+[[operation]]
+julia = "tanimoto"
+python = "1 - GFPContext.distance / 1 - GFPList.distance"
+summary = "Return native fingerprint similarity, one minus fingerprint distance."
+notes = "Counted/binary/composite meanings follow the same native representations as Python."
+
+[[operation]]
+julia = "fingerprint_distances"
+python = "GFPList.distance (bulk loop)"
+summary = "Compute distances to every collection row inside one native loop."
+notes = "Returns an owned Float32 vector; no per-pair Julia crossing."
+
+[[operation]]
+julia = "nearest_neighbours"
+python = "GFPList.nearest_neighbours"
+summary = "Find the nearest collection rows using the native GFP search implementation."
+notes = "Julia returns named tuples with one-based indices. Row queries exclude self; standalone fingerprints do not."

@@ -7,6 +7,8 @@ cc_binary(
         "atoms.h",
         "descriptors.cc",
         "descriptors.h",
+        "fingerprints.cc",
+        "fingerprints.h",
         "io.cc",
         "io.h",
         "minimal.cc",
@@ -21,6 +23,7 @@ cc_binary(
         "//Molecule_Lib:iwmolecule",
         "//Molecule_Lib:moleculeio",
         "//Molecule_Tools:iwdescr_lib",
+        "//Utilities/GFP_Tools:gfp_context",
         "@lillymol_julia_runtime//:runtime",
     ],
 )

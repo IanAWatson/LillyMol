@@ -79,5 +79,6 @@ include("io.jl")
 include("substructure.jl")
 include("standardise.jl")
 include("descriptors.jl")
+include("fingerprints.jl")
 
 end

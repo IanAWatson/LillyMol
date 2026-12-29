@@ -407,3 +407,51 @@ native calculation failures raise an exception. Batch errors identify the
 one-based failing row and return no partial matrix; `descriptors!` can already
 have modified earlier molecules. Do not use one calculator concurrently from
 multiple threads. Its group selection is fixed at construction.
+
+## Fingerprints and similarity
+
+Generate standard GFP, counted EC or counted formula fingerprints with the same
+native implementation used by Python's `GFPContext`. Generate a collection in
+one C++ call, then search it without crossing back into Julia for each pair:
+
+```julia
+molecules = slurp("input.smi")
+generator = FingerprintGenerator(kind=:ec, radius=3, atom_type="UST:Z")
+collection = fingerprints(generator, molecules)
+
+# Collection positions are one-based; molecule atom identifiers stay zero-based.
+distance = fingerprint_distance(collection, 1, 2)
+similarity = tanimoto(collection, 1, 2)
+all_distances = fingerprint_distances(collection, 1)  # includes row 1, distance 0
+for neighbour in nearest_neighbours(collection, 1; k=10)  # excludes row 1
+    println(name(molecules[neighbour.index]), " ", neighbour.distance)
+end
+
+# A standalone query searches all rows, including an identical structure.
+query = fingerprint(generator, molecules[1])
+neighbours = nearest_neighbours(query, collection; k=10)
+```
+
+`FingerprintGenerator()` selects standard GFP: the native weighted composite of
+path fingerprints, MACCS keys and molecular properties. Its similarity is not
+Tanimoto over one flattened bitvector. `kind=:ec` uses counted sparse Tanimoto;
+`kind=:formula` uses the native counted formula fingerprint. EC and formula can
+be folded into binary fingerprints with `fixed_width=1024`, discarding counts.
+Formula fingerprints accept `include_hydrogens=false` to omit counts of atoms
+bearing hydrogens.
+
+By default, native preprocessing copies each input, keeps its careful largest
+fragment, removes tetrahedral/directional stereochemistry and applies built-in
+chemical standardisation. No external standardisations are implicit. To use
+an already prepared graph, set `preprocess=false`; native cached properties may
+still be computed. Comparisons require the same kind, parameters, representation
+and preprocessing policy. Separate generators with identical settings work.
+
+Collections own packed native storage and retain their context after the
+molecules and generator are collected. They support `length` and `isempty`, but
+are not indexable vectors of fingerprint objects. Keep the input molecules for
+names and structures. Neighbours are owned `(index, distance)` named tuples,
+sorted by distance then collection position; oversized `k` is harmless and
+`k=0` returns no neighbours. Empty molecule inputs fail without returning a
+partial collection. Use each generator serially; weights and Tversky options
+are not exposed in this initial interface.

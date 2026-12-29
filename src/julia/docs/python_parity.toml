@@ -110,15 +110,15 @@ notes = "Julia mutation returns the results object for chaining."
 
 [[operation]]
 julia = "set_find_unique_embeddings_only!"
-python = "SubstructureQuery.set_find_unique_embeddings_only"
+python = "SubstructureQuery.set_find_unique_embeddings_only / Reaction inherited setter"
 summary = "Control whether embeddings covering the same atom set are collapsed."
-notes = "Julia mutation returns the query and retains the override across rebuilds."
+notes = "Returns the query/reaction for chaining and persists across rebuilds. Julia uses the reaction-specific setter; Python currently inherits the base setter, which can miss textproto scaffold queries."
 
 [[operation]]
 julia = "set_max_matches_to_find!"
-python = "SubstructureQuery.set_max_matches_to_find"
+python = "SubstructureQuery.set_max_matches_to_find / Reaction inherited setter"
 summary = "Request a positive maximum number of matches per query component."
-notes = "Julia validates the integer and returns the query; native hit constraints still apply."
+notes = "Julia validates the integer and persists reaction overrides across rebuilds. Native hit constraints still apply. The reaction-specific native setter handles textproto scaffold queries that the current inherited Python setter can miss."
 
 [[operation]]
 julia = "formal_charge"
@@ -344,27 +344,27 @@ notes = "Julia returns named tuples with one-based indices. Row queries exclude 
 
 [[operation]]
 julia = "Reaction"
-python = "Reaction.read_proto"
-summary = "Load a reusable transformation from a LillyMol reaction textproto."
-notes = "Julia accepts scaffold-only reactions, fixed reagents, and caller-supplied external reagents. SMIRKS is not exposed. Query settings are preserved unless explicitly overridden."
+python = "Reaction.read_proto / Reaction.construct_from_textproto / Reaction.construct_from_smirks"
+summary = "Create a reusable reaction from a file, textproto text or SMIRKS."
+notes = "Julia accepts scaffold-only reactions, fixed reagents, and caller-supplied external reagents. Inline SMIRKS uses native parsing limitations. Query settings are preserved unless explicitly overridden."
 
 [[operation]]
 julia = "apply_reaction"
 python = "Reaction.substructure_search_embeddings / Reaction.perform_reaction"
 summary = "Generate independent products at each scaffold embedding without changing the input graph."
-notes = "Julia enumerates scaffold and reagent matches in C++ and returns owned products, grouped by parent for bulk input. A selected embedding is verified by a new scaffold search before application. Deduplication is per parent and per call; no cumulative transformations."
+notes = "Julia enumerates scaffold and reagent matches in C++ and returns owned products, grouped by parent for shared or paired bulk input. Optional product limits count retained products per parent. A selected embedding is verified by a new scaffold search before application. Deduplication is per parent and per call; no cumulative transformations."
 
 [[operation]]
 julia = "build_from_textproto!"
 python = "Reaction.construct_from_textproto"
 summary = "Replace a reaction from textproto text without changing it on failure."
-notes = "Julia rebuilds transactionally, accepts a base directory for query files, and retains its constructor embedding override. The same operation is available through Reaction(textproto=...)."
+notes = "Julia rebuilds transactionally, accepts a base directory for query files, and retains explicit matching and chemistry overrides. The same operation is available through Reaction(textproto=...)."
 
 [[operation]]
 julia = "to_textproto"
 python = "Reaction.to_textproto"
 summary = "Export the loaded reaction definition as a textproto string."
-notes = "Julia preserves the accepted source proto instead of using the incomplete native exporter. Runtime constructor overrides are separate; query-file references are retained rather than embedded."
+notes = "For textproto input Julia preserves the accepted source proto instead of using the incomplete native exporter; SMIRKS uses a native-generated definition. Matching overrides are separate; explicit chemistry flags are exported; query-file references are retained rather than embedded."
 
 [[operation]]
 julia = "number_sidechains"
@@ -377,3 +377,39 @@ julia = "number_sidechains_requiring_reagents"
 python = "Reaction.number_sidechains_requiring_reagents"
 summary = "Return the number of external reagents required for one application."
 notes = "The Julia reagents keyword supplies only these roles in definition order. Fixed roles cannot be overridden by a full-length reagent list."
+
+[[operation]]
+julia = "build_from_smirks!"
+python = "Reaction.construct_from_smirks"
+summary = "Replace a reaction from inline SMIRKS without changing it on failure."
+notes = "Transactional native parsing of inline reactants>>products; no file shorthand or parser-global switches. Export uses the native SMIRKS-derived definition."
+
+[[operation]]
+julia = "apply_reaction!"
+python = "Reaction.in_place_transformations"
+summary = "Apply a reaction across its matched sites in place and return the native count."
+notes = "Julia returns the native integer count rather than Python's Boolean. Ambiguous reagent choices are rejected before mutation; zero includes native failures, which may partially modify the molecule."
+
+[[operation]]
+julia = "set_find_kekule_forms_for_bad_valence!"
+python = "Reaction.set_find_kekule_forms_for_bad_valence"
+summary = "Control the native attempt to repair bad valence through a different Kekule form."
+notes = "Per-reaction flag with the same specialised native chemistry. Explicit settings persist across rebuilds and are exported."
+
+[[operation]]
+julia = "set_reachable_product_semantics!"
+python = "Reaction.set_reachable_product_semantics"
+summary = "Control retention of atoms reachable from kept product anchors during fragment removal."
+notes = "Per-reaction chemistry policy; explicit true and false settings persist across rebuilds and are exported."
+
+[[operation]]
+julia = "reachable_product_semantics"
+python = "Reaction.reachable_product_semantics"
+summary = "Return whether the reaction uses reachable-product fragment removal."
+notes = "Boolean getter reflects the active native reaction, including loaded proto flags and explicit overrides."
+
+[[operation]]
+julia = "set_one_embedding_per_start_atom!"
+python = "Reaction.set_one_embedding_per_start_atom"
+summary = "Control whether each starting atom can yield only one embedding in reaction queries."
+notes = "Matches the native reaction-wide scope: scaffold and sidechain queries. Existing fixed reagent choices are not re-enumerated; the override persists across rebuilds but is not exported."

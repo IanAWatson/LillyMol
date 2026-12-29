@@ -263,3 +263,27 @@ julia = "revert_all_directional_bonds_to_non_directional!"
 python = "Molecule.revert_all_directional_bonds_to_non_directional"
 summary = "Remove directional bond marks and return the molecule."
 notes = "Julia returns the molecule; this is independent of tetrahedral centre removal."
+
+[[operation]]
+julia = "DescriptorCalculator"
+python = "IWDescr / MolecularDescriptors"
+summary = "Create a reusable iwdescr calculator with optional descriptor-group selection."
+notes = "Default all-family selection matches Python. Julia additionally supports ordered CLI -O group selection; core descriptors stay enabled."
+
+[[operation]]
+julia = "descriptor_names"
+python = "IWDescr.feature_names / MolecularDescriptors.names"
+summary = "Return owned descriptor names in exactly the output column order."
+notes = "Raw names match Python, without the CLI w_ prefix. Only enabled columns are returned."
+
+[[operation]]
+julia = "descriptors"
+python = "IWDescr.process/process_list (input-preserving variant)"
+summary = "Compute iwdescr values while preserving the input molecules."
+notes = "Julia copies each molecule in C++ to avoid the native chirality/charge mutations; Python computes in place. Float32 arrays have molecules as rows and features as columns."
+
+[[operation]]
+julia = "descriptors!"
+python = "IWDescr.process/process_list"
+summary = "Compute iwdescr values in place without copying molecules."
+notes = "Matches native/Python mutation. Float32 matrices follow Julia column-major storage with molecules as rows; unavailable values are NaN."

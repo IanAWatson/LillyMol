@@ -5,6 +5,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <vector>
 
 #include "Foundational/accumulator/accumulator.h"
 #include "Foundational/iwmisc/minmaxspc.h"
@@ -142,6 +143,12 @@ class IWDescr {
   // Initialise all descriptor families using the standard charge and
   // donor/acceptor queries below LILLYMOL_HOME. Operates quietly.
   int InitialiseAll();
+
+  // Start with optional families disabled, then apply ordered CLI -O directives.
+  // Core descriptors remain enabled. Uses the same default assigners as above.
+  // Invalid groups/help return 0 without exiting the host process. Select active
+  // columns via descriptor_active(); number_descriptors() retains the full layout.
+  int InitialiseGroups(const std::vector<std::string>& groups);
 
   // Compute descriptors for `m`. `results` must point to storage for at least
   // number_descriptors() float values. IWDescr does no allocation and no I/O.

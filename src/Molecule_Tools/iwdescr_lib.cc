@@ -660,7 +660,7 @@ class IWDescr::IWDescrImpl {
   IWDescrImpl& operator=(const IWDescrImpl&) = delete;
 
   int Initialise(Command_Line& cl);
-  int InitialiseAll();
+  int InitialiseGroups(const std::vector<std::string>& groups);
   int Process(Molecule& m, float* results);
 
   int number_descriptors_value() const {
@@ -1009,7 +1009,12 @@ IWDescr::Initialise(Command_Line& cl) {
 
 int
 IWDescr::InitialiseAll() {
-  return _impl->InitialiseAll();
+  return _impl->InitialiseGroups({"all"});
+}
+
+int
+IWDescr::InitialiseGroups(const std::vector<std::string>& groups) {
+  return _impl->InitialiseGroups(groups);
 }
 
 int
@@ -1254,13 +1259,28 @@ IWDescr::IWDescrImpl::Initialise(Command_Line& cl) {
 }
 
 int
-IWDescr::IWDescrImpl::InitialiseAll() {
+IWDescr::IWDescrImpl::InitialiseGroups(const std::vector<std::string>& groups) {
+  descriptors_to_compute.SetAll(0);
+  if (!groups.empty()) {
+    std::vector<std::string> args = {"iwdescr_groups"};
+    for (const std::string& group : groups) {
+      if (group.empty() || group.find('\0') != std::string::npos) return 0;
+      args.emplace_back("-O");
+      args.push_back(group);
+    }
+    std::vector<char*> argv;
+    argv.reserve(args.size() + 1);
+    for (std::string& arg : args) argv.push_back(arg.data());
+    argv.push_back(nullptr);
+    Command_Line cl(args.size(), argv.data(), "O:");
+    if (!descriptors_to_compute.Initialise(cl, false)) return 0;
+  }
+
   if (getenv("LILLYMOL_HOME") == nullptr) {
     cerr << "IWDescr::InitialiseAll:LILLYMOL_HOME is not defined\n";
     return 0;
   }
 
-  descriptors_to_compute.SetAll(1);
   min_hbond_feature_separation = 5;
 
   set_aromatic_bonds_lose_kekule_identity(0);
@@ -1810,6 +1830,7 @@ IWDescr::IWDescrImpl::VerifyDescriptorNames() const {
   std::unordered_set<std::string> names;
   names.reserve(number_descriptors);
   for (int i = 0; i < number_descriptors; ++i) {
+    if (!descriptor[i].active()) continue;
     if (descriptor[i].descriptor_name().empty()) {
       cerr << "IWDescr::VerifyDescriptorNames:descriptor " << i << " has no name\n";
       return 0;

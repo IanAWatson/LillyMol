@@ -2,6 +2,7 @@
 
 #include "jlcxx/jlcxx.hpp"
 #include "julia/io.h"
+#include "julia/descriptors.h"
 #include "julia/atoms.h"
 #include "julia/standardise.h"
 #include "julia/substructure.h"
@@ -31,4 +32,5 @@ JLCXX_MODULE define_julia_module(jlcxx::Module& mod) {
   BindJuliaIo(mod);
   BindJuliaSubstructure(mod);
   BindJuliaStandardise(mod);
+  BindJuliaDescriptors(mod);
 }

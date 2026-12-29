@@ -78,5 +78,6 @@ include("atoms.jl")
 include("io.jl")
 include("substructure.jl")
 include("standardise.jl")
+include("descriptors.jl")
 
 end

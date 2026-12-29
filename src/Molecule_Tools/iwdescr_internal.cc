@@ -84,11 +84,12 @@ If the feature name starts with '-', the feature is disabled.
 }
 
 int
-DescriptorsToCompute::Initialise(Command_Line& cl) {
+DescriptorsToCompute::Initialise(Command_Line& cl, bool exit_on_error) {
   static constexpr char kFlag = 'O';
   const int verbose = cl.option_present('v');
   const_IWSubstring o;
   for (int i = 0; cl.value(kFlag, o, i); ++i) {
+    if (o.empty()) return 0;
     int s = 1;
     if (o[0] == '-') {
       s = 0;
@@ -246,10 +247,12 @@ DescriptorsToCompute::Initialise(Command_Line& cl) {
         return 0;
       }
     } else if (o == "help") {
-      DisplayDescriptorOptions(0);
+      if (exit_on_error) DisplayDescriptorOptions(0);
+      return 0;
     } else {
       cerr << "DescriptorsToCompute::Initialise:unrecognised '" << o << "'\n";
-      DisplayDescriptorOptions(1);
+      if (exit_on_error) DisplayDescriptorOptions(1);
+      return 0;
     }
   }
 

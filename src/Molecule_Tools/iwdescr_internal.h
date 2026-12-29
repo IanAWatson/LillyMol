@@ -372,7 +372,8 @@ struct DescriptorsToCompute {
   void SetAll(int s);
   int ReadDescriptorsToCompute(const const_IWSubstring& fname);
   int ReadDescriptorsToCompute(iwstring_data_source& input);
-  int Initialise(Command_Line& cl);
+  // Bindings must disable exit-on-error so invalid options cannot exit the host.
+  int Initialise(Command_Line& cl, bool exit_on_error = true);
 };
 
 #endif  // MOLECULE_TOOLS_IWDESCR_INTERNAL_H_

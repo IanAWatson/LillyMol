@@ -286,4 +286,40 @@ TEST(IWDescr, BiphenylCountIsWrittenToResults) {
   }
 }
 
+TEST(IWDescr, InvalidGroupsDoNotExitHost) {
+  for (const std::string group : {"help", "-help", "not_a_group", ""}) {
+    EXPECT_EXIT({
+      IWDescr engine;
+      std::exit(engine.InitialiseGroups({group}) ? 43 : 42);
+    }, testing::ExitedWithCode(42), "");
+  }
+}
+
+TEST(IWDescr, SelectedGroupsExposeActiveColumns) {
+  if (getenv("LILLYMOL_HOME") == nullptr) GTEST_SKIP();
+  IWDescr core;
+  IWDescr charges;
+  ASSERT_TRUE(core.InitialiseGroups({"none"}));
+  ASSERT_TRUE(charges.InitialiseGroups({"gasteiger"}));
+  int core_count = 0;
+  int charge_count = 0;
+  for (int i = 0; i < core.number_descriptors(); ++i) {
+    core_count += core.descriptor_active(i) != 0;
+    charge_count += charges.descriptor_active(i) != 0;
+    if (charges.descriptor_active(i)) {
+      EXPECT_FALSE(charges.descriptor_name(i).empty());
+    }
+  }
+  EXPECT_GT(core_count, 0);
+  EXPECT_EQ(charge_count, core_count + 4);
+  const int natoms = DescriptorIndex(core, "natoms");
+  ASSERT_GE(natoms, 0);
+  EXPECT_TRUE(core.descriptor_active(natoms));
+  Molecule molecule;
+  ASSERT_TRUE(molecule.build_from_smiles("CCO"));
+  std::vector<float> values(charges.number_descriptors());
+  ASSERT_TRUE(charges.Process(molecule, values.data()));
+  EXPECT_FLOAT_EQ(values[natoms], 3);
+}
+
 }  // namespace

@@ -5,6 +5,8 @@ cc_binary(
     srcs = [
         "atoms.cc",
         "atoms.h",
+        "descriptors.cc",
+        "descriptors.h",
         "io.cc",
         "io.h",
         "minimal.cc",
@@ -18,6 +20,7 @@ cc_binary(
     deps = [
         "//Molecule_Lib:iwmolecule",
         "//Molecule_Lib:moleculeio",
+        "//Molecule_Tools:iwdescr_lib",
         "@lillymol_julia_runtime//:runtime",
     ],
 )

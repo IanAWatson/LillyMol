@@ -2,7 +2,7 @@
 
 The restarted interface supports bulk and streaming molecule input, molecule
 construction, atom/bond properties, isotope and charge edits, molecule output,
-substructure searching, and chemical standardisation. Atom identifiers are **zero-based**.
+substructure searching, chemical standardisation, and iwdescr descriptor arrays. Atom identifiers are **zero-based**.
 The abandoned bindings have been removed. This package is the supported
 starting point; representative molecule cases are retained in the new tests.
 
@@ -340,3 +340,70 @@ embeddings and bond snapshots after such changes, and search the prepared
 molecule afresh. Names are retained unless `APP` modifiers request changes.
 Standardisation currently has no concurrency guarantee: its native implementation
 uses mutable statistics and global settings.
+
+## Molecular descriptors
+
+Use a reusable calculator backed by the same `IWDescr` engine as Python:
+
+```julia
+calculator = DescriptorCalculator()
+columns = descriptor_names(calculator)
+values = descriptors(calculator, molecule)    # Vector{Float32}
+matrix = descriptors(calculator, molecules)  # Matrix{Float32}
+```
+
+The bulk calculation loops inside C++. Molecules occupy **rows** and features
+occupy **columns**, in the same order as `descriptor_names(calculator)`. Both
+axes are one-based. Column names use the raw Python/library names, such as
+`natoms`, without the CLI output prefix `w_`. Arrays and name vectors own their
+storage and remain valid after later calculations or calculator collection.
+An empty molecule vector returns a matrix with zero rows and the same columns.
+
+`descriptors` preserves inputs by copying one molecule at a time inside C++.
+The native descriptor engine can assign formal charges and remove chiral
+centres. For the faster, copy-free path, opt into that behaviour explicitly:
+
+```julia
+matrix = descriptors!(calculator, molecules)
+```
+
+This matches Python `IWDescr.process_list` mutation. Repeated references to the
+same molecule are processed sequentially and can therefore see earlier changes.
+Disabling the chiral group does not make computation non-mutating; the native
+path can remove chiral centres even in a core-only calculation.
+
+The default selects all optional families, matching Python's calculator. Select
+families with the CLI `-O` names, applied in order starting with optional groups
+disabled. Core descriptors are always included:
+
+```julia
+core = DescriptorCalculator(; groups="none")
+small = DescriptorCalculator(; groups=["ncon", "gasteiger"])
+most = DescriptorCalculator(; groups=["all", "-gasteiger", "-psymm"])
+```
+
+Selection changes both column count and names. Use names from the same calculator
+as its values. Unknown groups raise an exception rather than exiting Julia;
+`help` is deliberately rejected. Use `iwdescr -O help` for the current group list.
+Initialisation uses the native default charge and donor/acceptor query lookup;
+`run_julia.sh` supplies `LILLYMOL_HOME`. Missing query data raises an exception.
+No preprocessing is performed automatically. For a complete calculation:
+
+```julia
+molecules = slurp("input.smi")
+standardisation = ChemicalStandardisation("all")
+for molecule in molecules
+    reduce_to_largest_fragment_carefully!(molecule)
+    standardise!(standardisation, molecule)
+end
+calculator = DescriptorCalculator()
+columns = descriptor_names(calculator)
+matrix = descriptors(calculator, molecules)
+```
+
+Unavailable individual descriptor values are `NaN`, as in Python, rather than
+Julia `missing`, so results remain dense Float32 arrays. Empty molecules and
+native calculation failures raise an exception. Batch errors identify the
+one-based failing row and return no partial matrix; `descriptors!` can already
+have modified earlier molecules. Do not use one calculator concurrently from
+multiple threads. Its group selection is fixed at construction.

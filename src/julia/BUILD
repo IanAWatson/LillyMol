@@ -3,6 +3,8 @@ load("@rules_cc//cc:defs.bzl", "cc_binary")
 cc_binary(
     name = "lillymol_minimal.so",
     srcs = [
+        "atom_typing.cc",
+        "atom_typing.h",
         "atoms.cc",
         "atoms.h",
         "descriptors.cc",

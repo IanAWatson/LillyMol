@@ -1,6 +1,7 @@
 #include <string>
 
 #include "jlcxx/jlcxx.hpp"
+#include "julia/atom_typing.h"
 #include "julia/io.h"
 #include "julia/reactions.h"
 #include "julia/rings.h"
@@ -39,4 +40,5 @@ JLCXX_MODULE define_julia_module(jlcxx::Module& mod) {
   BindJuliaFingerprints(mod);
   BindJuliaReactions(mod);
   BindJuliaRings(mod);
+  BindJuliaAtomTyping(mod);
 }

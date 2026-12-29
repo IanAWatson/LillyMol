@@ -3,7 +3,7 @@
 The restarted interface supports bulk and streaming molecule input, molecule
 construction, atom/bond properties, isotope and charge edits, molecule output,
 substructure searching, chemical standardisation, iwdescr descriptor arrays,
-fingerprints/similarity searches, reaction application, and ring-system analysis. Atom identifiers
+fingerprints/similarity searches, reaction application, ring systems and atom typing. Atom identifiers
 are **zero-based**.
 The abandoned bindings have been removed. This package is the supported
 starting point; representative molecule cases are retained in the new tests.
@@ -832,3 +832,71 @@ fast count is not a list of every possible cycle. Cyclic bond counts answer a
 different question from the number of selected rings containing an atom. Reuse
 native semantics when comparing with Python, and avoid treating a particular
 SSSR basis or discovery order as a canonical molecular identifier.
+
+
+## Atom typing
+
+Create a typer once and reuse it with the standard LillyMol specifications:
+
+```julia
+typer = AtomTyping("UST:AY")  # also the no-argument default
+molecules = slurp("input.smi")
+values = assign_atom_types(typer, molecules[1])  # Vector{UInt32}
+rows = assign_atom_types(typer, molecules)      # Vector{Vector{UInt32}}
+println(atom_typing_specification(typer))
+
+# Failed reconfiguration leaves the previous typer usable.
+ok = configure!(typer, "UST:ACHY")
+```
+
+Values are native atom-type codes, not necessarily literal atomic numbers or
+compact categorical indices. Legacy `z` returns atomic numbers; composed UST
+schemes use their native encodings. The output at position `atom+1` corresponds
+to zero-based atom `atom`. UInt32 values and native arithmetic semantics are
+preserved, including values above the signed 32-bit range. Arrays own their
+storage and remain valid after editing or collecting molecules or the typer.
+
+The bulk form loops inside C++, retaining input order and avoiding repeated
+Julia/C++ crossings. It does not copy molecules across the boundary. All fragments
+are processed; no standardisation or largest-fragment selection is implicit.
+Empty molecules return `UInt32[]`, and an empty collection returns a typed empty
+vector of vectors. Native failures raise errors; bulk errors identify a one-based
+row and return no partial result.
+
+The default `assign_atom_types` preserves input molecules. Common UST and named
+schemes compute directly, only populating derived caches. Pharmacophore (`PP`)
+typing can assign charges, so this mode uses one temporary native molecule copy
+at a time. Use the explicit bang method to obtain native/Python mutation without
+that copy:
+
+```julia
+typer = AtomTyping("PP=/path/to/pharmacophore.textproto")
+values = assign_atom_types!(typer, molecule)
+rows = assign_atom_types!(typer, molecules)
+```
+
+In-place pharmacophore processing can change charges and other properties under
+its native configuration. Earlier rows may already be modified if a bulk call
+fails; repeated references are processed sequentially. Non-bang processing avoids
+those graph changes. Reuse each typer serially because its queries contain
+mutable matching state.
+
+Native named types, composed UST schemes, ring/shell qualifiers and
+`EXT:/path/to/types.textproto` queries use the existing C++ implementation.
+External query priority and native ring-basis behaviour are preserved. External
+and pharmacophore modes require their configured files/environment resources;
+PP textproto configuration is preferable to older configuration files.
+See [atom typing](../../docs/Molecule_Lib/atom_typing.md) for the available
+specifications. Configured native output options are honoured too.
+
+`atom_typing_specification` returns the accepted source string, including file
+references, rather than using the native string formatter, which does not
+support every UST mode. File contents are not embedded in this string. A successful
+`configure!` replaces all native typing state, including shell iteration and
+loaded queries. Failure preserves the previous state. Help specifications,
+including ring/shell-qualified help forms, are rejected rather than exiting Julia.
+
+Python equivalents are `AtomTypingSpecification` and its `assign_atom_types`
+method. Python's no-argument constructor is inactive, whereas Julia's default is
+configured as `UST:AY`. Julia's bang method matches native/Python mutation; its
+non-bang method additionally preserves pharmacophore inputs.

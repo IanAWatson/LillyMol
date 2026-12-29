@@ -82,5 +82,6 @@ include("descriptors.jl")
 include("fingerprints.jl")
 include("reactions.jl")
 include("rings.jl")
+include("atom_typing.jl")
 
 end

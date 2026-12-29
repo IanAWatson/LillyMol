@@ -218,9 +218,9 @@ notes = "The no-argument object is inactive in both languages. Julia also accept
 
 [[operation]]
 julia = "configure!"
-python = "CLI -g parser (not exposed by Python Standardise)"
+python = "CLI -g parser (not exposed by Python Standardise) / AtomTypingSpecification.build"
 summary = "Replace the standardisation configuration without discarding it on failure."
-notes = "Julia exposes ordered CLI configuration, including external rules; invalid native configurations return false without replacing the previous configuration."
+notes = "AtomTyping reconfiguration is also transactional. Julia exposes ordered CLI configuration, including external rules; invalid native configurations return false without replacing the previous configuration."
 
 [[operation]]
 julia = "activate_all!"
@@ -485,3 +485,27 @@ julia = "number_ring_systems"
 python = "Molecule.number_ring_systems / spiro-inclusive labelling"
 summary = "Return the number of ring-system groups under the requested spiro policy."
 notes = "Julia exposes an explicit spiro policy; count matches the returned atom groups."
+
+[[operation]]
+julia = "AtomTyping"
+python = "AtomTypingSpecification"
+summary = "Create a reusable native atom typer from a LillyMol specification."
+notes = "Julia defaults to UST:AY, whereas Python's no-argument constructor is inactive. Both use the same native implementation."
+
+[[operation]]
+julia = "atom_typing_specification"
+python = "AtomTypingSpecification.string_representation (source specification alternative)"
+summary = "Return the accepted atom-typing specification as an owned string."
+notes = "Julia retains the accepted source text because the native formatter used by Python cannot represent all UST modes. External file references remain references."
+
+[[operation]]
+julia = "assign_atom_types"
+python = "AtomTypingSpecification.assign_atom_types (input-preserving variant)"
+summary = "Assign owned UInt32 atom-type arrays while preserving input molecules."
+notes = "Julia adds native bulk processing and preserves pharmacophore inputs via a C++ copy only for PP mode. Outputs are UInt32 arrays, with zero-based atom a at position a+1."
+
+[[operation]]
+julia = "assign_atom_types!"
+python = "AtomTypingSpecification.assign_atom_types"
+summary = "Assign atom types using native in-place behaviour without preserving copies."
+notes = "Matches native/Python pharmacophore mutation; bulk processing stays inside C++. Empty molecules yield empty arrays."

@@ -761,3 +761,123 @@ julia = "create_components"
 python = "Molecule.create_components"
 summary = "Split a multi-fragment molecule into independently owned component molecules."
 notes = "Nothing for fewer than two fragments, like Python. Owned pointer transfers avoid value-copying components."
+
+[[operation]]
+julia = "get_coordinates"
+python = "Molecule.get_coordinates / Molecule.get_coordinates_numpy"
+summary = "Return an owned 3 by N coordinate matrix with one atom per column."
+notes = "Matrix{Float32} instead of a flat Python xyz list/NumPy array; vec gives the same atom-major layout."
+
+[[operation]]
+julia = "set_coordinates!"
+python = "Molecule.set_coordinates / Molecule.set_coordinates_numpy"
+summary = "Copy a 3 by N coordinate matrix into the molecule and return m."
+notes = "Checks shape and finite Float32 representability before any mutation; materialises noncontiguous matrices."
+
+[[operation]]
+julia = "x"
+python = "Molecule.x / Atom.x"
+summary = "Return the x coordinate of a zero-based atom."
+notes = "Float32; accepts molecule/index or AtomView."
+
+[[operation]]
+julia = "y"
+python = "Molecule.y / Atom.y"
+summary = "Return the y coordinate of a zero-based atom."
+notes = "Float32; accepts molecule/index or AtomView."
+
+[[operation]]
+julia = "z"
+python = "Molecule.z / Atom.z"
+summary = "Return the z coordinate of a zero-based atom."
+notes = "Float32; accepts molecule/index or AtomView."
+
+[[operation]]
+julia = "setx!"
+python = "Molecule.setx"
+summary = "Set one atom's x coordinate and return m."
+notes = "Checked finite Float32 coordinate, invalid ID raises BoundsError."
+
+[[operation]]
+julia = "sety!"
+python = "Molecule.sety"
+summary = "Set one atom's y coordinate and return m."
+notes = "Checked finite Float32 coordinate, invalid ID raises BoundsError."
+
+[[operation]]
+julia = "setz!"
+python = "Molecule.setz"
+summary = "Set one atom's z coordinate and return m."
+notes = "Checked finite Float32 coordinate, invalid ID raises BoundsError."
+
+[[operation]]
+julia = "setxyz!"
+python = "Molecule.setxyz"
+summary = "Set one atom's three coordinates and return m."
+notes = "Validates all values before mutation; views retain validity."
+
+[[operation]]
+julia = "centroid"
+python = "Molecule.centroid"
+summary = "Return the geometric centroid of all atoms across all fragments."
+notes = "Owned Vector{Float64}; Python returns Float32 Coordinates. Both accumulate in double and include all fragments."
+
+[[operation]]
+julia = "translate_coordinates!"
+python = "Molecule.translate_coordinates / Molecule.translate"
+summary = "Translate every atom by a three-component displacement and return m."
+notes = "Accepts centroid arrays or dx/dy/dz; selected-atom mask overload deferred. Displacements validated as finite Float32."
+
+[[operation]]
+julia = "distance_between_atoms"
+python = "Molecule.distance_between_atoms"
+summary = "Return the geometric distance between two zero-based atoms, bonded or not."
+notes = "Float64 output retaining native calculation precision, native coordinate units."
+
+[[operation]]
+julia = "bond_length"
+python = "Molecule.bond_length"
+summary = "Return geometric distance for bonded atoms, or nothing for unbonded endpoints."
+notes = "Checked zero-based IDs; Float64 native-precision result or nothing."
+
+[[operation]]
+julia = "bond_angle"
+python = "Molecule.bond_angle"
+summary = "Return the geometric angle a1-a2-a3 in radians, with a2 as the vertex."
+notes = "Actual native/Python positional vertex is the second atom despite misleading Python argument names. Repeated IDs rejected."
+
+[[operation]]
+julia = "dihedral_angle"
+python = "Molecule.dihedral_angle"
+summary = "Return the unsigned geometric dihedral angle in radians."
+notes = "Native order, precision and degenerate-geometry behaviour; repeated IDs rejected."
+
+[[operation]]
+julia = "signed_dihedral_angle"
+python = "Molecule.signed_dihedral_angle"
+summary = "Return the signed geometric dihedral angle in radians using native conventions."
+notes = "Native near-planar sign handling retained; repeated IDs rejected."
+
+[[operation]]
+julia = "shortest_nonbonded_distance"
+python = "Molecule.shortest_nonbonded_distance"
+summary = "Return the closest non-bonded pair as (distance, atom1, atom2), or nothing."
+notes = "Owned named tuple instead of Python NonbondedDistance; native validation errors become ArgumentError."
+
+[[operation]]
+julia = "longest_intra_molecular_distance"
+python = "Molecule.longest_intra_molecular_distance"
+summary = "Return the largest geometric atom-pair distance, including different fragments."
+notes = "Float64 output retaining native calculation precision; empty input returns zero."
+
+[[operation]]
+julia = "highest_coordinate_dimensionality"
+python = "Molecule.highest_coordinate_dimensionality"
+summary = "Return the native coordinate-dimensionality heuristic, from zero to three."
+notes = "Preserves native heuristic; not affine rank or a validity test."
+
+[[operation]]
+julia = "bump_check"
+python = "Molecule.bump_check"
+summary = "Count non-bonded atom pairs with geometric distance strictly below threshold."
+notes = "Native integer count; Julia validates nonnegative finite Float32 threshold."

@@ -243,28 +243,28 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Atom"
 name = "x"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "x"
 group = "coordinates"
-notes = "Not yet exposed; review in the coordinates batch."
+notes = "Float32; accepts molecule/index or AtomView."
 
 [[member]]
 class = "Atom"
 name = "y"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "y"
 group = "coordinates"
-notes = "Not yet exposed; review in the coordinates batch."
+notes = "Float32; accepts molecule/index or AtomView."
 
 [[member]]
 class = "Atom"
 name = "z"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "z"
 group = "coordinates"
-notes = "Not yet exposed; review in the coordinates batch."
+notes = "Float32; accepts molecule/index or AtomView."
 
 [[member]]
 class = "Bond"
@@ -900,10 +900,10 @@ notes = "Not yet exposed; review in the graph batch."
 class = "Molecule"
 name = "bond_angle"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "bond_angle"
 group = "coordinates"
-notes = "Not yet exposed; review in the coordinates batch."
+notes = "Actual native/Python positional vertex is the second atom despite misleading Python argument names. Repeated IDs rejected."
 
 [[member]]
 class = "Molecule"
@@ -927,10 +927,10 @@ notes = "Vector{Bool} instead of integer flags; no borrowed bond indices require
 class = "Molecule"
 name = "bond_length"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "bond_length"
 group = "coordinates"
-notes = "Not yet exposed; review in the coordinates batch."
+notes = "Checked zero-based IDs; Float64 native-precision result or nothing."
 
 [[member]]
 class = "Molecule"
@@ -972,10 +972,10 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Molecule"
 name = "bump_check"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "bump_check"
 group = "coordinates"
-notes = "Not yet exposed; review in the coordinates batch."
+notes = "Native integer count; Julia validates nonnegative finite Float32 threshold."
 
 [[member]]
 class = "Molecule"
@@ -999,10 +999,10 @@ notes = "Not yet exposed; review in the symmetry batch."
 class = "Molecule"
 name = "centroid"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "centroid"
 group = "coordinates"
-notes = "Not yet exposed; review in the coordinates batch."
+notes = "Owned Vector{Float64}; Python returns Float32 Coordinates. Both accumulate in double and include all fragments."
 
 [[member]]
 class = "Molecule"
@@ -1125,10 +1125,10 @@ notes = "Not yet exposed; review in the editing batch."
 class = "Molecule"
 name = "dihedral_angle"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "dihedral_angle"
 group = "coordinates"
-notes = "Not yet exposed; review in the coordinates batch."
+notes = "Native order, precision and degenerate-geometry behaviour; repeated IDs rejected."
 
 [[member]]
 class = "Molecule"
@@ -1152,10 +1152,10 @@ notes = "Not yet exposed; review in the stereochemistry batch."
 class = "Molecule"
 name = "distance_between_atoms"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "distance_between_atoms"
 group = "coordinates"
-notes = "Not yet exposed; review in the coordinates batch."
+notes = "Float64 output retaining native calculation precision, native coordinate units."
 
 [[member]]
 class = "Molecule"
@@ -1251,19 +1251,19 @@ notes = "Not yet exposed; review in the rings batch."
 class = "Molecule"
 name = "get_coordinates"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "get_coordinates"
 group = "coordinates"
-notes = "Not yet exposed; review in the coordinates batch."
+notes = "Matrix{Float32} instead of a flat Python xyz list/NumPy array; vec gives the same atom-major layout."
 
 [[member]]
 class = "Molecule"
 name = "get_coordinates_numpy"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "get_coordinates"
 group = "coordinates"
-notes = "Not yet exposed; review in the coordinates batch."
+notes = "Matrix{Float32} instead of a flat Python xyz list/NumPy array; vec gives the same atom-major layout."
 
 [[member]]
 class = "Molecule"
@@ -1305,10 +1305,10 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Molecule"
 name = "highest_coordinate_dimensionality"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "highest_coordinate_dimensionality"
 group = "coordinates"
-notes = "Not yet exposed; review in the coordinates batch."
+notes = "Preserves native heuristic; not affine rank or a validity test."
 
 [[member]]
 class = "Molecule"
@@ -1530,10 +1530,10 @@ notes = "Not yet exposed; review in the chemical properties batch."
 class = "Molecule"
 name = "longest_intra_molecular_distance"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "longest_intra_molecular_distance"
 group = "coordinates"
-notes = "Not yet exposed; review in the coordinates batch."
+notes = "Float64 output retaining native calculation precision; empty input returns zero."
 
 [[member]]
 class = "Molecule"
@@ -2124,19 +2124,19 @@ notes = "Missing bond and unsupported type rejected; no Kekule/valence repair."
 class = "Molecule"
 name = "set_coordinates"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "set_coordinates!"
 group = "coordinates"
-notes = "Not yet exposed; review in the coordinates batch."
+notes = "Checks shape and finite Float32 representability before any mutation; materialises noncontiguous matrices."
 
 [[member]]
 class = "Molecule"
 name = "set_coordinates_numpy"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "set_coordinates!"
 group = "coordinates"
-notes = "Not yet exposed; review in the coordinates batch."
+notes = "Checks shape and finite Float32 representability before any mutation; materialises noncontiguous matrices."
 
 [[member]]
 class = "Molecule"
@@ -2187,55 +2187,55 @@ notes = "Not yet exposed; review in the editing batch."
 class = "Molecule"
 name = "setx"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "setx!"
 group = "coordinates"
-notes = "Not yet exposed; review in the coordinates batch."
+notes = "Checked finite Float32 coordinate, invalid ID raises BoundsError."
 
 [[member]]
 class = "Molecule"
 name = "setxyz"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "setxyz!"
 group = "coordinates"
-notes = "Not yet exposed; review in the coordinates batch."
+notes = "Validates all values before mutation; views retain validity."
 
 [[member]]
 class = "Molecule"
 name = "sety"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "sety!"
 group = "coordinates"
-notes = "Not yet exposed; review in the coordinates batch."
+notes = "Checked finite Float32 coordinate, invalid ID raises BoundsError."
 
 [[member]]
 class = "Molecule"
 name = "setz"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "setz!"
 group = "coordinates"
-notes = "Not yet exposed; review in the coordinates batch."
+notes = "Checked finite Float32 coordinate, invalid ID raises BoundsError."
 
 [[member]]
 class = "Molecule"
 name = "shortest_nonbonded_distance"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "shortest_nonbonded_distance"
 group = "coordinates"
-notes = "Not yet exposed; review in the coordinates batch."
+notes = "Owned named tuple instead of Python NonbondedDistance; native validation errors become ArgumentError."
 
 [[member]]
 class = "Molecule"
 name = "signed_dihedral_angle"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "signed_dihedral_angle"
 group = "coordinates"
-notes = "Not yet exposed; review in the coordinates batch."
+notes = "Native near-planar sign handling retained; repeated IDs rejected."
 
 [[member]]
 class = "Molecule"
@@ -2349,19 +2349,19 @@ notes = "Not yet exposed; review in the editing batch."
 class = "Molecule"
 name = "translate"
 overloads = 3
-status = "deferred"
-julia = ""
+status = "partial"
+julia = "translate_coordinates!"
 group = "coordinates"
-notes = "Not yet exposed; review in the coordinates batch."
+notes = "Accepts centroid arrays or dx/dy/dz; selected-atom mask overload deferred. Displacements validated as finite Float32."
 
 [[member]]
 class = "Molecule"
 name = "translate_coordinates"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "translate_coordinates!"
 group = "coordinates"
-notes = "Not yet exposed; review in the coordinates batch."
+notes = "Accepts centroid arrays or dx/dy/dz; selected-atom mask overload deferred. Displacements validated as finite Float32."
 
 [[member]]
 class = "Molecule"
@@ -2421,25 +2421,25 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Molecule"
 name = "x"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "x"
 group = "coordinates"
-notes = "Not yet exposed; review in the coordinates batch."
+notes = "Float32; accepts molecule/index or AtomView."
 
 [[member]]
 class = "Molecule"
 name = "y"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "y"
 group = "coordinates"
-notes = "Not yet exposed; review in the coordinates batch."
+notes = "Float32; accepts molecule/index or AtomView."
 
 [[member]]
 class = "Molecule"
 name = "z"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "z"
 group = "coordinates"
-notes = "Not yet exposed; review in the coordinates batch."
+notes = "Float32; accepts molecule/index or AtomView."

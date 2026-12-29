@@ -53,3 +53,5 @@ include("python_members.jl")
 include("chemical_properties.jl")
 
 include("editing.jl")
+
+include("geometry.jl")

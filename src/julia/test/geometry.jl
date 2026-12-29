@@ -1,0 +1,182 @@
+@testset "Owned Julia coordinate matrices and checked setters" begin
+    m = MolFromSmiles("CC.O coordinates")
+    original_key = unique_smiles(m)
+    original = Float32[1 3 8; 2 4 9; 3 5 10]
+    @test get_coordinates(m) isa Matrix{Float32}
+    @test size(get_coordinates(m)) == (3, 3)
+    @test set_coordinates!(m, Float64.(original)) === m
+    @test get_coordinates(m) == original
+    snapshot = get_coordinates(m)
+    snapshot[1,1] = 999
+    @test x(m, 0) == 1
+    original[1,1] = 123
+    @test x(m, 0) == 1
+    @test unique_smiles(m) == original_key
+    @test name(m) == "coordinates"
+    @test number_fragments(m) == 2
+    @test x.(collect(m)) == Float32[1,3,8]
+    @test y.(collect(m)) == Float32[2,4,9]
+    @test z.(collect(m)) == Float32[3,5,10]
+    # Noncontiguous and transposed inputs must be materialised in Julia order.
+    rows = [1 2 3; 4 5 6; 7 8 9; 10 11 12]
+    four = MolFromSmiles("CCCC")
+    @test set_coordinates!(four, transpose(rows)) === four
+    @test get_coordinates(four) == Float32.(transpose(rows))
+    @test set_coordinates!(m, @view rows[1:3, 1:3]) === m
+    @test get_coordinates(m) == Float32.(rows[1:3,1:3])
+    before = get_coordinates(m)
+    @test_throws DimensionMismatch set_coordinates!(m, zeros(4,3))
+    @test_throws DimensionMismatch set_coordinates!(m, zeros(3,4))
+    for invalid in (NaN, Inf, -Inf, 1e100)
+        bad = Float64.(before)
+        bad[3,end] = invalid
+        @test_throws ArgumentError set_coordinates!(m, bad)
+        @test get_coordinates(m) == before
+        @test_throws ArgumentError setxyz!(m, 0, 4, 5, invalid)
+        @test get_coordinates(m) == before
+    end
+    retained = first(m)
+    @test setx!(m, 0, 1.5) === m
+    @test sety!(m, 0, -2) === m
+    @test setz!(m, 0, 3) === m
+    @test (x(retained), y(retained), z(retained)) == (1.5f0,-2f0,3f0)
+    @test setxyz!(m, 0, 4, 5, 6) === m
+    @test get_coordinates(m)[:,1] == Float32[4,5,6]
+    for getter in (x,y,z)
+        @test_throws BoundsError getter(m,-1)
+        @test_throws BoundsError getter(m,3)
+        @test getter(m,0) isa Float32
+    end
+    for setter in (setx!,sety!,setz!)
+        @test_throws BoundsError setter(m,3,0)
+        @test_throws ArgumentError setter(m,0,Inf)
+    end
+    @test_throws BoundsError setxyz!(m,3,0,0,0)
+    empty = Molecule()
+    @test size(get_coordinates(empty)) == (3,0)
+    @test set_coordinates!(empty, zeros(3,0)) === empty
+    @test_throws BoundsError x(empty,0)
+    owned = let parent = MolFromSmiles("CO")
+        set_coordinates!(parent, Float32[1 4; 2 5; 3 6])
+        get_coordinates(parent)
+    end
+    GC.gc()
+    @test owned == Float32[1 4; 2 5; 3 6]
+end
+
+@testset "Centroid arrays and translation across every fragment" begin
+    m = MolFromSmiles("CC.O")
+    set_coordinates!(m, [1 3 8; 2 4 9; 3 5 10])
+    @test centroid(m) isa Vector{Float64}
+    @test centroid(m) == [4,5,6]
+    centre = centroid(m)
+    centre[1] = 999
+    @test centroid(m) == [4,5,6]
+    before = get_coordinates(m)
+    @test translate_coordinates!(m,-centroid(m)) === m
+    @test centroid(m) == zeros(3)
+    @test get_coordinates(m) == before .- [4,5,6]
+    @test translate_coordinates!(m,4,5,6) === m
+    @test get_coordinates(m) == before
+    @test_throws DimensionMismatch translate_coordinates!(m,[1,2])
+    @test_throws ArgumentError translate_coordinates!(m,[1,2,Inf])
+    @test_throws ArgumentError translate_coordinates!(m,1,NaN,3)
+    @test get_coordinates(m) == before
+    @test_throws ArgumentError centroid(Molecule())
+    @test translate_coordinates!(Molecule(),zeros(3)) isa Molecule
+    one = MolFromSmiles("[Na+]")
+    setxyz!(one,0,1.5,-2,3)
+    @test centroid(one) == [1.5,-2,3]
+    # Cancellation exposes float accumulation; retain the accurate double mean.
+    set_coordinates!(m,[1e8 1 -1e8; 0 0 0; 0 0 0])
+    @test centroid(m)[1] ≈ 1/3 atol=1e-15
+end
+
+@testset "Geometric distances, angles and native dimensionality" begin
+    m = MolFromSmiles("CCCC")
+    xyz = Float32[0 1 1 1; 0 0 1 1; 0 0 0 1]
+    set_coordinates!(m,xyz)
+    @test distance_between_atoms(m,0,0) == 0
+    @test distance_between_atoms(m,0,3) ≈ sqrt(3) atol=1e-6
+    @test distance_between_atoms(m,0,1) isa Float64
+    @test bond_length(m,0,1) ≈ 1
+    @test bond_length(m,0,2) === nothing
+    @test bond_length(m,0,0) === nothing
+    @test bond_angle(m,0,1,2) ≈ pi/2 atol=1e-6
+    @test bond_angle(m,1,0,2) ≈ pi/4 atol=1e-6
+    @test dihedral_angle(m,0,1,2,3) ≈ pi/2 atol=1e-6
+    signed = signed_dihedral_angle(m,0,1,2,3)
+    @test abs(signed) ≈ pi/2 atol=1e-6
+    @test longest_intra_molecular_distance(m) ≈ sqrt(3) atol=1e-6
+    @test highest_coordinate_dimensionality(m) == 3
+    @test bump_check(m,1) == 0
+    @test bump_check(m,1.5) == 2
+    @test bump_check(m,0) == 0
+    for invalid in (-1,Inf,NaN,1e100)
+        @test_throws ArgumentError bump_check(m,invalid)
+    end
+    for metric in (distance_between_atoms,bond_length)
+        @test_throws BoundsError metric(m,0,4)
+        @test_throws BoundsError metric(m,-1,0)
+    end
+    @test_throws BoundsError bond_angle(m,0,1,4)
+    @test_throws ArgumentError bond_angle(m,0,1,0)
+    for angle in (dihedral_angle,signed_dihedral_angle)
+        @test_throws BoundsError angle(m,0,1,2,4)
+        @test_throws ArgumentError angle(m,0,1,1,3)
+    end
+    # Geometry updates leave graph topology unchanged and update measurements.
+    translate_coordinates!(m,[2,-3,4])
+    @test dihedral_angle(m,0,1,2,3) ≈ pi/2 atol=1e-6
+    @test signed_dihedral_angle(m,0,1,2,3) ≈ signed atol=1e-6
+    @test longest_intra_molecular_distance(m) ≈ sqrt(3) atol=1e-6
+    setxyz!(m,3,10,0,0)
+    @test distance_between_atoms(m,0,3) != sqrt(3)
+    for (xyz,dim) in ((zeros(3,4),0),([1 2 3 4; 0 0 0 0; 0 0 0 0],1),
+                       ([1 2 3 4; 2 3 4 5; 0 0 0 0],2))
+        set_coordinates!(m,xyz)
+        @test highest_coordinate_dimensionality(m) == dim
+    end
+    empty = Molecule()
+    @test highest_coordinate_dimensionality(empty) == 0
+    @test longest_intra_molecular_distance(empty) == 0
+    @test bump_check(empty,1) == 0
+    # Angles are geometric; the atoms need not form a connected path.
+    loose = MolFromSmiles("C.C.C.C")
+    set_coordinates!(loose, Float32[0 1 1 1; 0 0 1 1; 0 0 0 1])
+    @test bond_angle(loose,0,1,2) ≈ pi/2 atol=1e-6
+    @test dihedral_angle(loose,0,1,2,3) ≈ pi/2 atol=1e-6
+end
+
+@testset "Closest non-bonded pairs, error translation and tie ordering" begin
+    for text in (nothing,"C","CC","C1CC1")
+        m = isnothing(text) ? Molecule() : MolFromSmiles(text)
+        @test shortest_nonbonded_distance(m) === nothing
+    end
+    m = MolFromSmiles("CCCC")
+    set_coordinates!(m,[0 1 2 3; 0 0 0 0; 0 0 0 0])
+    @test shortest_nonbonded_distance(m) == (distance=2.0,atom1=0,atom2=2)
+    @test shortest_nonbonded_distance(m).distance isa Float64
+    setxyz!(m,3,0.5,0,0)
+    @test shortest_nonbonded_distance(m) == (distance=0.5,atom1=0,atom2=3)
+    @test_throws ArgumentError shortest_nonbonded_distance(MolFromSmiles("CCC"))
+    disconnected = MolFromSmiles("CC.O")
+    set_coordinates!(disconnected,[0 10 1; 0 0 2; 0 0 2])
+    @test shortest_nonbonded_distance(disconnected) == (distance=3.0,atom1=0,atom2=2)
+    overlap = MolFromSmiles("C.C.C")
+    set_coordinates!(overlap,[0 0 2; 0 0 0; 0 0 0])
+    @test shortest_nonbonded_distance(overlap) == (distance=0.0,atom1=0,atom2=1)
+    set_coordinates!(overlap,[1 1 1; 2 2 2; 3 3 3])
+    @test_throws ArgumentError shortest_nonbonded_distance(overlap)
+    large = MolFromSmiles("C.C")
+    set_coordinates!(large,[-1e30 1e30; 0 0; 0 0])
+    @test shortest_nonbonded_distance(large).distance ≈ 2e30 rtol=1e-6
+    # The public setter rejects non-finite values, but file input/other native
+    # paths may contain them. Exercise native validation via the private setter.
+    for value in (NaN32,Inf32,-Inf32), axis in 1:3
+        bad = zeros(Float32,3,3)
+        bad[axis,end] = value
+        LillyMol._set_coordinates(overlap,bad)
+        @test_throws ArgumentError shortest_nonbonded_distance(overlap)
+    end
+end

@@ -5,6 +5,7 @@
 #include "julia/chemical_properties.h"
 #include "julia/io.h"
 #include "julia/graph.h"
+#include "julia/geometry.h"
 #include "julia/editing.h"
 #include "julia/properties.h"
 #include "julia/reactions.h"
@@ -40,6 +41,7 @@ JLCXX_MODULE define_julia_module(jlcxx::Module& mod) {
   BindJuliaProperties(mod);
   BindJuliaChemicalProperties(mod);
   BindJuliaGraph(mod);
+  BindJuliaGeometry(mod);
   BindJuliaEditing(mod);
   BindJuliaIo(mod);
   BindJuliaSubstructure(mod);

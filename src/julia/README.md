@@ -4,7 +4,7 @@ The restarted interface supports bulk and streaming molecule input, molecule
 construction, atom/bond properties, isotope and charge edits, molecule output,
 substructure searching, chemical standardisation, iwdescr descriptor arrays,
 fingerprints/similarity searches, reaction application, ring systems, atom typing,
-molecular properties and graph distances/paths. Atom identifiers
+molecular properties, graph distances/paths, coordinates and geometry. Atom identifiers
 are **zero-based**.
 The abandoned bindings have been removed. This package is the supported
 starting point; representative molecule cases are retained in the new tests.
@@ -1065,3 +1065,76 @@ rules apply. `create_components` follows Python's behaviour: it returns
 native fragment discovery order. Components are transferred to Julia ownership
 without intermediate molecule value copies. Neither operation changes parent
 connectivity; returned molecules remain usable after the parent is collected.
+
+## Native Julia coordinates and geometry
+
+```julia
+m = MolFromSmiles("CCCC")
+xyz = Float32[0 1 1 1;
+              0 0 1 1;
+              0 0 0 1]
+set_coordinates!(m, xyz)
+xyz = get_coordinates(m)          # Ordinary owned Matrix{Float32}, shape 3 × N.
+xyz[:, 1]                        # Atom zero's [x, y, z].
+xyz .+= [2, 3, 4]                 # Julia broadcasting; m is unchanged.
+set_coordinates!(m, xyz)          # Copy the modified values into m.
+
+centre = centroid(m)              # Owned Vector{Float64}, all atoms/fragments.
+translate_coordinates!(m, -centre)
+# Equivalently, operate on the array and write it back:
+set_coordinates!(m, get_coordinates(m) .- centroid(m))
+
+distance_between_atoms(m, 0, 3)   # Geometric distance, independent of bonding.
+bond_length(m, 0, 1)              # nothing when endpoints are not bonded.
+bond_angle(m, 0, 1, 2)            # Radians; vertex is the middle atom, 1.
+dihedral_angle(m, 0, 1, 2, 3)     # Unsigned, zero to pi.
+signed_dihedral_angle(m, 0, 1, 2, 3)
+closest = shortest_nonbonded_distance(m)
+closest.distance                 # Float64; also closest.atom1 and closest.atom2.
+longest_intra_molecular_distance(m)
+bump_check(m, 1.5)               # Count of non-bonded pairs strictly closer than 1.5.
+highest_coordinate_dimensionality(m)
+```
+
+These functions use existing coordinates; they do not generate a depiction or
+3D conformer. SMILES input normally has zero coordinates. Set coordinates or read
+a coordinate-bearing format such as SDF before interpreting geometric results.
+Native units are retained, normally Angstroms; angles are **radians**.
+
+Each coordinate matrix column stores one atom's x/y/z values contiguously,
+matching Julia's column-major storage. Column `i + 1` describes zero-based atom
+`i`. `vec(get_coordinates(m))` has the same flattened layout as Python's xyz
+arrays. There are no custom array objects or live coordinate aliases. Float64,
+integer, matrix-view and transposed inputs to `set_coordinates!` are converted to
+a contiguous `Matrix{Float32}` when needed. Shape and all converted values are
+checked before mutation. Non-finite/overflowing values raise `ArgumentError`;
+wrong shapes raise `DimensionMismatch`. Empty coordinates have shape `(3, 0)`.
+
+`centroid` accumulates in double precision across all atoms and fragments and
+returns a regular three-element `Vector{Float64}`. Python returns a Float32
+`Coordinates` object, so small rounding differences are expected. The centroid
+is geometric, not mass weighted, and empty molecules raise `ArgumentError`.
+`translate_coordinates!` accepts this vector or three scalar displacements.
+Native coordinate storage and translation arithmetic remain Float32.
+
+Scalar `x`, `y`, `z` accept a molecule and zero-based atom ID, or an `AtomView`.
+`setx!`, `sety!`, `setz!` and `setxyz!` perform checked coordinate edits. These
+edits leave atom views and topological embeddings valid; existing geometric
+snapshots must be recomputed. They do not perceive or update stereochemistry.
+
+Distance/angle outputs are Float64 Julia scalars, but retain native calculation
+precision. `shortest_nonbonded_distance` uses the native double-precision routine
+and returns an owned `(distance=..., atom1=..., atom2=...)` named tuple. It ignores
+direct bonds, includes pairs across fragments, and resolves ties by input atom
+order. It returns `nothing` when no eligible pair exists; all eligible distances
+zero or any non-finite coordinates raise `ArgumentError`. A zero closest distance
+is valid if some other eligible distance is nonzero. It requires no topological
+distance matrix or preliminary dimensionality pass.
+
+Angles require distinct, valid atom IDs but do not require bonded paths. Python's
+bond-angle argument names are misleading: the actual vertex is its **second**
+atom, which Julia documents explicitly. Native behaviour for degenerate geometry
+and near-planar signed dihedrals is retained. The dimensionality method preserves
+the native component-based heuristic; it is not an affine-rank calculation or a
+coordinate-validity test. Longest distance and bump checks retain native behaviour
+on zero coordinates; only the shortest-distance routine has the all-zero guard.

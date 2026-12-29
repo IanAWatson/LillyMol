@@ -31,8 +31,8 @@ Statuses describe functionality rather than identical spelling:
   reconsidered, not an instruction never to implement the underlying capability.
 
 The inventory contains 271 distinct class/method names. It does not count each
-C++ overload as a separate capability. There are 91 implemented, 11 partial,
-144 deferred and 25 deliberately omitted entries. These counts show that broad
+C++ overload as a separate capability. There are 116 implemented, 12 partial,
+118 deferred and 25 deliberately omitted entries. These counts show that broad
 Python parity remains substantial work; they are not a performance comparison.
 
 ## Graph inspection
@@ -87,12 +87,19 @@ molecules. Some editing features remain deferred, including atom reordering,
 fragment deletion and hydrogen-specific operations. The atom-mask overload of
 Python `remove_atoms` is also still deferred.
 
+The geometry batch now exposes native Julia 3 × N Float32 coordinate arrays,
+checked coordinate edits, a Float64 centroid vector, whole-molecule translation,
+distances, angles, closest non-bonded pairs, bump counts and dimensionality.
+See [coordinate/geometry examples](../README.md#native-julia-coordinates-and-geometry).
+There is no custom Julia Coordinates class; returned matrices and vectors work
+with ordinary Julia array operations. Rotation, selected-atom translation,
+alignment and dihedral scans remain deferred.
+
 The next useful batches are:
 
-1. Coordinates: owned coordinate arrays, centroid/translation, geometric
-   distances and alignment, with bulk calls to minimise language crossings.
-2. Symmetry and stereochemistry: symmetry classes/ranks, chiral-centre data and
+1. Symmetry and stereochemistry: symmetry classes/ranks, chiral-centre data and
    supported chirality edits, with explicit distinctions from CIP and bond stereo.
+2. Remaining geometry: rotation, selected-atom transforms, alignment and dihedral scans.
 3. Remaining chemical properties: element-counting overloads, hydrogen-state
    flags, explicit hydrogen editing, organic/halogen classifications, exact mass,
    and donor/acceptor counts.

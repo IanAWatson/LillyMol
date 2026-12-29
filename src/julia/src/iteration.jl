@@ -4,7 +4,7 @@ export AtomView, atom_number
     AtomView(m::Molecule, atom::Integer)
 
 Create a view of a zero-based atom that keeps its parent molecule alive.
-Property access reflects current isotope and charge edits. Structural edits,
+Property access reflects current isotope, charge and coordinate edits. Structural edits,
 including rebuilding or reordering the molecule, invalidate all existing views.
 Bounds checks catch removed indices, but cannot detect reordering or replacement
 with another molecule of the same size. Do not structurally edit during iteration.

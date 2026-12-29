@@ -15,6 +15,8 @@ cc_binary(
         "editing.h",
         "fingerprints.cc",
         "fingerprints.h",
+        "geometry.cc",
+        "geometry.h",
         "graph.cc",
         "graph.h",
         "io.cc",

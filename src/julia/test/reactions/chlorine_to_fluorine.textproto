@@ -1,0 +1,6 @@
+# A single atom transformation with multiple possible sites.
+name: "chlorine_to_fluorine"
+scaffold {
+  smarts: "[Cl]"
+  change_element { atom: 0 element: "F" }
+}

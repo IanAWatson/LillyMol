@@ -1,0 +1,13 @@
+name: "mixed_reagents"
+scaffold { smarts: "[ND1H2+0]" }
+sidechain {
+  id: 1
+  smarts: "C"
+  reagent: "C"
+  join { a1: 0 a2: 0 btype: SS_SINGLE_BOND }
+}
+sidechain {
+  id: 2
+  smarts: "[CD1]"
+  join { a1: 0 a2: 0 btype: SS_SINGLE_BOND }
+}

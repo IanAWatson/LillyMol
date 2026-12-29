@@ -1,0 +1,9 @@
+name: "carbon_to_nitrogen"
+scaffold {
+  smarts: "[CD1]-[CD1]"
+  match_conditions {
+    find_unique_embeddings: false
+    ignore_symmetry_related_matches: false
+  }
+  change_element { atom: 0 element: "N" }
+}

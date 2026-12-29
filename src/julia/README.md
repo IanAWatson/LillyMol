@@ -2,7 +2,9 @@
 
 The restarted interface supports bulk and streaming molecule input, molecule
 construction, atom/bond properties, isotope and charge edits, molecule output,
-substructure searching, chemical standardisation, and iwdescr descriptor arrays. Atom identifiers are **zero-based**.
+substructure searching, chemical standardisation, iwdescr descriptor arrays,
+fingerprints/similarity searches, and reaction application. Atom identifiers
+are **zero-based**.
 The abandoned bindings have been removed. This package is the supported
 starting point; representative molecule cases are retained in the new tests.
 
@@ -84,9 +86,9 @@ Run the molecule and documentation tests after building:
 python3 /path/to/LillyMol/src/julia/test/launcher_test.py
 ```
 
-Atom identifiers always remain zero-based in both languages. When collections
-are added, Julia collection positions will be one-based: the first entry of an
-embedding can be `embedding[1] == 0`.
+Atom identifiers always remain zero-based in both languages. Julia collection
+positions are one-based: the first entry of an embedding can be
+`embedding[1] == 0`.
 
 
 CxxWrap owns constructed molecules and deletes them through Julia finalizers.
@@ -455,3 +457,165 @@ sorted by distance then collection position; oversized `k` is harmless and
 `k=0` returns no neighbours. Empty molecule inputs fail without returning a
 partial collection. Use each generator serially; weights and Tversky options
 are not exposed in this initial interface.
+
+## Reactions
+
+Load a LillyMol reaction textproto and generate one independent product for each
+matching scaffold embedding. Reactions may also contain fixed reagents in their
+`sidechain` messages; those combinations are enumerated internally. Supply
+external reagents with the `reagents` keyword described below.
+
+```julia
+reaction_file = joinpath(ENV["LILLYMOL_HOME"], "data", "MedchemWizard", "rmtboc.rxn")
+reaction = Reaction(reaction_file)
+println(name(reaction))
+molecules = slurp("protected.smi")
+
+# One native call; groups[i] contains products from molecules[i].
+groups = apply_reaction(reaction, molecules)
+MolWriter("deprotected.smi") do writer
+    for products in groups, product in products
+        write(writer, product)
+    end
+end
+
+# Streaming avoids retaining products for the entire input collection.
+MolReader("protected.smi") do reader
+    for molecule in reader
+        products = apply_reaction(reaction, molecule; deduplicate=true)
+        # Consume products here.
+    end
+end
+```
+
+Inputs keep their graphs, names, isotopes, atom maps and stereochemistry; searches
+can populate native caches. Every product is a separately owned molecule and
+survives collection of its input and reaction. Products follow native naming
+rules, with no Julia-added suffix or automatic chemical standardisation. This
+applies the reaction once at each site, rather than cumulatively changing all
+sites in one product. Nonmatching parents have empty product vectors.
+
+By default, identical native unique SMILES are deduplicated within each parent,
+keeping the first product. `deduplicate=false` retains duplicates. No duplicate
+cache carries across calls or between bulk rows. This does not override the
+query's own matching restrictions: `Reaction(file; unique_embeddings=true)`
+suppresses embeddings covering the same atom set; `false` permits those
+embeddings. The default `nothing` preserves the file's settings. Other conditions,
+including symmetry suppression and match limits, remain as specified in the file.
+
+`read_proto!(reaction, another_file)` replaces a reaction on success and leaves
+its previous definition usable on failure. Empty input molecules and native
+transformation failures raise errors. Bulk failures identify a one-based parent
+row and return no partial result. Successful native products are not additionally
+filtered for valence or aromaticity preservation. Check these separately when
+exploring reactions that may generate problematic products. The interface accepts
+textproto reaction files, not legacy files or SMIRKS strings. Reaction objects
+hold mutable search state and must be used serially.
+
+### Inspect and select reaction sites
+
+Reaction scaffold searches use the same functions and results objects as ordinary
+substructure queries, without generating products:
+
+```julia
+results = SubstructureResults()
+if matches(reaction, molecule)
+    count = substructure_search(reaction, molecule, results)
+    sites = embeddings(results)          # owned vectors of zero-based atom IDs
+    products = apply_reaction(reaction, molecule, sites[1])
+end
+# Or retrieve all sites directly:
+sites = embeddings(reaction, molecule)
+```
+
+`results[1]` selects the first embedding; its values are still zero-based atom
+identifiers in query order. The selected-site form accepts that vector, not its
+ordinal position or an unordered atom set. It reruns the scaffold search and
+requires an exact ordered match under the current query settings before applying
+the reaction. Wrong lengths, invalid identifiers, duplicates and stale/nonmatching
+vectors raise `ArgumentError`. Fixed reagent combinations are generated at that
+one site, with the usual per-call deduplication. Ordinary bulk enumeration still
+searches once per parent. Empty molecules give zero search matches; applying a
+reaction to an empty molecule remains an error.
+
+### Construct and export reaction definitions as text
+
+Use textproto strings when building reactions programmatically, without temporary
+files:
+
+```julia
+reaction = Reaction(; textproto="""
+    name: "chlorine_to_fluorine"
+    scaffold {
+        smarts: "[Cl]"
+        change_element { atom: 0 element: "F" }
+    }
+    """)
+text = to_textproto(reaction)
+rebuilt = Reaction(; textproto=text)
+
+# Replace an existing definition; failure leaves it usable and unchanged.
+ok = build_from_textproto!(reaction, text)
+```
+
+Both construction and replacement accept `directory="/path/to/queries"` for
+relative `query_file` references. Native lookup first tries the query path from
+the current directory, then from this base directory. File construction uses the
+reaction file's directory as its base. Query-path environment variables are
+expanded by the native reader.
+
+`to_textproto` exports the accepted definition, preserving all proto fields.
+This intentionally avoids the native exporter, which does not yet emit every
+reaction-level stereochemical directive. Formatting and `#` comments are lost;
+proto `comment` fields remain. Query-file references stay as references, so
+provide the appropriate directory when reconstructing their text elsewhere.
+External reagent definitions can be loaded before supplying reagents for application.
+
+Constructor matching overrides are separate from the definition. For example,
+when rebuilding an exported reaction originally created with
+`unique_embeddings=true`, pass that keyword again to retain the override.
+Successful `read_proto!` and `build_from_textproto!` calls replace the stored
+exportable definition, while failed calls preserve both definition and native
+reaction. Exporting does not depend on previous searches or product generation.
+
+
+### Supply external sidechain reagents
+
+Pass one molecule for each non-fixed sidechain role, in definition order. Roles
+with fixed reagents are omitted and are used automatically. The test fixtures
+include a small [amide-coupling definition](test/reactions/amide_coupling.textproto):
+
+```julia
+reaction = Reaction("amide_coupling.textproto")
+println(number_sidechains(reaction))
+println(number_sidechains_requiring_reagents(reaction))
+products = apply_reaction(reaction, acid; reagents=[amine])
+
+# The same amine is prepared once for this entire bulk call.
+groups = apply_reaction(reaction, acids; reagents=[amine])
+
+# Choose one scaffold site, while enumerating admitted amine embeddings there.
+site = first(embeddings(reaction, acid))
+products = apply_reaction(reaction, acid, site; reagents=[amine])
+```
+
+The reagent count must exactly equal `number_sidechains_requiring_reagents`.
+There is no full-length alternative that overrides fixed roles. Wrong counts,
+non-molecule entries and empty reagent molecules raise `ArgumentError`. A reagent
+that does not match its role, or is rejected by native preparation, produces an
+empty product vector (an empty group for each bulk parent). Empty parents remain
+errors. Searching a reaction's scaffold does not require supplying reagents.
+
+Admitted reagent embeddings are enumerated even when
+`make_new_reagent_for_each_hit` was absent or false. Explicit query restrictions,
+match limits and `process_hit_number` still apply. Products are generated
+independently for each scaffold embedding and reagent combination; deduplication
+covers all combinations within one parent. Bulk calls use the same reagent list
+for every parent, rather than interpreting it as a reagent library.
+
+Reagents are passed by reference through the Julia boundary, then copied inside
+C++ for native matching/preparation. Neither scaffold nor reagent inputs are
+changed. Supplied reagents are removed after success, nonmatch or failure; fixed
+reagents survive. No reagent is retained for a later call or added to the
+exported definition. Objects remain serial-use because native matching state
+and temporary reagent storage are mutable.

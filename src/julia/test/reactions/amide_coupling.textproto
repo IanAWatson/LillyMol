@@ -1,0 +1,10 @@
+name: "amide_coupling"
+scaffold {
+  smarts: "[CD3](=O)-[OD1H1]"
+  remove_atom: 2
+}
+sidechain {
+  id: 1
+  smarts: "[ND1H2+0]-[CX4]"
+  join { a1: 0 a2: 0 btype: SS_SINGLE_BOND }
+}

@@ -1,0 +1,9 @@
+name: "fixed_reagents"
+scaffold { smarts: "[OH]" }
+sidechain {
+  id: 1
+  smarts: "[*]"
+  reagent: "C"
+  reagent: "N"
+  join { a1: 0 a2: 0 btype: SS_SINGLE_BOND }
+}

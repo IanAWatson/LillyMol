@@ -44,9 +44,9 @@ notes = "Julia returns a one-based vector with zero-based atom identifiers. It r
 
 [[operation]]
 julia = "name"
-python = "Molecule.name"
+python = "Molecule.name / Reaction.name"
 summary = "Return the molecule identifier as an independently owned string."
-notes = "SMILES identifiers and SDF molecule titles are retained by both interfaces."
+notes = "Molecule identifiers/titles and reaction names/comments are available as owned strings."
 
 [[operation]]
 julia = "SubstructureQuery"
@@ -68,25 +68,25 @@ notes = "Julia returns Bool and retains the previous valid query on failure."
 
 [[operation]]
 julia = "read_proto!"
-python = "SubstructureQuery.read_proto"
+python = "SubstructureQuery.read_proto / Reaction.read_proto"
 summary = "Load a query from a LillyMol textproto file."
-notes = "Julia returns Bool and retains the previous valid query on failure."
+notes = "Julia returns Bool and retains the previous valid query or reaction on failure. External reagents are supplied separately when applying a reaction."
 
 [[operation]]
 julia = "substructure_search"
-python = "SubstructureQuery.substructure_search"
+python = "SubstructureQuery.substructure_search / Reaction.substructure_search"
 summary = "Search a molecule and return the LillyMol match count."
-notes = "Both count-only and explicit-results forms are supported. Julia uses free-function syntax."
+notes = "Queries and reactions support count-only and explicit-results forms. Julia uses free-function syntax; reaction searches do not generate products."
 
 [[operation]]
 julia = "matches"
-python = "SubstructureQuery.substructure_search"
+python = "SubstructureQuery.substructure_search / Reaction.substructure_search"
 summary = "Return whether the molecule satisfies the query."
-notes = "Julia convenience Boolean equivalent to Python query.substructure_search(molecule) > 0."
+notes = "Julia convenience Boolean equivalent to Python query/reaction.substructure_search(molecule) > 0."
 
 [[operation]]
 julia = "embeddings"
-python = "SubstructureResults.embeddings / SubstructureQuery.substructure_search_embeddings"
+python = "SubstructureResults.embeddings / SubstructureQuery.substructure_search_embeddings / Reaction.substructure_search_embeddings"
 summary = "Return owned vectors of zero-based matched atom identifiers."
 notes = "Julia arrays are one-based; atom identifiers and query atom ordering are retained."
 
@@ -341,3 +341,39 @@ julia = "nearest_neighbours"
 python = "GFPList.nearest_neighbours"
 summary = "Find the nearest collection rows using the native GFP search implementation."
 notes = "Julia returns named tuples with one-based indices. Row queries exclude self; standalone fingerprints do not."
+
+[[operation]]
+julia = "Reaction"
+python = "Reaction.read_proto"
+summary = "Load a reusable transformation from a LillyMol reaction textproto."
+notes = "Julia accepts scaffold-only reactions, fixed reagents, and caller-supplied external reagents. SMIRKS is not exposed. Query settings are preserved unless explicitly overridden."
+
+[[operation]]
+julia = "apply_reaction"
+python = "Reaction.substructure_search_embeddings / Reaction.perform_reaction"
+summary = "Generate independent products at each scaffold embedding without changing the input graph."
+notes = "Julia enumerates scaffold and reagent matches in C++ and returns owned products, grouped by parent for bulk input. A selected embedding is verified by a new scaffold search before application. Deduplication is per parent and per call; no cumulative transformations."
+
+[[operation]]
+julia = "build_from_textproto!"
+python = "Reaction.construct_from_textproto"
+summary = "Replace a reaction from textproto text without changing it on failure."
+notes = "Julia rebuilds transactionally, accepts a base directory for query files, and retains its constructor embedding override. The same operation is available through Reaction(textproto=...)."
+
+[[operation]]
+julia = "to_textproto"
+python = "Reaction.to_textproto"
+summary = "Export the loaded reaction definition as a textproto string."
+notes = "Julia preserves the accepted source proto instead of using the incomplete native exporter. Runtime constructor overrides are separate; query-file references are retained rather than embedded."
+
+[[operation]]
+julia = "number_sidechains"
+python = "Reaction.number_sidechains"
+summary = "Return the total number of sidechain roles, including fixed-reagent roles."
+notes = "Counts roles, not supplied molecules or the number of reagent embeddings."
+
+[[operation]]
+julia = "number_sidechains_requiring_reagents"
+python = "Reaction.number_sidechains_requiring_reagents"
+summary = "Return the number of external reagents required for one application."
+notes = "The Julia reagents keyword supplies only these roles in definition order. Fixed roles cannot be overridden by a full-length reagent list."

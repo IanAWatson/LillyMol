@@ -80,5 +80,6 @@ include("substructure.jl")
 include("standardise.jl")
 include("descriptors.jl")
 include("fingerprints.jl")
+include("reactions.jl")
 
 end

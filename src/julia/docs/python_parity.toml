@@ -521,3 +521,39 @@ julia = "atom_number"
 python = "Molecule atom index"
 summary = "Return the zero-based identifier of an atom view."
 notes = "Julia vector positions remain one-based; atom identifiers are zero-based."
+
+[[operation]]
+julia = "unique_smiles"
+python = "Molecule.unique_smiles"
+summary = "Return an owned canonical SMILES structural identity key."
+notes = "Julia invalidates the shared SMILES cache after copying the key so subsequent ordinary SMILES retains atom maps. No implicit preprocessing."
+
+[[operation]]
+julia = "molecular_formula"
+python = "Molecule.molecular_formula"
+summary = "Return the native LillyMol molecular formula as an owned string."
+notes = "Uses native formula formatting across all components."
+
+[[operation]]
+julia = "molecular_weight"
+python = "Molecule.amw"
+summary = "Return average molecular weight with isotope labels treated as labels."
+notes = "Both use MolecularWeightIsotopesAsLabels; this is not isotope-specific or exact mass."
+
+[[operation]]
+julia = "valence_ok"
+python = "Molecule.valence_ok"
+summary = "Check native LillyMol valence validity for a molecule or a zero-based atom."
+notes = "Boolean return; optional atom identifier is bounds checked. Julia also accepts AtomView."
+
+[[operation]]
+julia = "number_fragments"
+python = "Molecule.number_fragments"
+summary = "Return the number of connected components in the molecule."
+notes = "Empty molecules have zero components; no preprocessing."
+
+[[operation]]
+julia = "fragment_membership"
+python = "Molecule.get_fragment_membership / Molecule.fragment_membership"
+summary = "Return zero-based connected-component identifiers in native atom order."
+notes = "Owned Julia Int vector is one-based; atom identifiers and stored component labels remain zero-based. Atom and AtomView overloads return one label."

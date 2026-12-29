@@ -931,3 +931,27 @@ Julia's `show` supplies interactive displays and `repr`, corresponding to Python
 `__repr__`. Molecules show their name, atom count and bond count; views show the
 atom identifier, atomic number, isotope and formal charge. These displays do not
 generate SMILES or perceive rings or aromaticity.
+
+## Molecular identity, properties and connected components
+
+```julia
+unique_smiles(m)          # Canonical identity key, without preprocessing.
+molecular_formula(m)     # Native formula, including implicit hydrogens.
+molecular_weight(m)      # Average molecular weight; isotope numbers are labels.
+valence_ok(m)            # Bool; also valence_ok(m, atom_id) or valence_ok(atom_view).
+number_fragments(m)      # Number of connected components.
+fragment_membership(m)   # Owned Vector{Int} of zero-based component labels.
+```
+
+Formula and weight include all components. Weight matches Python `amw()` and
+ignores isotope labels as mass specifications. Valence validity does not imply
+chemical plausibility. Membership vector position `i + 1` describes atom `i`;
+labels start at zero, reflect native discovery order, and are not canonical.
+`fragment_membership(m, atom_id)` and `fragment_membership(atom_view)` return a
+single label. Recompute membership snapshots after structural edits.
+
+Canonical SMILES distinguishes structures under LillyMol's current settings; it
+does not standardise tautomers or remove isotopes or fragments. Atom maps are
+ignored in the key. The Julia wrapper invalidates the shared SMILES cache after
+copying the key, allowing a subsequent `smiles(m)` to regenerate ordinary output
+with atom maps intact. Returned strings and membership arrays own their storage.

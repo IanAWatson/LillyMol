@@ -44,3 +44,5 @@ include("rings.jl")
 include("atom_typing.jl")
 
 include("iteration.jl")
+
+include("properties.jl")

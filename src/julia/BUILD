@@ -14,6 +14,8 @@ cc_binary(
         "io.cc",
         "io.h",
         "minimal.cc",
+        "properties.cc",
+        "properties.h",
         "reactions.cc",
         "reactions.h",
         "rings.cc",

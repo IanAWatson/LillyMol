@@ -3,6 +3,7 @@
 #include "jlcxx/jlcxx.hpp"
 #include "julia/atom_typing.h"
 #include "julia/io.h"
+#include "julia/properties.h"
 #include "julia/reactions.h"
 #include "julia/rings.h"
 #include "julia/fingerprints.h"
@@ -33,6 +34,7 @@ JLCXX_MODULE define_julia_module(jlcxx::Module& mod) {
         return atom >= 0 && atom < m.natoms() ? m.atomic_number(atom) : -1;
       });
   BindJuliaAtoms(mod);
+  BindJuliaProperties(mod);
   BindJuliaIo(mod);
   BindJuliaSubstructure(mod);
   BindJuliaStandardise(mod);

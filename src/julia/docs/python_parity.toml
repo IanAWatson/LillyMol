@@ -509,3 +509,15 @@ julia = "assign_atom_types!"
 python = "AtomTypingSpecification.assign_atom_types"
 summary = "Assign atom types using native in-place behaviour without preserving copies."
 notes = "Matches native/Python pharmacophore mutation; bulk processing stays inside C++. Empty molecules yield empty arrays."
+
+[[operation]]
+julia = "AtomView"
+python = "Atom / Molecule.__iter__"
+summary = "Create a view of a zero-based atom that keeps its parent molecule alive."
+notes = "Julia iteration yields index-based views, not borrowed native pointers. Structural edits invalidate views; property edits remain visible. Molecule length and show provide collection size and inexpensive object summaries."
+
+[[operation]]
+julia = "atom_number"
+python = "Molecule atom index"
+summary = "Return the zero-based identifier of an atom view."
+notes = "Julia vector positions remain one-based; atom identifiers are zero-based."

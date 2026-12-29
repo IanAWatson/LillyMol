@@ -54,3 +54,15 @@ end
     @test occursin("modifies the molecule in place", help)
     @test occursin("transformation count", help)
 end
+
+@testset "Molecule iteration and display documentation" begin
+    metadata = Base.Docs.meta(LillyMol)
+    for (name, signature) in ((:length, Tuple{Molecule}),
+                              (:iterate, Union{Tuple{Molecule},Tuple{Molecule,Int}}),
+                              (:show, Tuple{IO,Molecule}),
+                              (:show, Tuple{IO,AtomView}))
+        binding = Base.Docs.Binding(Base, name)
+        @test haskey(metadata, binding)
+        @test haskey(metadata[binding].docs, signature)
+    end
+end

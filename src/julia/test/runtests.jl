@@ -42,3 +42,5 @@ include("reaction_additions.jl")
 include("reaction_controls.jl")
 include("rings.jl")
 include("atom_typing.jl")
+
+include("iteration.jl")

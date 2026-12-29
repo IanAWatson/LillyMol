@@ -900,3 +900,34 @@ Python equivalents are `AtomTypingSpecification` and its `assign_atom_types`
 method. Python's no-argument constructor is inactive, whereas Julia's default is
 configured as `UST:AY`. Julia's bang method matches native/Python mutation; its
 non-bang method additionally preserves pharmacophore inputs.
+
+## Iterating over atoms and displaying objects
+
+A molecule is iterable. Each element is an `AtomView` that keeps its parent
+molecule alive and uses a zero-based atom identifier:
+
+```julia
+for atom in m
+    println(atom_number(atom), " ", atomic_number(atom), " ", ncon(atom))
+end
+atoms = collect(m)       # A one-based Vector{AtomView}, not atom copies.
+length(m)               # Number of atoms.
+isotope(atoms[1])        # Property of atom zero.
+```
+
+Views support `atomic_number`, `formal_charge`, `isotope`, `is_aromatic`,
+`implicit_hydrogens`, `explicit_hydrogens`, `hcount`, `ncon` and `connections`.
+Use the existing molecule-and-index mutation functions to change properties.
+Isotope and charge changes remain visible through existing views.
+
+Structural edits invalidate views: discard them after adding/removing atoms,
+reordering atoms, rebuilding the molecule or applying structural transformations.
+Bounds checks detect indices that no longer exist, but cannot detect a rebuild
+or reordering with the same atom count. Do not structurally edit during iteration.
+Molecules deliberately do not implement `m[index]`; use `AtomView(m, atom_id)`
+for explicit zero-based access.
+
+Julia's `show` supplies interactive displays and `repr`, corresponding to Python's
+`__repr__`. Molecules show their name, atom count and bond count; views show the
+atom identifier, atomic number, isotope and formal charge. These displays do not
+generate SMILES or perceive rings or aromaticity.

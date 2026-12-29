@@ -20,11 +20,11 @@
 
 using std::cerr;
 
-static int smirks_lost_atom_means_remove_frgment = 1;
+static int smirks_lost_atom_means_remove_fragment = 1;
 
 void
-set_smirks_lost_atom_means_remove_frgment(int s) {
-  smirks_lost_atom_means_remove_frgment = s;
+set_smirks_lost_atom_means_remove_fragment(int s) {
+  smirks_lost_atom_means_remove_fragment = s;
 }
 
 // Deal with smirks like [U]-[c:1]>>[*:1]
@@ -835,7 +835,7 @@ IWReaction::_identify_changes_from_smirks(
 
       const int x = s->initial_atom_number();
 
-      if (smirks_lost_atom_means_remove_frgment) {
+      if (smirks_lost_atom_means_remove_fragment) {
         r->add_fragment_to_be_removed(x);
       } else {
         r->add_atom_to_be_removed(x);
@@ -1062,7 +1062,7 @@ IdentifyUnmappedLeavingAtoms(const Substructure_Atom& qry,
     const Element* e = qry.first_specified_element();
     if (e != nullptr && !product_elements.contains(e->atomic_number())) {
       // Deliberately always single-atom removal here, never fragment
-      // removal (ignoring smirks_lost_atom_means_remove_frgment, which only
+      // removal (ignoring smirks_lost_atom_means_remove_fragment, which only
       // applies to the EXPLICITLY MAPPED leaving-atom case below, where a
       // whole leaving-group fragment may genuinely be intended). An
       // unmapped connector atom is, by construction, about to be replaced
@@ -1076,7 +1076,7 @@ IdentifyUnmappedLeavingAtoms(const Substructure_Atom& qry,
       // original fragment with whatever it was joined to - "remove the
       // fragment containing this atom" would then delete the entire
       // product. Confirmed by direct reproduction: with
-      // smirks_lost_atom_means_remove_frgment left at its default (1),
+      // smirks_lost_atom_means_remove_fragment left at its default (1),
       // '[U]-[*:1].[U]-[*:2]>>[*:1]-[*:2]' on '[U]CCN' + '[U]c1ccccc1'
       // produced an empty molecule, logging "fragment ... being deleted
       // multiple times"; switching to plain atom removal for this specific

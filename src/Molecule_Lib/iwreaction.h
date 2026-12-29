@@ -1956,7 +1956,7 @@ extern int write_isotopically_labelled_smiles(Molecule &, std::ostream &);
 
 extern void set_iwreaction_display_no_atoms_in_query_message (int s);
 
-extern void set_smirks_lost_atom_means_remove_frgment(int s);
+extern void set_smirks_lost_atom_means_remove_fragment(int s);
 
 extern void set_iwreaction_display_take_first_reagent_from_each_sidechain_warning_message(const int s);
 

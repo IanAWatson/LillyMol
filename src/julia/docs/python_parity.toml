@@ -605,3 +605,81 @@ julia = "topological_distance_matrix"
 python = "Molecule.compute_distance_matrix"
 summary = "Return an owned matrix of shortest bond distances between all atoms."
 notes = "Python only populates its internal cache; Julia additionally returns a symmetric Int matrix with -1 for disconnected pairs."
+
+[[operation]]
+julia = "atomic_symbol"
+python = "Molecule.atomic_symbol / Atom.atomic_symbol"
+summary = "Return the atomic symbol of a zero-based atom as an owned string."
+notes = "Molecule/index and AtomView forms; no borrowed string."
+
+[[operation]]
+julia = "atomic_numbers"
+python = "Molecule.atomic_numbers"
+summary = "Return an owned array of atomic numbers in native atom order."
+notes = "One native call; Julia Int array, atom identifiers remain zero-based."
+
+[[operation]]
+julia = "isotopes"
+python = "Molecule.isotopes"
+summary = "Return owned unsigned isotope labels in native atom order."
+notes = "UInt32 preserves full native range; Python isotope lists use signed integers."
+
+[[operation]]
+julia = "nbonds"
+python = "Molecule.nbonds / Atom.nbonds"
+summary = "Return native bond-order sums, not the number of distinct bonds."
+notes = "Scalar and owned bulk forms; aromatic atoms use native Kekule bond orders."
+
+[[operation]]
+julia = "saturated"
+python = "Molecule.saturated / Atom.fully_saturated"
+summary = "Return whether native bond-order sum equals connection count."
+notes = "Bool scalar or Vector{Bool}; AtomView supported."
+
+[[operation]]
+julia = "unsaturation"
+python = "Molecule.unsaturation / Atom.unsaturation"
+summary = "Return native bond-order sum minus connection count for each requested atom."
+notes = "Scalar and owned bulk forms; not a molecular unsaturation index."
+
+[[operation]]
+julia = "net_formal_charge"
+python = "Molecule.net_formal_charge"
+summary = "Return the sum of formal charges over all atoms and fragments."
+notes = "Independent of computed partial charges."
+
+[[operation]]
+julia = "number_formal_charges"
+python = "Molecule.number_formal_charges"
+summary = "Return the number of atoms with a nonzero formal charge."
+notes = "Counts atoms, not net charge."
+
+[[operation]]
+julia = "has_formal_charges"
+python = "Molecule.has_formal_charges"
+summary = "Return whether any atom has a nonzero formal charge."
+notes = "Boolean, including charge-separated structures with zero net charge."
+
+[[operation]]
+julia = "number_isotopic_atoms"
+python = "Molecule.number_isotopic_atoms"
+summary = "Return the number of atoms carrying nonzero isotope labels."
+notes = "Counts isotope marker labels as well as physical isotope labels."
+
+[[operation]]
+julia = "hybridization"
+python = "Molecule.hybridization"
+summary = "Return native RDKit-like hybridisation assignments as Julia symbols."
+notes = "Julia symbols instead of Python enum; scalar AtomView and native bulk forms."
+
+[[operation]]
+julia = "bond_conjugation"
+python = "Molecule.bond_conjugation"
+summary = "Return owned graph-based conjugation flags in bonds(m) order."
+notes = "Vector{Bool} instead of integer flags; no borrowed bond indices required."
+
+[[operation]]
+julia = "partial_charges"
+python = "Molecule.partial_charges"
+summary = "Compute independently owned partial charges in native atom order."
+notes = "Julia symbols choose all five native methods; defaults to historical gasteiger; Float32 array; ArgumentError on failure."

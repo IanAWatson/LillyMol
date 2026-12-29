@@ -961,3 +961,48 @@ does not standardise tautomers or remove isotopes or fragments. Atom maps are
 ignored in the key. The Julia wrapper invalidates the shared SMILES cache after
 copying the key, allowing a subsequent `smiles(m)` to regenerate ordinary output
 with atom maps intact. Returned strings and membership arrays own their storage.
+
+## Chemical properties, hybridisation and partial charges
+
+```julia
+atomic_symbol(m, 0)       # Owned element symbol; also accepts an AtomView.
+atomic_numbers(m)        # Owned Vector{Int}, native atom order.
+isotopes(m)              # Owned Vector{UInt32}; full native label range.
+nbonds(m, 0)             # Bond-order sum; different from ncon(m, 0).
+nbonds(m)                # Bulk bond-order sums in one native call.
+saturated(m)             # Owned Vector{Bool}; scalar/AtomView forms also available.
+unsaturation(m)          # Bond-order sum minus connection count, per atom.
+net_formal_charge(m)     # Sum across all atoms and fragments.
+number_formal_charges(m) # Number of nonzero formal-charge atoms.
+has_formal_charges(m)    # Bool; opposite charges still count.
+number_isotopic_atoms(m) # Number of nonzero isotope labels.
+hybridization(m, 0)      # Symbol such as :sp2 or :sp3; also accepts AtomView.
+hybridization(m)         # Bulk Vector{Symbol} in one native call.
+
+for (bond, conjugated) in zip(bonds(m), bond_conjugation(m))
+    println(bond.a1, " ", bond.a2, " ", conjugated)
+end
+charges = partial_charges(m; method=:gasteiger_rdkit)
+```
+
+All returned arrays own their storage. Entry `i + 1` describes zero-based atom
+`i`; conjugation flags instead follow the one-based `bonds(m)` collection order,
+with one flag per undirected bond. Recompute snapshots after molecular edits.
+Bond-order sums, saturation and unsaturation use native underlying Kekule orders
+for aromatic atoms, not fractional bond orders. Unsaturation is an atom-level
+bond property, not the molecular degree of unsaturation.
+
+Hybridisation returns `:unspecified`, `:s`, `:sp`, `:sp2`, `:sp3`, `:sp2d`,
+`:sp3d`, `:sp3d2` or `:other`, using the existing native RDKit-like assignments.
+Conjugation is graph-based and handles both neutral and charge-separated nitro
+representations. Neither calculation assesses three-dimensional orbital overlap.
+
+Partial-charge methods are `:abraham`, `:gasteiger`, `:gasteiger_rdkit`, `:huckel`
+and `:gasteiger_huckel`. The default is corrected historical LillyMol Gasteiger;
+request `:gasteiger_rdkit` explicitly for the RDKit-compatible parameterisation.
+Results are owned `Vector{Float32}` arrays; nothing is stored on the molecule.
+No standardisation or explicit-hydrogen insertion is performed. Charges cover
+existing atoms only, so implicit-hydrogen contributions can mean that the sum
+is different from net formal charge. Empty molecules, unsupported calculations
+and invalid method names raise `ArgumentError`. Native chemical limitations are
+retained. Ordinary property getters may populate native perception caches.

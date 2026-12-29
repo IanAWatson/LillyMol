@@ -49,3 +49,5 @@ include("properties.jl")
 
 include("graph.jl")
 include("python_members.jl")
+
+include("chemical_properties.jl")

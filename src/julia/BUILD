@@ -7,6 +7,8 @@ cc_binary(
         "atom_typing.h",
         "atoms.cc",
         "atoms.h",
+        "chemical_properties.cc",
+        "chemical_properties.h",
         "descriptors.cc",
         "descriptors.h",
         "fingerprints.cc",

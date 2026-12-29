@@ -77,6 +77,7 @@ end
 include("atoms.jl")
 include("iteration.jl")
 include("properties.jl")
+include("chemical_properties.jl")
 include("graph.jl")
 include("io.jl")
 include("substructure.jl")

@@ -81,10 +81,10 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Atom"
 name = "atomic_symbol"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "atomic_symbol"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Molecule/index and AtomView forms; no borrowed string."
 
 [[member]]
 class = "Atom"
@@ -135,10 +135,10 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Atom"
 name = "fully_saturated"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "saturated"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Bool scalar or Vector{Bool}; AtomView supported."
 
 [[member]]
 class = "Atom"
@@ -180,10 +180,10 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Atom"
 name = "nbonds"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "nbonds"
 group = "graph"
-notes = "Not yet exposed; review in the graph batch."
+notes = "Scalar and owned bulk forms; aromatic atoms use native Kekule bond orders."
 
 [[member]]
 class = "Atom"
@@ -216,10 +216,10 @@ notes = "Not yet exposed; review in the editing batch."
 class = "Atom"
 name = "unsaturation"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "unsaturation"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Scalar and owned bulk forms; not a molecular unsaturation index."
 
 [[member]]
 class = "Atom"
@@ -828,19 +828,19 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Molecule"
 name = "atomic_numbers"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "atomic_numbers"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "One native call; Julia Int array, atom identifiers remain zero-based."
 
 [[member]]
 class = "Molecule"
 name = "atomic_symbol"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "atomic_symbol"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Molecule/index and AtomView forms; no borrowed string."
 
 [[member]]
 class = "Molecule"
@@ -918,10 +918,10 @@ notes = "Owned a1/a2/btype snapshot, not the full Python Bond interface."
 class = "Molecule"
 name = "bond_conjugation"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "bond_conjugation"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Vector{Bool} instead of integer flags; no borrowed bond indices required."
 
 [[member]]
 class = "Molecule"
@@ -1287,10 +1287,10 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Molecule"
 name = "has_formal_charges"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "has_formal_charges"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Boolean, including charge-separated structures with zero net charge."
 
 [[member]]
 class = "Molecule"
@@ -1314,10 +1314,10 @@ notes = "Not yet exposed; review in the coordinates batch."
 class = "Molecule"
 name = "hybridization"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "hybridization"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Julia symbols instead of Python enum; scalar AtomView and native bulk forms."
 
 [[member]]
 class = "Molecule"
@@ -1440,10 +1440,10 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Molecule"
 name = "isotopes"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "isotopes"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "UInt32 preserves full native range; Python isotope lists use signed integers."
 
 [[member]]
 class = "Molecule"
@@ -1602,10 +1602,10 @@ notes = "Total atom count is exposed; Python element-number and element-symbol c
 class = "Molecule"
 name = "nbonds"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "nbonds"
 group = "graph"
-notes = "Not yet exposed; review in the graph batch."
+notes = "Scalar and owned bulk forms; aromatic atoms use native Kekule bond orders."
 
 [[member]]
 class = "Molecule"
@@ -1629,10 +1629,10 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Molecule"
 name = "net_formal_charge"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "net_formal_charge"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Independent of computed partial charges."
 
 [[member]]
 class = "Molecule"
@@ -1683,10 +1683,10 @@ notes = "Not yet exposed; review in the stereochemistry batch."
 class = "Molecule"
 name = "number_formal_charges"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "number_formal_charges"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Counts atoms, not net charge."
 
 [[member]]
 class = "Molecule"
@@ -1701,10 +1701,10 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Molecule"
 name = "number_isotopic_atoms"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "number_isotopic_atoms"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Counts isotope marker labels as well as physical isotope labels."
 
 [[member]]
 class = "Molecule"
@@ -1764,10 +1764,10 @@ notes = "Not yet exposed; review in the graph batch."
 class = "Molecule"
 name = "partial_charges"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "partial_charges"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Julia symbols choose all five native methods; defaults to historical gasteiger; Float32 array; ArgumentError on failure."
 
 [[member]]
 class = "Molecule"
@@ -2061,10 +2061,10 @@ notes = "Not yet exposed; review in the coordinates batch."
 class = "Molecule"
 name = "saturated"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "saturated"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Bool scalar or Vector{Bool}; AtomView supported."
 
 [[member]]
 class = "Molecule"
@@ -2385,10 +2385,10 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Molecule"
 name = "unsaturation"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "unsaturation"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Scalar and owned bulk forms; not a molecular unsaturation index."
 
 [[member]]
 class = "Molecule"

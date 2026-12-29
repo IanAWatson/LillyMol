@@ -1006,3 +1006,62 @@ existing atoms only, so implicit-hydrogen contributions can mean that the sum
 is different from net formal charge. Empty molecules, unsupported calculations
 and invalid method names raise `ArgumentError`. Native chemical limitations are
 retained. Ordinary property getters may populate native perception caches.
+
+## SMILES factories, copying and molecular editing
+
+```julia
+m = MolFromSmiles("CCO ethanol")   # Owned Molecule, or nothing on parse failure.
+molecules = MolFromSmiles(["CCO", "not_a_smiles", "N"])
+# molecules[2] is nothing; successful entries are independently owned.
+
+independent = copy(m)             # One native copy; deepcopy(m) is also supported.
+set_name!(independent, "edited")
+n = add_atom!(independent, 7)      # Returns the new zero-based atom ID.
+add_bond!(independent, 2, n)       # Default :single; :double and :triple also work.
+set_atomic_number!(independent, n, 8)
+set_bond_type_between_atoms!(independent, 0, 1, :double)
+remove_bond_between_atoms!(independent, 2, n)
+remove_atoms!(independent, [n])    # Original zero-based IDs; duplicates ignored.
+
+subset = create_subset(m, [0, 1]) # Owned induced subgraph, native parent order.
+add_molecule!(subset, MolFromSmiles("N"))
+components = create_components(subset)
+```
+
+The scalar factory follows Python's `MolFromSmiles`: parse failure returns
+`nothing`; native diagnostics can appear on stderr. The bulk form uses one native
+call and returns `Vector{Union{Nothing,Molecule}}`. Its invalid entries are
+`nothing`, whereas Python's bulk form uses empty molecules. There is no implicit
+standardisation or valence validation. Embedded NUL characters are rejected.
+For reading files, `slurp` and `MolReader` remain the preferred interfaces.
+
+Most mutators return the molecule for chaining; `add_atom!` returns its new atom
+ID. `remove_atom!` and `remove_atoms!` renumber surviving atoms densely while
+preserving relative order. Bulk removal checks all IDs before mutation and
+interprets them against the original molecule. `remove_all_bonds!` retains atoms
+and removes native chiral centres. Bond construction/type edits accept only
+`:single`, `:double` and `:triple`; aromatic and directional bond construction
+are not supported here. These operations do not ensure chemically valid output;
+use `valence_ok` when appropriate.
+
+**Discard atom views, embeddings and derived snapshots after structural edits.**
+Molecule-index views cannot detect rebuilding or renumbering that leaves an
+index in range. A name change alone does not invalidate views. Native failures
+during an edit can leave partial changes; argument validation occurs first where
+possible, but no general rollback copy is made.
+
+`copy` and `deepcopy` make independently owned native copies, following native
+name and user-data copy policies. External objects referenced by native user-data
+pointers are not recursively copied. Julia `deepcopy` preserves aliases when
+copying a larger Julia container. `add_molecule!` retains the destination name,
+appends independent atom data, and leaves its source unchanged. Self-addition
+uses a temporary native snapshot.
+
+`create_subset` keeps selected atoms in native parent order, independent of
+selection order, and does not copy the name. Duplicate selections are ignored;
+empty selections yield empty molecules. Native hydrogen and stereochemistry
+rules apply. `create_components` follows Python's behaviour: it returns
+`nothing` for fewer than two fragments, otherwise an owned `Vector{<:Molecule}` in
+native fragment discovery order. Components are transferred to Julia ownership
+without intermediate molecule value copies. Neither operation changes parent
+connectivity; returned molecules remain usable after the parent is collected.

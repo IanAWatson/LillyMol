@@ -14,7 +14,8 @@ end
     Molecule()
 
 Create an empty molecule owned by Julia's garbage collector.
-Construct a molecule, then populate it with [`build_from_smiles!`](@ref).
+Construct a molecule, then populate it with [`build_from_smiles!`](@ref), or use
+[`MolFromSmiles`](@ref) to construct and parse in one call.
 """
 Molecule
 
@@ -79,6 +80,7 @@ include("iteration.jl")
 include("properties.jl")
 include("chemical_properties.jl")
 include("graph.jl")
+include("editing.jl")
 include("io.jl")
 include("substructure.jl")
 include("standardise.jl")

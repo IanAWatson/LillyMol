@@ -594,19 +594,19 @@ notes = "Not yet exposed; review in the objects and protocols batch."
 class = "Molecule"
 name = "__copy__"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "copy"
 group = "objects and protocols"
-notes = "Not yet exposed; review in the objects and protocols batch."
+notes = "Julia Base.copy makes one independently owned native copy; native name/user-data copy policies apply."
 
 [[member]]
 class = "Molecule"
 name = "__deepcopy__"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "deepcopy"
 group = "objects and protocols"
-notes = "Not yet exposed; review in the objects and protocols batch."
+notes = "Julia deepcopy uses one native molecule copy and preserves aliases in larger Julia containers; external native user-data objects are not recursively copied."
 
 [[member]]
 class = "Molecule"
@@ -675,28 +675,28 @@ notes = "Use smiles(m) and name(m) explicitly; Julia display uses show."
 class = "Molecule"
 name = "add"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "add_molecule!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Destination name retained; self-add uses a snapshot to avoid aliasing native metadata."
 
 [[member]]
 class = "Molecule"
 name = "add_atom"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "add_atom!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Returns the new zero-based ID, not the molecule; registered native element validation."
 
 [[member]]
 class = "Molecule"
 name = "add_bond"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "add_bond!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Julia symbols; default :single; self/duplicate bonds rejected. Aromatic bond input is not supported by either native binding path."
 
 [[member]]
 class = "Molecule"
@@ -1080,19 +1080,19 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Molecule"
 name = "copy"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "copy"
 group = "objects and protocols"
-notes = "Not yet exposed; review in the objects and protocols batch."
+notes = "Julia Base.copy makes one independently owned native copy; native name/user-data copy policies apply."
 
 [[member]]
 class = "Molecule"
 name = "create_components"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "create_components"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Nothing for fewer than two fragments, like Python. Owned pointer transfers avoid value-copying components."
 
 [[member]]
 class = "Molecule"
@@ -1836,10 +1836,10 @@ notes = "Not yet exposed; review in the editing batch."
 class = "Molecule"
 name = "remove_all_bonds"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "remove_all_bonds!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Native implementation, returns molecule for chaining."
 
 [[member]]
 class = "Molecule"
@@ -1854,28 +1854,28 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Molecule"
 name = "remove_atom"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "remove_atom!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Atom numbering changes; discard views and embeddings."
 
 [[member]]
 class = "Molecule"
 name = "remove_atoms"
 overloads = 2
-status = "deferred"
-julia = ""
+status = "partial"
+julia = "remove_atoms!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Atom-ID vector only; validates all first and ignores duplicates. Python flag-mask overload is not implemented."
 
 [[member]]
 class = "Molecule"
 name = "remove_bond_between_atoms"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "remove_bond_between_atoms!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Missing/self bonds rejected; native hydrogen and stereo updates apply."
 
 [[member]]
 class = "Molecule"
@@ -2106,19 +2106,19 @@ notes = "Not yet exposed; review in the editing batch."
 class = "Molecule"
 name = "set_atomic_number"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "set_atomic_number!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Checks atom ID and element before mutation; no valence repair."
 
 [[member]]
 class = "Molecule"
 name = "set_bond_type_between_atoms"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "set_bond_type_between_atoms!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Missing bond and unsupported type rejected; no Kekule/valence repair."
 
 [[member]]
 class = "Molecule"
@@ -2169,10 +2169,10 @@ notes = "Uniform label assignment to selected atoms is supported; Python per-ato
 class = "Molecule"
 name = "set_name"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "set_name!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Metadata edit; views remain valid. Embedded NUL rejected."
 
 [[member]]
 class = "Molecule"

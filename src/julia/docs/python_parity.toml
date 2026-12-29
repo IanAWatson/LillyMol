@@ -683,3 +683,81 @@ julia = "partial_charges"
 python = "Molecule.partial_charges"
 summary = "Compute independently owned partial charges in native atom order."
 notes = "Julia symbols choose all five native methods; defaults to historical gasteiger; Float32 array; ArgumentError on failure."
+
+[[operation]]
+julia = "MolFromSmiles"
+python = "MolFromSmiles"
+summary = "Build independently owned molecules from SMILES, returning nothing on parse failure."
+notes = "Scalar and one-native-call bulk parsing; invalid bulk entries are nothing, whereas Python uses empty molecules. Embedded NUL is rejected."
+
+[[operation]]
+julia = "set_name!"
+python = "Molecule.set_name"
+summary = "Replace the molecule identifier and return the molecule."
+notes = "Metadata edit; views remain valid. Embedded NUL rejected."
+
+[[operation]]
+julia = "add_atom!"
+python = "Molecule.add_atom"
+summary = "Append an unbonded atom and return its zero-based atom identifier."
+notes = "Returns the new zero-based ID, not the molecule; registered native element validation."
+
+[[operation]]
+julia = "set_atomic_number!"
+python = "Molecule.set_atomic_number"
+summary = "Change the element of a zero-based atom and return the molecule."
+notes = "Checks atom ID and element before mutation; no valence repair."
+
+[[operation]]
+julia = "add_bond!"
+python = "Molecule.add_bond"
+summary = "Add a single, double or triple bond between zero-based atoms and return m."
+notes = "Julia symbols; default :single; self/duplicate bonds rejected. Aromatic bond input is not supported by either native binding path."
+
+[[operation]]
+julia = "set_bond_type_between_atoms!"
+python = "Molecule.set_bond_type_between_atoms"
+summary = "Change an existing bond to :single, :double or :triple and return m."
+notes = "Missing bond and unsupported type rejected; no Kekule/valence repair."
+
+[[operation]]
+julia = "remove_bond_between_atoms!"
+python = "Molecule.remove_bond_between_atoms"
+summary = "Remove an existing bond between zero-based atoms and return m."
+notes = "Missing/self bonds rejected; native hydrogen and stereo updates apply."
+
+[[operation]]
+julia = "remove_all_bonds!"
+python = "Molecule.remove_all_bonds"
+summary = "Remove all bonds and chiral centres, retaining atoms, and return m."
+notes = "Native implementation, returns molecule for chaining."
+
+[[operation]]
+julia = "remove_atom!"
+python = "Molecule.remove_atom"
+summary = "Remove a zero-based atom and its incident bonds, then return m."
+notes = "Atom numbering changes; discard views and embeddings."
+
+[[operation]]
+julia = "remove_atoms!"
+python = "Molecule.remove_atoms"
+summary = "Remove selected zero-based atoms using their original identifiers and return m."
+notes = "Atom-ID vector only; validates all first and ignores duplicates. Python flag-mask overload is not implemented."
+
+[[operation]]
+julia = "add_molecule!"
+python = "Molecule.add"
+summary = "Append a copy of another molecule as disconnected components and return m."
+notes = "Destination name retained; self-add uses a snapshot to avoid aliasing native metadata."
+
+[[operation]]
+julia = "create_subset"
+python = "Molecule::create_subset (C++ only; no Python method)"
+summary = "Return an independently owned induced subgraph of selected zero-based atoms."
+notes = "Native subset API; parent atom order retained, duplicates ignored, no name copied."
+
+[[operation]]
+julia = "create_components"
+python = "Molecule.create_components"
+summary = "Split a multi-fragment molecule into independently owned component molecules."
+notes = "Nothing for fewer than two fragments, like Python. Owned pointer transfers avoid value-copying components."

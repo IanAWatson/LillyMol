@@ -31,8 +31,8 @@ Statuses describe functionality rather than identical spelling:
   reconsidered, not an instruction never to implement the underlying capability.
 
 The inventory contains 271 distinct class/method names. It does not count each
-C++ overload as a separate capability. There are 78 implemented, 10 partial,
-158 deferred and 25 deliberately omitted entries. These counts show that broad
+C++ overload as a separate capability. There are 91 implemented, 11 partial,
+144 deferred and 25 deliberately omitted entries. These counts show that broad
 Python parity remains substantial work; they are not a performance comparison.
 
 ## Graph inspection
@@ -78,19 +78,25 @@ summaries, hybridisation, bond conjugation and all five native partial-charge
 methods. [The package README](../README.md#chemical-properties-hybridisation-and-partial-charges)
 contains examples and ownership/parameterisation conventions.
 
+`MolFromSmiles` is now available as a scalar and bulk factory, along with
+native `copy`/`deepcopy`, names, basic atom/bond edits, validated atom-ID-list
+removal, induced subsets, fragment extraction and molecule addition. See
+[factory and editing examples](../README.md#smiles-factories-copying-and-molecular-editing).
+The bulk factory uses `nothing` for invalid entries instead of Python's empty
+molecules. Some editing features remain deferred, including atom reordering,
+fragment deletion and hydrogen-specific operations. The atom-mask overload of
+Python `remove_atoms` is also still deferred.
+
 The next useful batches are:
 
-1. Molecular editing: independent copying, atom/bond additions and removal,
-   subsets, fragment extraction and molecule combination. Specify view
-   invalidation and atom renumbering alongside each operation.
-2. Coordinates: owned coordinate arrays, centroid/translation, geometric
+1. Coordinates: owned coordinate arrays, centroid/translation, geometric
    distances and alignment, with bulk calls to minimise language crossings.
-3. Symmetry and stereochemistry: symmetry classes/ranks, chiral-centre data and
+2. Symmetry and stereochemistry: symmetry classes/ranks, chiral-centre data and
    supported chirality edits, with explicit distinctions from CIP and bond stereo.
-4. Remaining chemical properties: element-counting overloads, hydrogen-state
+3. Remaining chemical properties: element-counting overloads, hydrogen-state
    flags, explicit hydrogen editing, organic/halogen classifications, exact mass,
    and donor/acceptor counts.
-5. Remaining ring, metadata, input/output and representation operations.
+4. Remaining editing, ring, metadata, input/output and representation operations.
 
 Avoid a large mechanical port. Each batch should reuse the native implementation,
 add edge-case and ownership tests, compare with Python where practical, and update

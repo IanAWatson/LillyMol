@@ -11,6 +11,8 @@ cc_binary(
         "chemical_properties.h",
         "descriptors.cc",
         "descriptors.h",
+        "editing.cc",
+        "editing.h",
         "fingerprints.cc",
         "fingerprints.h",
         "graph.cc",

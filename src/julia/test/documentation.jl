@@ -66,3 +66,13 @@ end
         @test haskey(metadata[binding].docs, signature)
     end
 end
+
+@testset "Molecule native copy documentation" begin
+    metadata = Base.Docs.meta(LillyMol)
+    binding = Base.Docs.Binding(Base, :copy)
+    @test haskey(metadata, binding)
+    @test haskey(metadata[binding].docs, Tuple{Molecule})
+    help = join((join(doc.text) for doc in values(metadata[binding].docs)), "\n")
+    @test occursin("deepcopy", help)
+    @test occursin("user-data", help)
+end

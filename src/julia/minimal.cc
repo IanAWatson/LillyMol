@@ -15,6 +15,7 @@
 #include "julia/fingerprints.h"
 #include "julia/descriptors.h"
 #include "julia/atoms.h"
+#include "julia/bonds.h"
 #include "julia/standardise.h"
 #include "julia/substructure.h"
 #include "julia/symmetry.h"
@@ -41,6 +42,7 @@ JLCXX_MODULE define_julia_module(jlcxx::Module& mod) {
         return atom >= 0 && atom < m.natoms() ? m.atomic_number(atom) : -1;
       });
   BindJuliaAtoms(mod);
+  BindJuliaBonds(mod);
   BindJuliaProperties(mod);
   BindJuliaRepresentations(mod);
   BindJuliaChemicalProperties(mod);

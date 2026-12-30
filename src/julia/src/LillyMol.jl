@@ -77,6 +77,7 @@ function atomic_number(m::Molecule, atom::Integer)
 end
 include("atoms.jl")
 include("iteration.jl")
+include("bonds.jl")
 include("properties.jl")
 include("chemical_properties.jl")
 include("graph.jl")

@@ -99,16 +99,18 @@ end
 """
     bonds(m::Molecule)
 
-Return owned bond snapshots with a1, a2 and btype fields.
+Return owned BondSnapshot records with endpoints, bond orders and perception flags.
 Entries follow native bond-list order. The vector is one-based, endpoints are
 zero-based, and `btype` uses the symbols from [`bond_type_between_atoms`](@ref).
 Each undirected bond occurs once. Recompute snapshots after molecular edits.
-Python exposes Bond objects instead; Julia currently avoids borrowed pointers.
+Existing a1/a2/btype field access is preserved; these are now immutable records
+rather than three-field named tuples. Ring/aromaticity perception is completed
+before capture. See `BondSnapshot` for native ring-count and Kekule conventions.
+Python exposes borrowed Bond objects instead.
 """
 function bonds(m::Molecule)
-    raw = _bonds(m)
-    return [(a1=Int(raw[1, i]), a2=Int(raw[2, i]), btype=_bond_symbols[raw[3, i] + 1])
-            for i in axes(raw, 2)]
+    raw = _bonds(m)::Matrix{Int}
+    return BondSnapshot[_bond_record(view(raw,:,i)) for i in axes(raw,2)]
 end
 
 function _isotope_value(label)

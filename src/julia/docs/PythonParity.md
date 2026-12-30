@@ -23,16 +23,16 @@ Statuses describe functionality rather than identical spelling:
 - **implemented:** a useful Julia equivalent exists; see its help for argument,
   return and ownership conventions.
 - **partial:** only a documented subset is available. For example, atom-ID-list
-  removal is exposed but the per-atom flag-mask overload is not; bond snapshots expose
-  endpoints and type but not the entire Python Bond API.
+  removal is exposed but the per-atom flag-mask overload is not. Bond snapshots
+  now expose bond orders, aromaticity, ring counts, direction flags and endpoint helpers.
 - **deferred:** a gap to address in a later batch.
 - **omitted:** an intentional API difference, compatibility alias or internal
   operation, with the reason recorded. This is a design decision that can be
   reconsidered, not an instruction never to implement the underlying capability.
 
 The inventory contains 271 distinct class/method names. It does not count each
-C++ overload as a separate capability. There are 177 implemented, 10 partial,
-58 deferred and 26 deliberately omitted entries. These counts show that broad
+C++ overload as a separate capability. There are 193 implemented, 4 partial,
+49 deferred and 25 deliberately omitted entries. These counts show that broad
 Python parity remains substantial work; they are not a performance comparison.
 
 ## Graph inspection
@@ -41,7 +41,7 @@ Python parity remains substantial work; they are not a performance comparison.
 m = Molecule()
 build_from_smiles!(m, "CCCC.O")
 are_bonded(m, 0, 1)               # true
-bond_between_atoms(m, 0, 1)       # Owned (a1, a2, btype) snapshot.
+bond_between_atoms(m, 0, 1)       # Owned BondSnapshot with order/ring/direction data.
 bonds_between(m, 0, 3)            # 3
 bonds_between(m, 0, 4)            # -1: different components.
 atoms_on_shortest_path(m, 0, 3)   # [1, 2], endpoints excluded.
@@ -134,10 +134,16 @@ scaffold copies/in-place extraction and default/configurable graph reduction.
 The graph controls are typed keywords rather than a Mol2Graph object. See
 [preparation examples](../README.md#fragment-editing-reordering-scaffolds-and-graph-form).
 
+Bond inspection now returns immutable `BondSnapshot` records with separate
+aromaticity and underlying Kekule order, native ring counts and directional flags.
+Indexed capture and endpoint/connection helpers are available. Ring counts can
+include non-SSSR rings; data stays valid after parent edits but is not live.
+See [bond examples](../README.md#owned-bond-inspection).
+
 The next useful batches are:
 
-1. Full bond inspection and remaining specialised editing helpers.
-2. Metadata and chemical diagnostics, guided by the inventory.
+1. Metadata and chemical diagnostics, guided by the inventory.
+2. Remaining specialised editing helpers.
 3. Remaining geometry and stereochemical/3D perception operations.
 
 Avoid a large mechanical port. Each batch should reuse the native implementation,

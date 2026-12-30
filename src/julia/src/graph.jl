@@ -14,15 +14,16 @@ are_bonded(m::Molecule, a1::Integer, a2::Integer) =
     bond_between_atoms(m::Molecule, a1::Integer, a2::Integer)
 
 Return an owned bond snapshot, or nothing for an unbonded pair.
-The record has the same `a1`, `a2`, `btype` fields as `bonds(m)`; endpoints follow
-native bond orientation, not argument order. Aromaticity is perceived as needed.
+The BondSnapshot record has the same fields as `bonds(m)`; endpoints follow
+native bond orientation, not argument order. Ring/aromaticity perception is
+completed before capture. See `BondSnapshot` for the full owned data.
 Unlike Python's borrowed Bond, this snapshot survives edits but describes the old
 graph. Invalid zero-based atom identifiers raise `BoundsError`.
 """
 function bond_between_atoms(m::Molecule, a1::Integer, a2::Integer)
     raw = _bond_between_atoms(m, _atom_index(m, a1), _atom_index(m, a2))
     isempty(raw) && return nothing
-    return (a1=raw[1], a2=raw[2], btype=_bond_symbols[raw[3] + 1])
+    return _bond_record(raw)
 end
 
 """

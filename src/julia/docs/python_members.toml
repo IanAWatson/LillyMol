@@ -198,10 +198,10 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Atom"
 name = "other"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "other_atom"
 group = "graph"
-notes = "Not yet exposed; review in the graph batch."
+notes = "AtomView retains its parent, so only the zero-based connection index is needed."
 
 [[member]]
 class = "Atom"
@@ -297,19 +297,19 @@ notes = "Compatibility alias spelling is omitted; use snapshot.a2 in Julia."
 class = "Bond"
 name = "IsInRing"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "is_ring_bond"
 group = "graph"
-notes = "Not yet exposed; review in the graph batch."
+notes = "Native ring membership captured after perception, including non-SSSR count contributions."
 
 [[member]]
 class = "Bond"
 name = "__contains__"
 overloads = 1
-status = "omitted"
-julia = ""
+status = "implemented"
+julia = "involves"
 group = "graph"
-notes = "Use snapshot endpoint comparison; no standalone Bond container."
+notes = "Endpoint membership is also available with atom in BondSnapshot."
 
 [[member]]
 class = "Bond"
@@ -318,7 +318,7 @@ overloads = 1
 status = "omitted"
 julia = ""
 group = "graph"
-notes = "Owned bond snapshots use Julia named-tuple display."
+notes = "Owned BondSnapshot records use native Julia immutable-record display."
 
 [[member]]
 class = "Bond"
@@ -327,7 +327,7 @@ overloads = 1
 status = "omitted"
 julia = ""
 group = "graph"
-notes = "No standalone Bond wrapper; current bonds are owned named-tuple snapshots."
+notes = "Owned BondSnapshot records use native Julia immutable-record display."
 
 [[member]]
 class = "Bond"
@@ -378,82 +378,82 @@ notes = "Owned bond record field; no standalone mutable Bond object."
 class = "Bond"
 name = "involves"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "involves"
 group = "graph"
-notes = "Not yet exposed; review in the graph batch."
+notes = "Pure Julia endpoint predicate; also atom in BondSnapshot. No parent pointer."
 
 [[member]]
 class = "Bond"
 name = "is_aromatic"
 overloads = 1
-status = "partial"
-julia = "snapshot.btype"
+status = "implemented"
+julia = "is_aromatic"
 group = "graph"
-notes = "Compare the owned snapshot btype symbol with :single/:double/:triple/:aromatic. Aromatic takes precedence over underlying Kekule order."
+notes = "Captured native aromatic flag, independent of underlying Kekule order."
 
 [[member]]
 class = "Bond"
 name = "is_aromatic_bond"
 overloads = 1
 status = "omitted"
-julia = "snapshot.btype"
+julia = "is_aromatic"
 group = "graph"
-notes = "Compatibility alias spelling is omitted; use snapshot.btype in Julia."
+notes = "Compatibility alias spelling omitted; use is_aromatic(snapshot) in Julia."
 
 [[member]]
 class = "Bond"
 name = "is_directional"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "is_directional"
 group = "graph"
-notes = "Not yet exposed; review in the graph batch."
+notes = "Captured native slash up/down flag, not wedge or inferred E/Z."
 
 [[member]]
 class = "Bond"
 name = "is_double_bond"
 overloads = 1
-status = "partial"
-julia = "snapshot.btype"
+status = "implemented"
+julia = "is_double_bond"
 group = "graph"
-notes = "Compare the owned snapshot btype symbol with :single/:double/:triple/:aromatic. Aromatic takes precedence over underlying Kekule order."
+notes = "Underlying native double/Kekule order; can also be aromatic."
 
 [[member]]
 class = "Bond"
 name = "is_single_bond"
 overloads = 1
-status = "partial"
-julia = "snapshot.btype"
+status = "implemented"
+julia = "is_single_bond"
 group = "graph"
-notes = "Compare the owned snapshot btype symbol with :single/:double/:triple/:aromatic. Aromatic takes precedence over underlying Kekule order."
+notes = "Underlying native single/Kekule order; can also be aromatic."
 
 [[member]]
 class = "Bond"
 name = "is_triple_bond"
 overloads = 1
-status = "partial"
-julia = "snapshot.btype"
+status = "implemented"
+julia = "is_triple_bond"
 group = "graph"
-notes = "Compare the owned snapshot btype symbol with :single/:double/:triple/:aromatic. Aromatic takes precedence over underlying Kekule order."
+notes = "Underlying native triple order from owned data."
 
 [[member]]
 class = "Bond"
 name = "nrings"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "nrings"
 group = "graph"
-notes = "Not yet exposed; review in the graph batch."
+notes = "Native bond count may include non-SSSR rings, not just exported SSSR records."
 
 [[member]]
 class = "Bond"
 name = "other"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "other_atom"
 group = "graph"
-notes = "Not yet exposed; review in the graph batch."
+notes = "Pure Julia endpoint lookup; non-endpoints raise ArgumentError."
 
 [[member]]
 class = "Molecule"
@@ -486,10 +486,10 @@ notes = "Compatibility alias spelling is omitted; use iterate in Julia."
 class = "Molecule"
 name = "GetBondWithIdx"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "bond"
 group = "objects and protocols"
-notes = "Not yet exposed; review in the objects and protocols batch."
+notes = "Same indexed functionality through bond, without a compatibility alias spelling."
 
 [[member]]
 class = "Molecule"
@@ -891,10 +891,10 @@ notes = "Checked scalar/AtomView and owned per-atom array; excludes C and H neig
 class = "Molecule"
 name = "bond"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "bond"
 group = "graph"
-notes = "Not yet exposed; review in the graph batch."
+notes = "Checked zero-based native bond-list position; returns an owned BondSnapshot."
 
 [[member]]
 class = "Molecule"
@@ -909,10 +909,10 @@ notes = "Actual native/Python positional vertex is the second atom despite misle
 class = "Molecule"
 name = "bond_between_atoms"
 overloads = 1
-status = "partial"
+status = "implemented"
 julia = "bond_between_atoms"
 group = "graph"
-notes = "Owned a1/a2/btype snapshot, not the full Python Bond interface."
+notes = "Owned full BondSnapshot or nothing; ring/aromaticity perception completed."
 
 [[member]]
 class = "Molecule"
@@ -945,10 +945,10 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Molecule"
 name = "bonds"
 overloads = 1
-status = "partial"
+status = "implemented"
 julia = "bonds"
 group = "graph"
-notes = "Owned a1/a2/btype records; further Python Bond properties remain deferred."
+notes = "Owned BondSnapshot records include native order, aromaticity, ring and direction flags."
 
 [[member]]
 class = "Molecule"
@@ -1755,10 +1755,10 @@ notes = "Native element flags, not a carbon-presence or metal test; empty input 
 class = "Molecule"
 name = "other_atom"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "other_atom"
 group = "graph"
-notes = "Not yet exposed; review in the graph batch."
+notes = "Checked zero-based atom and connection indices, returning native neighbour ID."
 
 [[member]]
 class = "Molecule"

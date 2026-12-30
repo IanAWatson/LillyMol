@@ -80,15 +80,6 @@ void BindJuliaGraph(jlcxx::Module& mod) {
   mod.method("_are_bonded", [](const Molecule& m, int a1, int a2) {
     return a1 != a2 && m.are_bonded(a1, a2) != 0;
   });
-  mod.method("_bond_between_atoms", [](Molecule& m, int a1, int a2) {
-    if (a1 == a2) return Integers({});
-    m.compute_aromaticity_if_needed();
-    const Bond* bond = m.bond_between_atoms_if_present(a1, a2);
-    if (bond == nullptr) return Integers({});
-    const int type = bond->is_aromatic() ? 4 : bond->is_single_bond() ? 1 :
-                     bond->is_double_bond() ? 2 : bond->is_triple_bond() ? 3 : 0;
-    return Integers({bond->a1(), bond->a2(), type});
-  });
   mod.method("_bonds_between", &Distance);
   mod.method("_path_atoms", &PathAtoms);
   mod.method("_graph_diameter", &Diameter);

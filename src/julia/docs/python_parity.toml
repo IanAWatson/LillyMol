@@ -136,7 +136,7 @@ notes = "Julia uses free functions and zero-based atom identifiers; mutating fun
 julia = "is_aromatic"
 python = "Molecule.is_aromatic"
 summary = "Return whether a zero-based atom is aromatic under the current LillyMol model."
-notes = "Julia uses free functions and zero-based atom identifiers; mutating functions end in ! and return the molecule."
+notes = "Checked molecule/AtomView access, plus captured aromaticity on owned BondSnapshot records."
 
 [[operation]]
 julia = "implicit_hydrogens"
@@ -183,8 +183,8 @@ notes = "Julia returns owned endpoint/type snapshots and bond-type symbols inste
 [[operation]]
 julia = "bonds"
 python = "Molecule.bonds"
-summary = "Return owned bond snapshots with a1, a2 and btype fields."
-notes = "Julia returns owned endpoint/type snapshots and bond-type symbols instead of Python Bond objects and BondType enums."
+summary = "Return owned BondSnapshot records with endpoints, bond orders and perception flags."
+notes = "Owned immutable BondSnapshot records, preserving a1/a2/btype access and adding underlying order, aromaticity, ring counts and direction flags."
 
 [[operation]]
 julia = "set_isotope!"
@@ -418,7 +418,7 @@ notes = "Matches the native reaction-wide scope: scaffold and sidechain queries.
 julia = "nrings"
 python = "Molecule.nrings / Molecule.NumAtomRings"
 summary = "Return the native ring count for a molecule or zero-based atom."
-notes = "Native cache/basis semantics are preserved; Julia atom identifiers remain zero-based."
+notes = "Molecule/atom ring counts plus captured BondSnapshot counts, which can include non-SSSR contributions."
 
 [[operation]]
 julia = "rings"
@@ -568,7 +568,7 @@ notes = "Boolean result; self pairs are false and invalid IDs raise BoundsError.
 julia = "bond_between_atoms"
 python = "Molecule.bond_between_atoms"
 summary = "Return an owned bond snapshot, or nothing for an unbonded pair."
-notes = "Julia returns a1/a2/btype fields instead of a borrowed Bond object."
+notes = "Owned full BondSnapshot or nothing rather than a borrowed Bond pointer; completes native perception."
 
 [[operation]]
 julia = "bonds_between"
@@ -1241,3 +1241,57 @@ julia = "to_graph!"
 python = "Molecule.to_graph"
 summary = "Convert to native graph form with per-call Mol2Graph controls and return m."
 notes = "Bool keyword arguments replace a config object. Effective chemistry controls exposed, without changing globals."
+
+[[operation]]
+julia = "BondSnapshot"
+python = "Bond (owned snapshot alternative)"
+summary = "Immutable owned bond data returned by bonds, bond and bond_between_atoms."
+notes = "Native ring/aromaticity perception precedes capture; values survive parent edits or destruction."
+
+[[operation]]
+julia = "bond"
+python = "Molecule.bond / GetBondWithIdx"
+summary = "Return an owned snapshot at a zero-based native bond-list index."
+notes = "Zero-based native bond indices differ from one-based Julia collection positions; not assigned native bond numbers."
+
+[[operation]]
+julia = "is_single_bond"
+python = "Bond.is_single_bond"
+summary = "Return whether a captured bond has underlying native single-bond order."
+notes = "Can be true for an aromatic bond; uses stored Kekule information."
+
+[[operation]]
+julia = "is_double_bond"
+python = "Bond.is_double_bond"
+summary = "Return whether a captured bond has underlying native double-bond order."
+notes = "Can be true for an aromatic bond; not an atom-order-independent canonical Kekule assignment."
+
+[[operation]]
+julia = "is_triple_bond"
+python = "Bond.is_triple_bond"
+summary = "Return whether a captured bond has underlying native triple-bond order."
+notes = "Owned snapshot data; no native call for predicate evaluation."
+
+[[operation]]
+julia = "is_ring_bond"
+python = "Bond.IsInRing"
+summary = "Return whether the captured bond belongs to a ring, from its native ring count."
+notes = "Bond cyclicity, not a both-endpoints-in-rings test."
+
+[[operation]]
+julia = "is_directional"
+python = "Bond.is_directional"
+summary = "Return whether native slash up/down directional flags were set at capture."
+notes = "Does not infer E/Z, validate stereo or test wedge bonds."
+
+[[operation]]
+julia = "involves"
+python = "Bond.involves / __contains__"
+summary = "Return whether a zero-based atom identifier equals either captured endpoint."
+notes = "Pure Julia endpoint predicate and atom in BondSnapshot; no live molecule required."
+
+[[operation]]
+julia = "other_atom"
+python = "Bond.other / Molecule.other_atom / Atom.other"
+summary = "Return the opposite bond endpoint, or a neighbour by zero-based connection index."
+notes = "Checks snapshot endpoint membership or native molecule/AtomView connection indices; returns zero-based atom IDs."

@@ -60,7 +60,8 @@ end
     @test_throws BoundsError bond_type_between_atoms(molecule, 0, 5)
     snapshots = bonds(molecule)
     @test length(snapshots) == nedges(molecule) == 3
-    @test snapshots[1] == (a1=0, a2=1, btype=:double)
+    @test (a1=snapshots[1].a1,a2=snapshots[1].a2,btype=snapshots[1].btype) ==
+          (a1=0,a2=1,btype=:double)
     neighbours = connections(molecule, 1)
     @test build_from_smiles!(molecule, "C")
     @test snapshots[1].btype === :double

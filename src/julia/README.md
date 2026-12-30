@@ -1531,3 +1531,71 @@ adapted to ascending keys, and the rebuilt Python binding was checked separately
 ```sh
 ../run_julia.sh -e 'using Test,LillyMol; include("julia/test/preparation.jl")'
 ```
+
+## Owned bond inspection
+
+```julia
+m = MolFromSmiles("c1ccccc1-c2ccccc2")
+b = bond(m, 0)                   # Zero-based native bond-list index
+b == bonds(m)[1]                  # Julia vector positions are one-based
+b.a1, b.a2, b.btype              # Existing fields remain available
+b.kekule_type                    # Underlying :single/:double/:triple, or :unknown
+is_aromatic(b)                   # true for this aromatic-ring bond
+is_single_bond(b)                # Underlying native Kekule flag
+is_double_bond(b)                # Can be true at the same time as is_aromatic(b)
+is_triple_bond(b)
+nrings(b)                        # Captured native bond ring count
+is_ring_bond(b)
+is_directional(b)                # Native slash up/down flag, not inferred E/Z
+b.a1 in b                        # Endpoint membership
+other_atom(b, b.a1) == b.a2
+other_atom(m, 0, 0)              # Atom 0, connection 0; not global bond index 0
+other_atom(AtomView(m, 0), 0)    # Same neighbour through a parent-retaining view
+link = only(filter(b -> !is_ring_bond(b), bonds(m)))
+# Both endpoints of the biphenyl link are ring atoms, but the link is not cyclic.
+```
+
+`bonds`, `bond` and `bond_between_atoms` return immutable **BondSnapshot** records
+containing `a1`, `a2`, `btype`, `kekule_type`, `aromatic`, `nrings` and
+`directional`. They replace the earlier three-field named tuples while retaining
+`.a1`, `.a2` and `.btype` field access. No native Bond pointer or molecule reference
+is retained. Records survive parent edits or collection, but represent old data:
+recapture them when current chemistry is needed. Endpoint helpers and predicates
+run entirely in Julia on that captured data.
+
+Ring/aromaticity perception is completed before capture. `btype` still gives
+aromaticity precedence, matching `bond_type_between_atoms`; `kekule_type` and
+single/double/triple predicates separately expose the underlying assignment.
+Aromaticity and single/double status are not mutually exclusive. Kekule choices
+can change with atom order or aromaticity settings.
+
+`nrings(b)` preserves the native cached count, including non-SSSR contributions
+where present. It must not be reconstructed simply by counting the exported
+`rings(m)` records. In cubane the native cache gives two rings per bond while
+the SSSR list contains five rings. This is not a count of every possible cycle;
+native ring-perception choices still matter. `is_ring_bond` tests whether that
+count is positive, rather than checking that the endpoints are ring atoms.
+
+Indexed bond access uses a **zero-based bond-list position**, not a native assigned
+`bond_number`. The list order can change after edits. Invalid positions raise
+`BoundsError`; Bool is rejected. A connection index in `other_atom(m, atom, i)`
+is also zero-based but indexes only that atom's native connection list.
+`other_atom(snapshot, atom)` raises `ArgumentError` for a non-endpoint;
+`involves`/`atom in snapshot` instead return false. Snapshot helpers do not consult
+the current molecule, so they cannot validate IDs against an edited parent.
+
+Direction flags report native slash up/down markings only. They do not report
+wedge bonds, infer E/Z, or certify chemically valid stereo. No additional bond
+stereo interpretation is introduced.
+
+Bond regressions cover empty/bondless and disconnected molecules, bounds and
+endpoint errors, native connection ordering, parent mutation/collection,
+aromatic Kekule flags, spiro/fused/cage counts, the noncyclic biphenyl link and
+slash flags before/after removal. A separate edge-removal graph traversal checks
+ring-bond membership independently. All captured flags/counts/endpoints and
+connection-index lookups were also compared with Python on 114 molecules
+(14 fixtures plus 100 random collection records), agreeing exactly.
+
+```sh
+../run_julia.sh -e 'using Test,LillyMol; include("julia/test/bonds.jl")'
+```

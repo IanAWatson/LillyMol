@@ -1321,3 +1321,41 @@ symmetry data. Neither operation is general chemical standardisation.
 For an example combining host-language logic and native chemistry, see the
 [fraction-sp3-carbon benchmark](benchmarks/README.md), comparing Julia/LillyMol,
 Python/LillyMol and Python/RDKit.
+
+## Everyday molecular inspection
+
+These functions use native chemistry and graph caches without altering the
+molecule or selecting fragments:
+
+```julia
+m = MolFromSmiles("c1ccncc1.O")
+heavy_atom_count(m)              # 7; excludes explicit/implicit H, including labelled H
+aromatic_atom_count(m)           # 6
+aromatic_ring_count(m)           # 1
+largest_ring_size(m)             # 6
+fragment_sizes(m)               # [6, 1], an owned Julia Vector{Int}
+atoms_in_fragment(m, 0)          # 6; fragment identifiers are zero-based
+atoms_in_largest_fragment(m)     # 6
+attached_heteroatom_count(m, 0)   # Direct neighbours other than C/H
+attached_heteroatom_count(m)      # Owned per-atom counts in one native call
+in_same_ring(m, 0, 3)            # true
+in_same_ring_system(m, 0, 3)     # true
+in_same_ring_system(m, 0, 6)     # false; atom 6 is the separate water oxygen
+```
+
+`attached_heteroatom_count` also accepts an `AtomView`. Bond order does not
+multiply the count; a carbonyl oxygen is one neighbouring heteroatom.
+Fragment sizes count explicit atoms, including explicit hydrogens, but not
+implicit hydrogens. Heavy-atom counts exclude every hydrogen isotope. Empty
+molecules return zero counts and empty arrays. Invalid atom or fragment IDs
+raise `BoundsError`; fragment IDs equal to `number_fragments(m)` are invalid.
+Returned arrays are independent snapshots, so refresh them after molecular edits.
+
+Aromaticity and ring membership follow LillyMol's native model and current
+SSSR/ESSR ring basis. The largest perceived ring is not the largest possible
+graph cycle. `in_same_ring_system` means a bond-fused system: spiro-only
+connections do not merge systems. A shared spiro atom can belong to either
+neighbouring system; testing equality of scalar ring-system labels cannot
+represent that overlap. For spiro-spanning groups, use
+`ring_systems(m; include_spiro=true)`. A same-atom pair returns whether that
+atom is in a ring, without invoking the native distinct-atom-pair routines.

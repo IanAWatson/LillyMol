@@ -522,10 +522,10 @@ notes = "Compatibility alias spelling is omitted; use nedges in Julia."
 class = "Molecule"
 name = "GetNumHeavyAtoms"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "heavy_atom_count"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Counts non-H explicit atoms across all components; isotope-labelled H is excluded."
 
 [[member]]
 class = "Molecule"
@@ -738,19 +738,19 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Molecule"
 name = "aromatic_atom_count"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "aromatic_atom_count"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Native aromaticity perception and aromatic atom count."
 
 [[member]]
 class = "Molecule"
 name = "aromatic_ring_count"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "aromatic_ring_count"
 group = "rings"
-notes = "Not yet exposed; review in the rings batch."
+notes = "Native perceived aromatic ring count; SSSR/ESSR basis applies."
 
 [[member]]
 class = "Molecule"
@@ -855,19 +855,19 @@ notes = "Not yet exposed; review in the graph batch."
 class = "Molecule"
 name = "atoms_in_fragment"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "atoms_in_fragment"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Checked zero-based fragment ID; fragment_sizes returns all counts in one native call."
 
 [[member]]
 class = "Molecule"
 name = "atoms_in_largest_fragment"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "atoms_in_largest_fragment"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Largest component atom count, including explicit H; zero for empty molecules."
 
 [[member]]
 class = "Molecule"
@@ -882,10 +882,10 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Molecule"
 name = "attached_heteroatom_count"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "attached_heteroatom_count"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Checked scalar/AtomView and owned per-atom array; excludes C and H neighbours."
 
 [[member]]
 class = "Molecule"
@@ -1359,19 +1359,19 @@ notes = "Compatibility alias spelling is omitted; use in_ring_of_given_size in J
 class = "Molecule"
 name = "in_same_ring"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "in_same_ring"
 group = "rings"
-notes = "Not yet exposed; review in the rings batch."
+notes = "Checked pair predicate for native perceived rings; identical IDs return ring membership."
 
 [[member]]
 class = "Molecule"
 name = "in_same_ring_system"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "in_same_ring_system"
 group = "rings"
-notes = "Not yet exposed; review in the rings batch."
+notes = "Checked native bond-fused system predicate; does not span spiro-only connections. Identical IDs return ring membership."
 
 [[member]]
 class = "Molecule"
@@ -1494,10 +1494,10 @@ notes = "Not yet exposed; review in the rings batch."
 class = "Molecule"
 name = "largest_ring_size"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "largest_ring_size"
 group = "rings"
-notes = "Not yet exposed; review in the rings batch."
+notes = "Largest native perceived ring, zero when acyclic; not the longest possible cycle."
 
 [[member]]
 class = "Molecule"

@@ -72,3 +72,47 @@ fragment_membership(m::Molecule) = _fragment_membership(m)
 fragment_membership(m::Molecule, atom::Integer) =
     _atom_fragment_membership(m, _atom_index(m, atom))
 fragment_membership(atom::AtomView) = fragment_membership(atom.molecule, atom.index)
+
+export heavy_atom_count, fragment_sizes, atoms_in_fragment, atoms_in_largest_fragment
+
+"""
+    heavy_atom_count(m::Molecule) -> Int
+
+Return the number of explicit atoms other than hydrogen.
+Isotope-labelled hydrogen is excluded too. Implicit H never contributes to the
+atom count. All components are included; an empty molecule returns zero.
+"""
+heavy_atom_count(m::Molecule) = Int(_heavy_atom_count(m))
+
+"""
+    fragment_sizes(m::Molecule) -> Vector{Int}
+
+Return owned atom counts for the connected components in native fragment order.
+Entry f+1 describes zero-based fragment f. Explicit H atoms count, implicit H
+does not. The array is filled in one native call, is empty for an empty molecule,
+and remains an old snapshot after edits. No atoms are removed or reordered.
+"""
+fragment_sizes(m::Molecule) = _fragment_sizes(m)::Vector{Int}
+
+"""
+    atoms_in_fragment(m::Molecule, fragment::Integer) -> Int
+
+Return the atom count of a zero-based connected component.
+Explicit H atoms count; implicit H does not. Invalid fragment identifiers raise
+`BoundsError`, including every identifier for an empty molecule. Bool is not a
+fragment identifier. Fragment numbering follows native discovery order.
+"""
+function atoms_in_fragment(m::Molecule, fragment::Integer)
+    fragment isa Bool && throw(ArgumentError("fragment identifier must not be Bool"))
+    0 <= fragment < number_fragments(m) || throw(BoundsError(m,fragment))
+    return Int(_atoms_in_fragment(m,Int32(fragment)))
+end
+
+"""
+    atoms_in_largest_fragment(m::Molecule) -> Int
+
+Return the largest connected-component atom count, or zero for an empty molecule.
+Explicit H atoms count; implicit H does not. No fragment selection or mutation
+is performed, and ties do not affect the returned count.
+"""
+atoms_in_largest_fragment(m::Molecule) = Int(_atoms_in_largest_fragment(m))

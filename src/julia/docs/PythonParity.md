@@ -31,8 +31,8 @@ Statuses describe functionality rather than identical spelling:
   reconsidered, not an instruction never to implement the underlying capability.
 
 The inventory contains 271 distinct class/method names. It does not count each
-C++ overload as a separate capability. There are 143 implemented, 11 partial,
-91 deferred and 26 deliberately omitted entries. These counts show that broad
+C++ overload as a separate capability. There are 152 implemented, 11 partial,
+82 deferred and 26 deliberately omitted entries. These counts show that broad
 Python parity remains substantial work; they are not a performance comparison.
 
 ## Graph inspection
@@ -84,7 +84,7 @@ removal, induced subsets, fragment extraction and molecule addition. See
 [factory and editing examples](../README.md#smiles-factories-copying-and-molecular-editing).
 The bulk factory uses `nothing` for invalid entries instead of Python's empty
 molecules. Some editing features remain deferred, including atom reordering,
-fragment deletion and hydrogen-specific operations. The atom-mask overload of
+fragment deletion. The atom-mask overload of
 Python `remove_atoms` is also still deferred.
 
 The geometry batch now exposes native Julia 3 × N Float32 coordinate arrays,
@@ -116,12 +116,17 @@ are now exposed. See [chemistry/hydrogen examples](../README.md#element-counts-a
 [The fraction-sp3-carbon benchmark](../benchmarks/README.md) exercises host-language
 logic mixed with native atom-property calls across both languages/toolkits.
 
+Everyday inspection now includes heavy-atom and aromatic atom/ring counts,
+attached heteroatom counts (scalar, AtomView and owned array), fragment sizes,
+largest-component/ring sizes and same-ring/bond-fused-system predicates.
+See [inspection examples](../README.md#everyday-molecular-inspection).
+
 The next useful batches are:
 
-1. Remaining geometry: rotation, selected-atom transforms, alignment and dihedral scans.
-2. Additional chirality diagnostics and stereochemical/3D perception operations.
-3. Remaining chemical diagnostics and preparation helpers, guided by the inventory.
-4. Remaining editing, ring, metadata, input/output and representation operations.
+1. Representations and atom maps: SMILES variants, SMARTS and map lookup/editing.
+2. Remaining editing/preparation and full bond inspection.
+3. Metadata and chemical diagnostics, guided by the inventory.
+4. Remaining geometry and stereochemical/3D perception operations.
 
 Avoid a large mechanical port. Each batch should reuse the native implementation,
 add edge-case and ownership tests, compare with Python where practical, and update

@@ -61,6 +61,14 @@ jl_value_t* Charges(Molecule& m, int method) {
 }  // namespace
 
 void BindJuliaChemicalProperties(jlcxx::Module& mod) {
+  mod.method("_attached_heteroatom_count", [](const Molecule& m, int atom) {
+    return m.attached_heteroatom_count(atom);
+  });
+  mod.method("_attached_heteroatom_counts", [](Molecule& m) {
+    return AtomValues<intptr_t>(m, [](Molecule& mol, int atom) {
+      return mol.attached_heteroatom_count(atom);
+    });
+  });
   mod.method("_natoms_atomic_number", [](const Molecule& m, int z) { return m.natoms(z); });
   mod.method("_natoms_symbol", [](const Molecule& m, const std::string& symbol) {
     const_IWSubstring token(symbol);

@@ -154,3 +154,63 @@ Matches `length(ring_systems(molecule; include_spiro))`; non-ring fragments do n
 contribute. False keeps spiro systems separate and true joins them.
 """
 number_ring_systems(molecule::Molecule; include_spiro::Bool=false) = Int(_ring_system_count(molecule, include_spiro))
+
+export aromatic_atom_count, aromatic_ring_count, largest_ring_size, in_same_ring, in_same_ring_system
+
+"""
+    aromatic_atom_count(m::Molecule) -> Int
+
+Return the number of aromatic atoms under the native LillyMol aromaticity model.
+Perception is performed as needed. Includes all components, with zero for empty
+or acyclic molecules. Connectivity and atom ordering are unchanged.
+"""
+aromatic_atom_count(m::Molecule) = Int(_aromatic_atom_count(m))
+
+"""
+    aromatic_ring_count(m::Molecule) -> Int
+
+Return the number of aromatic rings in the native perceived ring basis.
+Aromaticity is computed as needed. Returns zero for empty or acyclic molecules.
+This is not an enumeration of every aromatic cycle: SSSR/ESSR choices can affect
+ring counts in fused and cage systems. No molecular edits are performed.
+"""
+aromatic_ring_count(m::Molecule) = Int(_aromatic_ring_count(m))
+
+"""
+    largest_ring_size(m::Molecule) -> Int
+
+Return the largest ring size in the native perceived ring basis, or zero if acyclic.
+Empty molecules return zero. This does not search for the longest possible cycle;
+SSSR/ESSR choices apply, including for fused and cage systems.
+"""
+largest_ring_size(m::Molecule) = Int(_largest_ring_size(m))
+
+"""
+    in_same_ring(m::Molecule, a1::Integer, a2::Integer) -> Bool
+
+Return whether both zero-based atoms belong to a common perceived ring.
+Uses the native selected ring basis, not every possible cycle. Identical atoms
+return their ring membership. Invalid identifiers raise `BoundsError`. A chain
+atom never shares a ring, including with itself.
+"""
+function in_same_ring(m::Molecule, a1::Integer, a2::Integer)
+    first,second = _atom_index(m,a1),_atom_index(m,a2)
+    first == second && return is_ring_atom(m,a1)
+    return _in_same_ring(m,first,second)
+end
+
+"""
+    in_same_ring_system(m::Molecule, a1::Integer, a2::Integer) -> Bool
+
+Return whether both zero-based atoms belong to a common bond-fused ring system.
+Spiro-only connections and chain links do not merge systems. A shared spiro atom
+can belong to either adjoining system: this tests membership rather than equality
+of scalar ring-system labels. Identical atoms return their ring membership.
+Invalid identifiers raise `BoundsError`. Native ring-basis choices apply.
+For spiro-spanning groups use `ring_systems(m; include_spiro=true)` instead.
+"""
+function in_same_ring_system(m::Molecule, a1::Integer, a2::Integer)
+    first,second = _atom_index(m,a1),_atom_index(m,a2)
+    first == second && return is_ring_atom(m,a1)
+    return _in_same_ring_system(m,first,second)
+end

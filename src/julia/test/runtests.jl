@@ -65,3 +65,5 @@ include("chemistry.jl")
 include("benchmark_workloads.jl")
 
 include("graph_workloads.jl")
+
+include("inspection.jl")

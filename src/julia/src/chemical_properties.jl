@@ -161,3 +161,21 @@ function partial_charges(m::Molecule; method=:gasteiger)
     return result
 end
 partial_charges(m::Molecule, method::Symbol) = partial_charges(m; method)
+
+export attached_heteroatom_count
+
+"""
+    attached_heteroatom_count(m::Molecule, atom::Integer) -> Int
+    attached_heteroatom_count(atom::AtomView) -> Int
+    attached_heteroatom_count(m::Molecule) -> Vector{Int}
+
+Count directly bonded neighbours whose atomic numbers are neither 1 nor 6.
+Counts atoms, not bond orders: a double-bonded O contributes one. Implicit and
+explicit H are excluded. The no-atom form returns an owned array in one native
+call, with entry i+1 describing zero-based atom i. Empty input gives an empty
+array. Invalid atom identifiers raise `BoundsError`.
+"""
+attached_heteroatom_count(m::Molecule, atom::Integer) =
+    Int(_attached_heteroatom_count(m,_atom_index(m,atom)))
+attached_heteroatom_count(atom::AtomView) = attached_heteroatom_count(atom.molecule,atom.index)
+attached_heteroatom_count(m::Molecule) = _attached_heteroatom_counts(m)::Vector{Int}

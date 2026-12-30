@@ -1037,3 +1037,63 @@ julia = "remove_explicit_hydrogens!"
 python = "Molecule.remove_explicit_hydrogens"
 summary = "Suppress removable explicit hydrogens with native H-count/stereo preservation."
 notes = "Preserves isotope-labelled, charged, bridging/non-removable H; distinct from Python RemoveHs alias."
+
+[[operation]]
+julia = "heavy_atom_count"
+python = "Molecule.GetNumHeavyAtoms"
+summary = "Return the number of explicit atoms other than hydrogen."
+notes = "Includes all components; labelled H is excluded."
+
+[[operation]]
+julia = "fragment_sizes"
+python = "Molecule.atoms_in_fragment"
+summary = "Return owned atom counts for the connected components in native fragment order."
+notes = "Owned array from one native call; entry f+1 describes zero-based fragment f."
+
+[[operation]]
+julia = "atoms_in_fragment"
+python = "Molecule.atoms_in_fragment"
+summary = "Return the atom count of a zero-based connected component."
+notes = "Validates fragment IDs before native lookup."
+
+[[operation]]
+julia = "atoms_in_largest_fragment"
+python = "Molecule.atoms_in_largest_fragment"
+summary = "Return the largest connected-component atom count, or zero for an empty molecule."
+notes = "No fragment removal; explicit H counts."
+
+[[operation]]
+julia = "attached_heteroatom_count"
+python = "Molecule.attached_heteroatom_count"
+summary = "Count directly bonded neighbours whose atomic numbers are neither 1 nor 6."
+notes = "Scalar, AtomView and owned per-atom array; a double bond counts one neighbour."
+
+[[operation]]
+julia = "aromatic_atom_count"
+python = "Molecule.aromatic_atom_count"
+summary = "Return the number of aromatic atoms under the native LillyMol aromaticity model."
+notes = "Perceives aromaticity as needed, across all components."
+
+[[operation]]
+julia = "aromatic_ring_count"
+python = "Molecule.aromatic_ring_count"
+summary = "Return the number of aromatic rings in the native perceived ring basis."
+notes = "Counts SSSR/ESSR aromatic rings rather than every possible cycle."
+
+[[operation]]
+julia = "largest_ring_size"
+python = "Molecule.largest_ring_size"
+summary = "Return the largest ring size in the native perceived ring basis, or zero if acyclic."
+notes = "Native basis applies; no longest-simple-cycle search."
+
+[[operation]]
+julia = "in_same_ring"
+python = "Molecule.in_same_ring"
+summary = "Return whether both zero-based atoms belong to a common perceived ring."
+notes = "Julia handles identical IDs as ring membership without invoking the native distinct-pair precondition."
+
+[[operation]]
+julia = "in_same_ring_system"
+python = "Molecule.in_same_ring_system"
+summary = "Return whether both zero-based atoms belong to a common bond-fused ring system."
+notes = "Excludes spiro-only connections. Shared spiro atoms retain overlapping membership; identical IDs use ring membership."

@@ -1179,7 +1179,7 @@ Molecule::largest_fragment() {
   const int nf = number_fragments();
 
   if (1 == nf) {
-    return _number_elements;
+    return 0;
   }
 
   int lf = _fragment_information.atoms_in_fragment(0);

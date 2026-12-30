@@ -20,6 +20,23 @@ TEST(TestFrags, NoAtoms) {
 }
 
 TEST(TestFrags, SingleFrags) {
+  for (const char* smiles : {"C", "CC", "c1ccccc1"}) {
+    Molecule m;
+    ASSERT_TRUE(m.build_from_smiles(smiles));
+    EXPECT_EQ(m.largest_fragment(), 0);
+    EXPECT_EQ(m.atoms_in_largest_fragment(), m.natoms());
+  }
+}
+
+TEST(TestFrags, LargestFragmentSize) {
+  Molecule m;
+  EXPECT_EQ(m.atoms_in_largest_fragment(), 0);
+  ASSERT_TRUE(m.build_from_smiles("C.CCC.CC"));
+  EXPECT_EQ(m.largest_fragment(), 1);
+  EXPECT_EQ(m.atoms_in_largest_fragment(), 3);
+  ASSERT_TRUE(m.build_from_smiles("CC.CC"));
+  EXPECT_EQ(m.largest_fragment(), 0);
+  EXPECT_EQ(m.atoms_in_largest_fragment(), 2);
 }
 
 struct SmilesNfrag {

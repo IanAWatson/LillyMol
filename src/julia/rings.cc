@@ -161,6 +161,15 @@ jl_value_t* Many(jl_value_t* molecules, int kind, bool spiro) {
 }  // namespace
 
 void BindJuliaRings(jlcxx::Module& mod) {
+  mod.method("_aromatic_atom_count", [](Molecule& m) { return m.aromatic_atom_count(); });
+  mod.method("_aromatic_ring_count", [](Molecule& m) { return m.aromatic_ring_count(); });
+  mod.method("_largest_ring_size", [](Molecule& m) { return m.LargestRingSize(); });
+  mod.method("_in_same_ring", [](Molecule& m, int a1, int a2) {
+    return m.in_same_ring(a1, a2) != 0;
+  });
+  mod.method("_in_same_ring_system", [](Molecule& m, int a1, int a2) {
+    return m.in_same_ring_system(a1, a2) != 0;
+  });
   mod.method("_nrings", [](Molecule& m) { return m.nrings(); });
   mod.method("_atom_nrings", [](Molecule& m, int a) { return m.nrings(a); });
   mod.method("_ring_snapshots", &Snapshots);

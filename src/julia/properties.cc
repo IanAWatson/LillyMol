@@ -23,6 +23,20 @@ void BindJuliaProperties(jlcxx::Module& mod) {
   mod.method("_atom_valence_ok", [](Molecule& m, int atom) {
     return m.valence_ok(atom) != 0;
   });
+  mod.method("_heavy_atom_count", [](const Molecule& m) { return m.natoms() - m.natoms(1); });
+  mod.method("_atoms_in_fragment", [](Molecule& m, int fragment) {
+    return m.atoms_in_fragment(fragment);
+  });
+  mod.method("_atoms_in_largest_fragment", [](Molecule& m) {
+    return m.atoms_in_largest_fragment();
+  });
+  mod.method("_fragment_sizes", [](Molecule& m) {
+    const int count = m.number_fragments();
+    jlcxx::Array<intptr_t> result(count);
+    auto* data = jlcxx::jlcxx_array_data<intptr_t>(result.wrapped());
+    for (int i = 0; i < count; ++i) data[i] = m.atoms_in_fragment(i);
+    return reinterpret_cast<jl_value_t*>(result.wrapped());
+  });
   mod.method("_number_fragments", [](Molecule& m) { return m.number_fragments(); });
   mod.method("_fragment_membership", [](Molecule& m) {
     jlcxx::Array<intptr_t> result(m.natoms());

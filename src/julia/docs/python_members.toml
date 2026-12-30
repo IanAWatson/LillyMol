@@ -756,10 +756,10 @@ notes = "Native perceived aromatic ring count; SSSR/ESSR basis applies."
 class = "Molecule"
 name = "aromatic_smiles"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "aromatic_smiles"
 group = "identity and metadata"
-notes = "Not yet exposed; review in the identity and metadata batch."
+notes = "Native aromatic output; shared SMILES cache updated without reordering atoms."
 
 [[member]]
 class = "Molecule"
@@ -792,10 +792,10 @@ notes = "Int array: 0 unspecified, 1 clockwise, 2 counterclockwise; implicit H/l
 class = "Molecule"
 name = "atom_map_number"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "atom_map_number"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Checked scalar/AtomView or owned per-atom array; zero is unmapped."
 
 [[member]]
 class = "Molecule"
@@ -810,10 +810,10 @@ notes = "Not yet exposed; review in the identity and metadata batch."
 class = "Molecule"
 name = "atom_with_atom_map_number"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "atom_with_atom_map_number"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "First match by atom order, zero can match unmapped atoms; absent returns nothing instead of -1."
 
 [[member]]
 class = "Molecule"
@@ -1449,10 +1449,10 @@ notes = "UInt32 preserves full native range; Python isotope lists use signed int
 class = "Molecule"
 name = "isotopically_labelled_smiles"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "isotopically_labelled_smiles"
 group = "identity and metadata"
-notes = "Not yet exposed; review in the identity and metadata batch."
+notes = "Runs diagnostic zero-based atom-isotope labelling on a copy, preserving full original UInt32 labels."
 
 [[member]]
 class = "Molecule"
@@ -1782,10 +1782,10 @@ notes = "Not yet exposed; review in the chemical properties batch."
 class = "Molecule"
 name = "random_smiles"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "random_smiles"
 group = "identity and metadata"
-notes = "Not yet exposed; review in the identity and metadata batch."
+notes = "Native random traversal; no per-call seed API and repeated strings allowed."
 
 [[member]]
 class = "Molecule"
@@ -1971,10 +1971,10 @@ notes = "Not yet exposed; review in the editing batch."
 class = "Molecule"
 name = "reset_atom_map_numbers"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "reset_atom_map_numbers!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Native map clearing with fixed-H-flag normalisation and SMILES invalidation; returns m."
 
 [[member]]
 class = "Molecule"
@@ -2088,10 +2088,10 @@ notes = "Not yet exposed; review in the identity and metadata batch."
 class = "Molecule"
 name = "set_atom_map_number"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "set_atom_map_number!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Nonnegative Int32 range excluding Bool; zero clears. Invalidates native SMILES and returns m or AtomView."
 
 [[member]]
 class = "Molecule"
@@ -2241,19 +2241,19 @@ notes = "Native near-planar sign handling retained; repeated IDs rejected."
 class = "Molecule"
 name = "smarts"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "smarts"
 group = "identity and metadata"
-notes = "Not yet exposed; review in the identity and metadata batch."
+notes = "Native molecule-derived SMARTS with a separate output buffer; empty input returns an empty non-query string."
 
 [[member]]
 class = "Molecule"
 name = "smarts_equivalent_for_atom"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "smarts_equivalent_for_atom"
 group = "identity and metadata"
-notes = "Not yet exposed; review in the identity and metadata batch."
+notes = "Checked zero-based atom or AtomView; owned native atomic SMARTS."
 
 [[member]]
 class = "Molecule"
@@ -2268,19 +2268,19 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Molecule"
 name = "smiles_atom_order"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "smiles_atom_order"
 group = "identity and metadata"
-notes = "Not yet exposed; review in the identity and metadata batch."
+notes = "Owned native per-atom traversal ranks. atom_order_in_smiles separately exposes textual appearance IDs."
 
 [[member]]
 class = "Molecule"
 name = "smiles_starting_with_atom"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "smiles_starting_with_atom"
 group = "identity and metadata"
-notes = "Not yet exposed; review in the identity and metadata batch."
+notes = "Checked zero-based start atom, complete molecule, native shared-cache output."
 
 [[member]]
 class = "Molecule"
@@ -2367,10 +2367,10 @@ notes = "Accepts centroid arrays or dx/dy/dz; selected-atom mask overload deferr
 class = "Molecule"
 name = "unique_kekule_smiles"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "unique_kekule_smiles"
 group = "identity and metadata"
-notes = "Not yet exposed; review in the identity and metadata batch."
+notes = "Runs native rebuilding on a copy, preserving original atom IDs, maps and cache unlike Python."
 
 [[member]]
 class = "Molecule"

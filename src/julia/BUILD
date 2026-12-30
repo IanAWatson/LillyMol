@@ -28,6 +28,8 @@ cc_binary(
         "properties.h",
         "reactions.cc",
         "reactions.h",
+        "representations.cc",
+        "representations.h",
         "rings.cc",
         "rings.h",
         "standardise.cc",

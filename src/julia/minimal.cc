@@ -10,6 +10,7 @@
 #include "julia/editing.h"
 #include "julia/properties.h"
 #include "julia/reactions.h"
+#include "julia/representations.h"
 #include "julia/rings.h"
 #include "julia/fingerprints.h"
 #include "julia/descriptors.h"
@@ -41,6 +42,7 @@ JLCXX_MODULE define_julia_module(jlcxx::Module& mod) {
       });
   BindJuliaAtoms(mod);
   BindJuliaProperties(mod);
+  BindJuliaRepresentations(mod);
   BindJuliaChemicalProperties(mod);
   BindJuliaGraph(mod);
   BindJuliaGeometry(mod);

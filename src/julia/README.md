@@ -1359,3 +1359,75 @@ neighbouring system; testing equality of scalar ring-system labels cannot
 represent that overlap. For spiro-spanning groups, use
 `ring_systems(m; include_spiro=true)`. A same-atom pair returns whether that
 atom is in a ring, without invoking the native distinct-atom-pair routines.
+
+## SMILES, SMARTS and atom maps
+
+```julia
+m = MolFromSmiles("CC(O)c1ccccc1 example")
+aromatic_smiles(m)                 # Aromatic notation, noncanonical
+random_smiles(m)                   # Random traversal, same molecular graph
+unique_kekule_smiles(m)            # Canonical native Kekule representation
+isotopically_labelled_smiles(m)    # Diagnostic isotope labels are original atom IDs
+smiles_starting_with_atom(m, 2)    # Start at the oxygen, without reordering m
+smiles_atom_order(m)              # Per-atom native traversal ranks
+atom_order_in_smiles(m)           # Atom IDs in textual SMILES appearance order
+query = SubstructureQuery(smarts(m); max_matches=1)
+matches(query, m)                  # true
+smarts_equivalent_for_atom(m, 2)  # Atomic SMARTS, not a whole surrounding query
+
+set_atom_map_number!(m, 2, 17)
+atom_map_number(m, 2)             # 17
+atom_map_number(m)                # Owned array, zero means unmapped
+atom_with_atom_map_number(m, 17)  # 2; nothing if absent
+reset_atom_map_numbers!(m)
+```
+
+All strings and arrays are owned. Atom IDs and traversal ranks are zero-based;
+Julia array positions are one-based. The native `smiles_atom_order` method
+returns a per-atom traversal-order array, which must not be confused with the
+actual list of atoms in textual order. `atom_order_in_smiles` exposes that
+separate native appearance-order list. Capture either immediately after the
+SMILES generation of interest. Ordinary, aromatic, random and atom-rooted
+SMILES share a native cache; later calls can change the cached representation.
+`unique_smiles` deliberately invalidates its map-free cached result, so asking
+for order afterwards regenerates ordinary SMILES rather than recovering the
+previous canonical order.
+
+Canonical Kekule generation natively rebuilds and can renumber its receiver.
+Julia performs it on a copy, keeping the original atom IDs, views, coordinates,
+name and maps intact. Diagnostic isotope SMILES also uses a copy to preserve
+full UInt32 isotope labels. Its returned text replaces isotopes with atom IDs,
+so it is not an isotope-preserving chemical representation. Atom zero normally
+has no isotope label. Both functions leave the original SMILES cache untouched.
+These copy-based functions cost more than ordinary SMILES generation.
+
+Molecule-to-SMARTS uses a separate output buffer, also preserving the ordinary
+SMILES cache and safely rebuilding its output storage after edits. It follows
+native query conventions and settings, potentially including LillyMol-specific
+SMARTS; this is not the full configurable `mol2qry` interface. Empty molecules
+return "." for SMILES variants, but an empty string for SMARTS (no usable query).
+Atom-rooted output and atomic SMARTS require a valid atom and raise `BoundsError`
+on an empty molecule.
+
+Map numbers must be nonnegative integers fitting Int32, excluding Bool; zero
+clears a map. Duplicate numbers are allowed and lookup returns the first atom.
+Looking up zero finds the first unmapped atom. Map setters invalidate SMILES
+without changing isotope labels. Native map reset additionally removes
+unnecessary fixed implicit-H flags, matching Python. AtomView map access/editing
+and atomic SMARTS access are supported. Representation operations use native
+settings/random state; concurrent representation/perception or settings changes
+are not supported.
+
+The representation tests exercise aromatic/fused/spiro systems, disconnected
+molecules, stored tetrahedral chirality, labelled isotopes and map duplicates.
+They verify rooted output by reparsing its atom maps, SMARTS self-matches, cache
+invalidation after map edits, full UInt32 isotope preservation, and unchanged
+coordinates/identity after copy-based output. The implementation was also checked
+against Python on 108 molecules (eight fixtures plus the first 100 `rand10k.smi`
+records): aromatic/Kekule/diagnostic SMILES, SMARTS, atomic SMARTS, rooted SMILES,
+traversal ranks and map arrays agreed exactly. Random traversal is tested by
+structural equivalence rather than requiring matching random strings.
+
+```sh
+../run_julia.sh -e 'using Test,LillyMol; include("julia/test/representations.jl")'
+```

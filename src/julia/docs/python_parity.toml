@@ -1097,3 +1097,81 @@ julia = "in_same_ring_system"
 python = "Molecule.in_same_ring_system"
 summary = "Return whether both zero-based atoms belong to a common bond-fused ring system."
 notes = "Excludes spiro-only connections. Shared spiro atoms retain overlapping membership; identical IDs use ring membership."
+
+[[operation]]
+julia = "aromatic_smiles"
+python = "Molecule.aromatic_smiles"
+summary = "Return an owned noncanonical SMILES with native aromatic atom notation enabled."
+notes = "Native shared SMILES cache and aromaticity model; atom IDs unchanged."
+
+[[operation]]
+julia = "random_smiles"
+python = "Molecule.random_smiles"
+summary = "Return an owned SMILES generated using a random native traversal."
+notes = "Random state is native, not Julia Random; no seed argument. May repeat outputs."
+
+[[operation]]
+julia = "unique_kekule_smiles"
+python = "Molecule.unique_kekule_smiles"
+summary = "Return an owned canonical native Kekule representation without rebuilding m."
+notes = "Runs the rebuilding native operation on a copy to preserve original IDs and maps; more expensive than unique_smiles."
+
+[[operation]]
+julia = "isotopically_labelled_smiles"
+python = "Molecule.isotopically_labelled_smiles"
+summary = "Return an owned diagnostic SMILES with isotope labels replaced by zero-based atom IDs."
+notes = "Runs on a copy to preserve original UInt32 labels and caches; atom zero has no isotope label."
+
+[[operation]]
+julia = "smiles_starting_with_atom"
+python = "Molecule.smiles_starting_with_atom"
+summary = "Return an owned SMILES whose traversal starts at the specified zero-based atom."
+notes = "Checked atom ID; includes all components, updates the shared cache."
+
+[[operation]]
+julia = "smiles_atom_order"
+python = "Molecule.smiles_atom_order"
+summary = "Return the owned native per-atom traversal-order array used for SMILES generation."
+notes = "Native traversal ranks, not textual appearance IDs. Ordinary SMILES regenerated if needed."
+
+[[operation]]
+julia = "atom_order_in_smiles"
+python = "Molecule.smiles_atom_order (related native appearance-order accessor)"
+summary = "Return owned zero-based atom IDs in their textual SMILES appearance order."
+notes = "Separate native appearance-order list, distinguished from the Python per-atom traversal-rank method."
+
+[[operation]]
+julia = "smarts"
+python = "Molecule.smarts"
+summary = "Return an owned native molecule-derived SMARTS using a separate output buffer."
+notes = "Does not alter ordinary SMILES cache; empty input yields no usable query."
+
+[[operation]]
+julia = "smarts_equivalent_for_atom"
+python = "Molecule.smarts_equivalent_for_atom"
+summary = "Return the owned native atomic SMARTS expression for a zero-based atom."
+notes = "Also supports AtomView; validates IDs and leaves SMILES cache unchanged."
+
+[[operation]]
+julia = "atom_map_number"
+python = "Molecule.atom_map_number"
+summary = "Return atom map numbers, with zero denoting an unmapped atom."
+notes = "Scalar, AtomView and one-call owned per-atom array; maps independent of isotopes."
+
+[[operation]]
+julia = "atom_with_atom_map_number"
+python = "Molecule.atom_with_atom_map_number"
+summary = "Return the first zero-based atom with the requested map number, or nothing if absent."
+notes = "Allows zero lookup; duplicate map numbers resolved by native atom order. Python absence is -1."
+
+[[operation]]
+julia = "set_atom_map_number!"
+python = "Molecule.set_atom_map_number"
+summary = "Set or clear an atom map number and return the molecule (or AtomView)."
+notes = "Nonnegative Int32 map values; invalidates native SMILES output and preserves isotopes."
+
+[[operation]]
+julia = "reset_atom_map_numbers!"
+python = "Molecule.reset_atom_map_numbers"
+summary = "Clear all atom maps using the native reset operation and return m."
+notes = "Native reset may clear unnecessary fixed-H flags; isotope labels and atom ordering preserved."

@@ -31,8 +31,8 @@ Statuses describe functionality rather than identical spelling:
   reconsidered, not an instruction never to implement the underlying capability.
 
 The inventory contains 271 distinct class/method names. It does not count each
-C++ overload as a separate capability. There are 152 implemented, 11 partial,
-82 deferred and 26 deliberately omitted entries. These counts show that broad
+C++ overload as a separate capability. There are 164 implemented, 11 partial,
+70 deferred and 26 deliberately omitted entries. These counts show that broad
 Python parity remains substantial work; they are not a performance comparison.
 
 ## Graph inspection
@@ -121,12 +121,18 @@ attached heteroatom counts (scalar, AtomView and owned array), fragment sizes,
 largest-component/ring sizes and same-ring/bond-fused-system predicates.
 See [inspection examples](../README.md#everyday-molecular-inspection).
 
+Representation support now includes aromatic/random/canonical Kekule and
+atom-labelled SMILES, rooted traversal, native traversal ranks and actual
+appearance order, molecule/atomic SMARTS, and checked atom-map access/editing.
+See [representation examples](../README.md#smiles-smarts-and-atom-maps). Canonical
+Kekule output uses a copy because its native implementation rebuilds the receiver;
+SMARTS uses separate output state to preserve ordinary SMILES caches.
+
 The next useful batches are:
 
-1. Representations and atom maps: SMILES variants, SMARTS and map lookup/editing.
-2. Remaining editing/preparation and full bond inspection.
-3. Metadata and chemical diagnostics, guided by the inventory.
-4. Remaining geometry and stereochemical/3D perception operations.
+1. Remaining editing/preparation and full bond inspection.
+2. Metadata and chemical diagnostics, guided by the inventory.
+3. Remaining geometry and stereochemical/3D perception operations.
 
 Avoid a large mechanical port. Each batch should reuse the native implementation,
 add edge-case and ownership tests, compare with Python where practical, and update

@@ -20,8 +20,12 @@ cd "${here}/.."
 bazel_command=${BAZEL:-bazelisk}
 # output_user_root.sh emits a single optional Bazel startup argument.
 read -r -a bazel_startup <<< "$(./output_user_root.sh)"
-"${bazel_command}" "${bazel_startup[@]}" build -c opt --config=native "$@" //julia:lillymol_minimal.so
-bazel_bin=$("${bazel_command}" "${bazel_startup[@]}" info -c opt --config=native "$@" bazel-bin)
+build_config=(-c opt)
+if [[ ${BUILD_NATIVE:-1} != 0 ]]; then
+  build_config+=(--config=native)
+fi
+"${bazel_command}" "${bazel_startup[@]}" build "${build_config[@]}" "$@" //julia:lillymol_minimal.so
+bazel_bin=$("${bazel_command}" "${bazel_startup[@]}" info "${build_config[@]}" "$@" bazel-bin)
 mkdir -p "${here}/lib"
 install -m 755 "${bazel_bin}/julia/lillymol_minimal.so" "${here}/lib/lillymol_minimal.so"
 "${julia_executable}" --startup-file=no -e \

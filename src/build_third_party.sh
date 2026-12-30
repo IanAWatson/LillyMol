@@ -182,7 +182,7 @@ fi
 # CxxWrap 0.17.5 supports libcxxwrap-julia 0.14.8 and later 0.14 releases.
 # Keep the source version pinned; Julia's CxxWrap package must use a compatible
 # libcxxwrap_julia_jll artifact override before loading LillyMol bindings.
-if [[ -v BUILD_JULIA ]] ; then
+if [[ ${BUILD_JULIA:-0} != 0 ]] ; then
   julia_command=${JULIA:-julia}
   # Resolve the actual executable via Julia itself (PATH may contain a launcher).
   if ! julia_executable=$("${julia_command}" --startup-file=no -e \

@@ -10,7 +10,21 @@ are **zero-based**.
 The abandoned bindings have been removed. This package is the supported
 starting point; representative molecule cases are retained in the new tests.
 
-From `src`, first build the optional dependency:
+To include Julia in an ordinary full build, from the repository root:
+
+```sh
+BUILD_JULIA=1 make
+# Or select a Julia executable explicitly:
+BUILD_JULIA=1 JULIA=/path/to/julia make
+```
+
+This builds libcxxwrap-julia, configures the private Julia environment, builds
+and stages the binding, and runs its test suite. Julia is opt-in;
+`BUILD_JULIA=0` disables it. The binding build honours `THREADS` and
+`BUILD_NATIVE=0`. Python-only and library-only builds retain their restricted
+scope and do not build the Julia bindings.
+
+For a separate Julia build, from `src`, first build the optional dependency:
 
 ```sh
 BUILD_JULIA=1 bash build_third_party.sh
@@ -24,7 +38,8 @@ julia/build_julia.sh
 
 Julia 1.10 or later, CMake, a C++ compiler, and Bazelisk are required. `JULIA`
 selects the Julia executable; `BAZEL` selects Bazel/Bazelisk. Additional arguments
-to the build script are passed to `bazel build`, for example `--jobs=2`.
+to the build script are passed to Bazel, for example `--jobs=2`.
+The standalone script also honours `BUILD_NATIVE=0` (native targeting is the default).
 The first setup needs network access to install Julia packages.
 
 The package pins CxxWrap 0.17.5 and uses the locally built libcxxwrap-julia

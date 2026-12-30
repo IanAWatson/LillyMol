@@ -46,6 +46,9 @@ fi
 if [[ ${BUILD_BDB:-0} == 0 ]] ; then
   unset BUILD_BDB
 fi
+if [[ ${BUILD_JULIA:-0} == 0 ]] ; then
+  unset BUILD_JULIA
+fi
 if [[ ${BUILD_SCHRODINGER_2D:-0} == 0 ]] ; then
   unset BUILD_SCHRODINGER_2D
 fi
@@ -78,7 +81,7 @@ echo "Using THREADS=${THREADS}"
 # Pass optional dependency settings to build_third_party.sh.
 # Unset variables stay unset.
 export REPO_HOME THREADS BUILD_BDB BUILD_XGBOOST BUILD_INCHI
-export BUILD_NLOPT BUILD_LIGHTGBM BUILD_SCHRODINGER_2D
+export BUILD_NLOPT BUILD_LIGHTGBM BUILD_SCHRODINGER_2D BUILD_JULIA JULIA
 ./build_third_party.sh || exit 1
 
 # Step 3: build LillyMol executables
@@ -340,4 +343,13 @@ if [[ -v BUILD_PYTHON ]] ; then
 
     # This is really not needed, the unit tests are run via Bazel.
     ./run_python_unit_tests.sh
+fi
+
+# Julia if requested: configure its private environment, build, stage and test.
+# Dependency setup was handled by build_third_party.sh above. Special-purpose
+# Python-only and library-only builds return before reaching this step.
+if [[ -v BUILD_JULIA ]] ; then
+    echo "Building Julia bindings"
+    BAZEL="${bazel}" BUILD_NATIVE="${BUILD_NATIVE}" \
+        ./julia/build_julia.sh --jobs="${THREADS}" || exit 1
 fi

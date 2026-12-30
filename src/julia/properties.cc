@@ -1,10 +1,40 @@
 #include "julia/properties.h"
 
 #include <string>
+#include <cstdint>
 #include "jlcxx/array.hpp"
 #include "Molecule_Lib/molecule.h"
 
 void BindJuliaProperties(jlcxx::Module& mod) {
+  mod.method("_user_data_key", [](const Molecule& m) {
+    return reinterpret_cast<std::uintptr_t>(m.user_specified_void_ptr());
+  });
+  mod.method("_set_user_data_key", [](Molecule& m, std::uintptr_t value) {
+    m.set_user_specified_void_ptr(reinterpret_cast<void*>(value));
+  });
+  mod.method("_atom_user_data_key", [](const Molecule& m, int atom) {
+    return reinterpret_cast<std::uintptr_t>(m.user_specified_atom_void_ptr(atom));
+  });
+  mod.method("_set_atom_user_data_key", [](Molecule& m, int atom, std::uintptr_t value) {
+    m.set_user_specified_atom_void_ptr(atom, reinterpret_cast<void*>(value));
+  });
+  mod.method("_clear_atom_user_data_keys", [](Molecule& m) { m.clear_all_user_specified_atom_pointers(); });
+  mod.method("_number_records_text_info", [](const Molecule& m) { return m.number_records_text_info(); });
+  mod.method("_text_info", [](const Molecule& m) -> jl_value_t* {
+    jl_value_t* result = nullptr;
+    jl_value_t* line = nullptr;
+    jl_value_t* type = nullptr;
+    JL_GC_PUSH3(&result, &line, &type);
+    type = jl_apply_array_type(reinterpret_cast<jl_value_t*>(jl_string_type), 1);
+    result = reinterpret_cast<jl_value_t*>(jl_alloc_array_1d(type, m.number_records_text_info()));
+    for (int i = 0; i < m.number_records_text_info(); ++i) {
+      const IWString& text = m.text_info(i);
+      line = jl_pchar_to_string(text.rawchars(), text.length());
+      jl_array_ptr_set(reinterpret_cast<jl_array_t*>(result), i, line);
+    }
+    JL_GC_POP();
+    return result;
+  });
   mod.method("_unique_smiles", [](Molecule& m) {
     const IWString& text = m.unique_smiles();
     std::string result(text.rawchars(), text.length());

@@ -207,10 +207,10 @@ notes = "AtomView retains its parent, so only the zero-based connection index is
 class = "Atom"
 name = "set_user_data_key"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "set_user_data_key!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Plain UInt keys; ordered owned text/tag snapshots preserve duplicate SDF tags."
 
 [[member]]
 class = "Atom"
@@ -225,10 +225,10 @@ notes = "Scalar and owned bulk forms; not a molecular unsaturation index."
 class = "Atom"
 name = "user_data_key"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "user_data_key"
 group = "identity and metadata"
-notes = "Not yet exposed; review in the identity and metadata batch."
+notes = "Plain UInt keys; ordered owned text/tag snapshots preserve duplicate SDF tags."
 
 [[member]]
 class = "Atom"
@@ -801,10 +801,10 @@ notes = "Checked scalar/AtomView or owned per-atom array; zero is unmapped."
 class = "Molecule"
 name = "atom_user_data_key"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "atom_user_data_key"
 group = "identity and metadata"
-notes = "Not yet exposed; review in the identity and metadata batch."
+notes = "Plain UInt keys; ordered owned text/tag snapshots preserve duplicate SDF tags."
 
 [[member]]
 class = "Molecule"
@@ -1044,10 +1044,10 @@ notes = "Not yet exposed; review in the editing batch."
 class = "Molecule"
 name = "clear_atom_user_data_keys"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "clear_atom_user_data_keys!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Plain UInt keys; ordered owned text/tag snapshots preserve duplicate SDF tags."
 
 [[member]]
 class = "Molecule"
@@ -1710,10 +1710,10 @@ notes = "Counts isotope marker labels as well as physical isotope labels."
 class = "Molecule"
 name = "number_records_text_info"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "number_records_text_info"
 group = "identity and metadata"
-notes = "Not yet exposed; review in the identity and metadata batch."
+notes = "Plain UInt keys; ordered owned text/tag snapshots preserve duplicate SDF tags."
 
 [[member]]
 class = "Molecule"
@@ -2079,10 +2079,10 @@ notes = "Independent Julia-owned native copy, retaining terminal double-bonded a
 class = "Molecule"
 name = "sdf_tags"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "sdf_tags"
 group = "identity and metadata"
-notes = "Not yet exposed; review in the identity and metadata batch."
+notes = "Plain UInt keys; ordered owned text/tag snapshots preserve duplicate SDF tags."
 
 [[member]]
 class = "Molecule"
@@ -2097,10 +2097,10 @@ notes = "Nonnegative Int32 range excluding Bool; zero clears. Invalidates native
 class = "Molecule"
 name = "set_atom_user_data_key"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "set_atom_user_data_key!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Plain UInt keys; ordered owned text/tag snapshots preserve duplicate SDF tags."
 
 [[member]]
 class = "Molecule"
@@ -2178,10 +2178,10 @@ notes = "Metadata edit; views remain valid. Embedded NUL rejected."
 class = "Molecule"
 name = "set_user_data_key"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "set_user_data_key!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Plain UInt keys; ordered owned text/tag snapshots preserve duplicate SDF tags."
 
 [[member]]
 class = "Molecule"
@@ -2313,10 +2313,10 @@ notes = "Excludes the requested atom, follows increasing atom order, includes eq
 class = "Molecule"
 name = "text_info"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "text_info"
 group = "identity and metadata"
-notes = "Not yet exposed; review in the identity and metadata batch."
+notes = "Plain UInt keys; ordered owned text/tag snapshots preserve duplicate SDF tags."
 
 [[member]]
 class = "Molecule"
@@ -2403,10 +2403,10 @@ notes = "Python spelling accepts one atom; Julia also supports all atoms in one 
 class = "Molecule"
 name = "user_data_key"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "user_data_key"
 group = "identity and metadata"
-notes = "Not yet exposed; review in the identity and metadata batch."
+notes = "Plain UInt keys; ordered owned text/tag snapshots preserve duplicate SDF tags."
 
 [[member]]
 class = "Molecule"

@@ -1349,3 +1349,51 @@ julia = "find_kekule_form!"
 python = "Molecule.find_kekule_form"
 summary = "Attempt native Kekule assignment for explicitly requested aromatic atoms and bonds."
 notes = "Validated copied 0/1 masks, optional native bond flags, Bool result and no implicit molecule copy/rollback. Invalidates caches on failure too."
+
+[[operation]]
+julia = "user_data_key"
+python = "Molecule.user_data_key"
+summary = "Return the application-defined integer key."
+notes = "Owned metadata snapshots and plain UInt keys; sdf_tags preserves duplicate tags as ordered pairs."
+
+[[operation]]
+julia = "set_user_data_key!"
+python = "Molecule.set_user_data_key"
+summary = "Store an application-defined integer key."
+notes = "Owned metadata snapshots and plain UInt keys; sdf_tags preserves duplicate tags as ordered pairs."
+
+[[operation]]
+julia = "atom_user_data_key"
+python = "Molecule.atom_user_data_key"
+summary = "Return the application-defined key of a zero-based atom."
+notes = "Owned metadata snapshots and plain UInt keys; sdf_tags preserves duplicate tags as ordered pairs."
+
+[[operation]]
+julia = "set_atom_user_data_key!"
+python = "Molecule.set_atom_user_data_key"
+summary = "Store the application-defined key of a zero-based atom."
+notes = "Owned metadata snapshots and plain UInt keys; sdf_tags preserves duplicate tags as ordered pairs."
+
+[[operation]]
+julia = "clear_atom_user_data_keys!"
+python = "Molecule.clear_atom_user_data_keys"
+summary = "Clear all atom keys without changing the molecule key."
+notes = "Owned metadata snapshots and plain UInt keys; sdf_tags preserves duplicate tags as ordered pairs."
+
+[[operation]]
+julia = "number_records_text_info"
+python = "Molecule.number_records_text_info"
+summary = "Return the number of retained text records."
+notes = "Owned metadata snapshots and plain UInt keys; sdf_tags preserves duplicate tags as ordered pairs."
+
+[[operation]]
+julia = "text_info"
+python = "Molecule.text_info"
+summary = "Return independently owned text records in their original order."
+notes = "Owned metadata snapshots and plain UInt keys; sdf_tags preserves duplicate tags as ordered pairs."
+
+[[operation]]
+julia = "sdf_tags"
+python = "Molecule.sdf_tags"
+summary = "Return ordered SDF tag pairs, preserving duplicate tags."
+notes = "Owned metadata snapshots and plain UInt keys; sdf_tags preserves duplicate tags as ordered pairs."

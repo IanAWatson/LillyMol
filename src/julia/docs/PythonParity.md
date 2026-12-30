@@ -31,8 +31,8 @@ Statuses describe functionality rather than identical spelling:
   reconsidered, not an instruction never to implement the underlying capability.
 
 The inventory contains 271 distinct class/method names. It does not count each
-C++ overload as a separate capability. There are 202 implemented, 4 partial,
-40 deferred and 25 deliberately omitted entries. These counts show that broad
+C++ overload as a separate capability. There are 212 implemented, 4 partial,
+30 deferred and 25 deliberately omitted entries. These counts show that broad
 Python parity remains substantial work; they are not a performance comparison.
 
 ## Graph inspection
@@ -146,11 +146,14 @@ lookup/labelling, explicit aromaticity perception and validated Kekule repair.
 Unsupported diagnostics are explicit nothing values instead of silent zeros.
 See [diagnostics examples](../README.md#chemical-diagnostics-and-kekule-repair).
 
+Metadata now includes owned text records, ordered SDF tag pairs and general-purpose
+UInt keys on molecules and atom views. Read with `keep_sdf_tags=true` to retain
+SDF records. See [metadata and native copy policies](../README.md#application-metadata-and-sdf-records).
+
 The next useful batches are:
 
-1. Metadata: SDF/text records and integer user-data keys.
-2. Remaining specialised editing helpers.
-3. Remaining geometry and stereochemical/3D perception operations.
+1. Remaining specialised editing helpers.
+2. Remaining geometry and stereochemical/3D perception operations.
 
 Avoid a large mechanical port. Each batch should reuse the native implementation,
 add edge-case and ownership tests, compare with Python where practical, and update

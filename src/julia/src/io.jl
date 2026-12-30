@@ -24,7 +24,7 @@ function _read_options(file_type, max_molecules)
 end
 
 """
-    MolReader(filename; file_type=nothing, max_molecules=nothing)
+    MolReader(filename; file_type=nothing, max_molecules=nothing, keep_sdf_tags::Bool=false)
     MolReader(function, filename; kwargs...)
 
 Stream independently owned molecules from a file.
@@ -54,14 +54,15 @@ end
 
 Julia collections of molecules are one-based. Atom identifiers within each
 molecule remain zero-based. The initial reader supports molecule structures;
-Python's preprocessing, filtering and SDF metadata options are not yet exposed.
+Use `keep_sdf_tags=true` to retain ordered SDF text records for `text_info` and
+`sdf_tags`. Python preprocessing and filtering options are not yet exposed.
 """
 struct MolReader
     native::_NativeMolReader
     filename::String
-    function MolReader(filename::AbstractString; file_type=nothing, max_molecules=nothing)
+    function MolReader(filename::AbstractString; file_type=nothing, max_molecules=nothing, keep_sdf_tags::Bool=false)
         type, limit = _read_options(file_type, max_molecules)
-        native = _NativeMolReader(filename, type, limit)
+        native = _NativeMolReader(filename, type, limit, keep_sdf_tags)
         _reader_isopen(native) || error("Cannot open molecule input '$(filename)'")
         new(native, String(filename))
     end
@@ -91,7 +92,7 @@ function Base.iterate(reader::MolReader, state=nothing)
 end
 
 """
-    slurp(filename; file_type=nothing, max_molecules=nothing) -> Vector{<:Molecule}
+    slurp(filename; file_type=nothing, max_molecules=nothing, keep_sdf_tags::Bool=false) -> Vector{<:Molecule}
 
 Read molecules in bulk without copying them across the language boundary.
 Parsing and array assembly run inside C++ in one call. Each returned molecule
@@ -108,8 +109,8 @@ for molecule in molecules
 end
 ```
 """
-function slurp(filename::AbstractString; file_type=nothing, max_molecules=nothing)
-    MolReader(filename; file_type, max_molecules) do reader
+function slurp(filename::AbstractString; file_type=nothing, max_molecules=nothing, keep_sdf_tags::Bool=false)
+    MolReader(filename; file_type, max_molecules, keep_sdf_tags) do reader
         result = _reader_slurp(reader.native)
         isnothing(result) && error("Error reading molecule input '$(filename)'")
         return result

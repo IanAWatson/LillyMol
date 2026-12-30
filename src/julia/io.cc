@@ -20,7 +20,7 @@ class MolReader {
   bool _failed = false;
 
  public:
-  MolReader(const std::string& filename, int file_type, int64_t limit)
+  MolReader(const std::string& filename, int file_type, int64_t limit, bool keep_sdf_tags)
       : _remaining(limit) {
     FileType type;
     switch (file_type) {
@@ -34,6 +34,8 @@ class MolReader {
         }
     }
     _input = std::make_unique<data_source_and_type<Molecule>>(type, filename.c_str());
+    _input->mutable_molecule_read_options().mdl_file_supporting_material()
+        .set_read_extra_text_info(keep_sdf_tags);
     if (!_input->good()) {
       _failed = true;
       _input.reset();
@@ -125,7 +127,7 @@ class MolWriter {
 
 void BindJuliaIo(jlcxx::Module& mod) {
   mod.add_type<MolReader>("_NativeMolReader")
-      .constructor<const std::string&, int, int64_t>();
+      .constructor<const std::string&, int, int64_t, bool>();
   mod.method("_reader_isopen", [](const MolReader& reader) { return reader.IsOpen(); });
   mod.method("_reader_failed", [](const MolReader& reader) { return reader.Failed(); });
   mod.method("_reader_close", [](MolReader& reader) { reader.Close(); });

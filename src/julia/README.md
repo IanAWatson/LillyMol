@@ -1691,3 +1691,52 @@ labelling.
 ```sh
 ../run_julia.sh -e 'using Test,LillyMol; include("julia/test/diagnostics.jl")'
 ```
+
+### Application metadata and SDF records
+
+Read with `slurp("molecules.sdf"; keep_sdf_tags=true)` or the equivalent
+`MolReader` option. `text_info(m)` returns owned raw records;
+`sdf_tags(m)` returns ordered `Pair{String,String}` entries, retaining duplicate
+tags and multiline values. `Dict(sdf_tags(m))` is a convenient lossy conversion.
+Tag names retain spaces; Python's dictionary accessor replaces spaces with
+underscores and retains only the last duplicate value.
+
+For application data, a Julia container is often the clearest choice:
+
+```julia
+struct AnnotatedMolecule{T}
+    molecule::Molecule
+    metadata::T
+end
+sample = AnnotatedMolecule(MolFromSmiles("CCO"), (activity=3.2, series="A"))
+```
+
+Alternatively, `set_user_data_key!(m, 17)` and
+`set_atom_user_data_key!(m, 0, 23)` store plain pointer-width `UInt` values.
+They can mean IDs, flags, or indices into a user-owned registry:
+
+```julia
+registry = Dict{UInt,Any}(17 => (activity=3.2,))
+set_user_data_key!(sample.molecule, 17)
+metadata = registry[user_data_key(sample.molecule)]
+```
+
+Keep the registry alive for as long as its keys are used. Zero clears a slot;
+clearing slots or collecting molecules does not remove registry entries.
+Avoid reusing keys while old molecules still refer to them. These slots never
+own or dereference their contents: do not store unrooted Julia object pointers.
+There is no automatic global registry or dynamic-attribute allocation.
+
+Native defaults apply: `copy(m)` clears the molecule key but retains atom keys;
+`create_subset` clears the molecule key but retains atom keys. Adding a molecule
+copies its atom keys. Atom keys
+move with atoms during reordering; reacquire atom views after structural edits.
+The C++ file-scope setting
+`set_copy_user_specified_void_ptr_in_molecule_copy_constructor(int)` controls
+copying the molecule key (default off). The similarly named
+`set_copy_user_specified_atom_void_ptrs_during_create_subset(int)` and
+`set_copy_atom_based_user_specified_void_pointers_during_add_molecule(int)`
+currently have no effect: the Atom copy constructor always copies the slot.
+These process-wide controls are not exposed as Julia settings.
+Text records are owned by the molecule and returned as independent snapshots;
+integer keys are not serialized as SDF metadata.

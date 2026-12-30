@@ -69,9 +69,8 @@ The package module lives in `src/LillyMol.jl` relative to this directory.
 Every exported operation has a Julia docstring, available through Julia help
 (e.g. `?atomic_number`). The tests inspect the exports and require explicit
 registered documentation, including a check that the detector finds an
-undocumented fixture. Current operations have one shared description covering
-all supported argument forms; methods with different behaviour should receive
-signature-specific documentation when introduced.
+undocumented fixture. Operations document their supported argument forms and shared semantics;
+methods with different behaviour have signature-specific help where needed.
 
 [docs/python_parity.toml](docs/python_parity.toml) maps each public operation to
 its Python equivalent, records intentional differences, and gives its core
@@ -1243,3 +1242,67 @@ is a quiet no-op. Both mutators return the parent molecule; Python instead retur
 a Boolean change status for individual removal. Invalid atom IDs raise
 `BoundsError`. Empty molecules return zero centres and typed empty arrays.
 Double-bond directional information is preserved by individual centre removal.
+
+## Element counts and hydrogen operations
+
+```julia
+natoms(m, "C")                    # Counts explicit carbon atoms, including labels.
+natoms(m, 7)                      # Explicit nitrogen count.
+exact_mass(m)                     # Native monoisotopic element-mass sum.
+organic_only(m)
+non_organic_atom_count(m)
+is_organic(m, 0)                  # Also accepts AtomView.
+is_halogen(m, 0)                  # Also accepts AtomView.
+
+lipinski_num_h_donors(m)           # Historical sum of N/O-attached hydrogens.
+lipinski_num_h_acceptors(m)        # Historical N + O atom count.
+rdkit_num_h_donors(m)              # Refined donor-site count.
+rdkit_num_h_acceptors(m)           # Refined acceptor-site count.
+
+implicit_hydrogens_known(m)        # Owned Vector{Bool}; sticky flags, not cache status.
+make_implicit_hydrogens_explicit!(m)
+remove_explicit_hydrogens!(m)
+```
+
+Element counts do not count implicit hydrogens as separate atoms. Unknown element
+symbols raise `ArgumentError`; an absent atomic number counts zero. Native
+organic/halogen classifications are retained. The organic flag is neither a
+carbon-presence test nor the inverse of a metal flag.
+
+`exact_mass` matches LillyMol Python: it sums native monoisotopic element masses,
+including implicit H and all fragments, **ignoring isotope labels**. It has no
+formal-charge electron-mass correction. This differs from RDKit's treatment of
+isotopically specified atoms. Native unsupported-mass handling is retained.
+
+The historical Lipinski functions intentionally retain simple definitions: NH2
+contributes two to the donor count, and every N/O atom contributes to the acceptor
+count. The `rdkit_num_h_*` functions instead count refined sites with native
+functional-group/charge handling. They use LillyMol chemistry without importing
+RDKit; aromaticity-model differences can remain.
+
+Hydrogen expansion appends real hydrogen atoms using native stereo and coordinate
+handling. The optional atom argument limits expansion to one zero-based atom.
+Expansion of an already expanded or empty molecule is a successful no-op.
+Suppression preserves implicit-H/stereo information and retains isotope-labelled,
+charged, bridging and other non-removable H atoms. This is deliberately distinct
+from Python's `RemoveHs` alias. Both mutators return the molecule and invalidate
+old views, embeddings and atom-indexed snapshots as structural edits.
+
+`implicit_hydrogens_known` inspects the native fixed/sticky flag; a computed H
+count does not imply a true flag. The scalar form accepts a zero-based atom or
+AtomView. Expert hydrogen-state operations are also available:
+
+```julia
+unset_all_implicit_hydrogen_information!(m, atom_id)  # Or omit ID for all atoms.
+remove_hydrogens_known_flag_to_fix_valence_errors!(m)
+```
+
+Clearing H information can change chemistry, including deliberately hydrogen-poor
+bracket atoms/radicals; it is not merely discarding a harmless cache. The repair
+function clears flags only where the native heuristic resolves a valence error.
+The wrappers invalidate molecule caches after changes to prevent stale SMILES or
+symmetry data. Neither operation is general chemical standardisation.
+
+For an example combining host-language logic and native chemistry, see the
+[fraction-sp3-carbon benchmark](benchmarks/README.md), comparing Julia/LillyMol,
+Python/LillyMol and Python/RDKit.

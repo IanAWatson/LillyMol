@@ -162,10 +162,10 @@ notes = "Use are_bonded(parent, atom_number(view), other); no AtomView overload 
 class = "Atom"
 name = "is_organic"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "is_organic"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Checked molecule/index or AtomView accessor."
 
 [[member]]
 class = "Atom"
@@ -459,10 +459,10 @@ notes = "Not yet exposed; review in the graph batch."
 class = "Molecule"
 name = "AddHs"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "omitted"
+julia = "make_implicit_hydrogens_explicit!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Compatibility alias spelling omitted; use make_implicit_hydrogens_explicit!."
 
 [[member]]
 class = "Molecule"
@@ -1179,10 +1179,10 @@ notes = "Use length(m) == 0, or isempty after iteration; no separate exported sp
 class = "Molecule"
 name = "exact_mass"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "exact_mass"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Native isotope labels ignored, no electron-mass correction; unsupported masses return zero. This is not RDKit isotope-specific mass."
 
 [[member]]
 class = "Molecule"
@@ -1332,10 +1332,10 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Molecule"
 name = "implicit_hydrogens_known"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "implicit_hydrogens_known"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Flag means fixed count, not merely computed; scalar, AtomView and native bulk forms."
 
 [[member]]
 class = "Molecule"
@@ -1395,19 +1395,19 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Molecule"
 name = "is_halogen"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "is_halogen"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Checked molecule/index or AtomView accessor."
 
 [[member]]
 class = "Molecule"
 name = "is_organic"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "is_organic"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Checked molecule/index or AtomView accessor."
 
 [[member]]
 class = "Molecule"
@@ -1503,19 +1503,19 @@ notes = "Not yet exposed; review in the rings batch."
 class = "Molecule"
 name = "lipinski_num_h_acceptors"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "lipinski_num_h_acceptors"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "No refined acceptor exclusions."
 
 [[member]]
 class = "Molecule"
 name = "lipinski_num_h_donors"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "lipinski_num_h_donors"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Counts hydrogens, not donor sites; NH2 contributes two."
 
 [[member]]
 class = "Molecule"
@@ -1548,10 +1548,10 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Molecule"
 name = "make_implicit_hydrogens_explicit"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "make_implicit_hydrogens_explicit!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Whole-molecule and selected-atom forms; native coordinate/stereo updates apply; structural edit invalidates old indices/views."
 
 [[member]]
 class = "Molecule"
@@ -1593,10 +1593,10 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Molecule"
 name = "natoms"
 overloads = 3
-status = "partial"
+status = "implemented"
 julia = "natoms"
 group = "chemical properties"
-notes = "Total atom count is exposed; Python element-number and element-symbol counting overloads remain deferred."
+notes = "Total and element-number/symbol counting are exposed. Only explicit atoms count; labels do not change element identity."
 
 [[member]]
 class = "Molecule"
@@ -1638,10 +1638,10 @@ notes = "Independent of computed partial charges."
 class = "Molecule"
 name = "non_organic_atom_count"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "non_organic_atom_count"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Native count over explicit atoms."
 
 [[member]]
 class = "Molecule"
@@ -1746,10 +1746,10 @@ notes = "Not yet exposed; review in the objects and protocols batch."
 class = "Molecule"
 name = "organic_only"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "organic_only"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Native element flags, not a carbon-presence or metal test; empty input true."
 
 [[member]]
 class = "Molecule"
@@ -1791,19 +1791,19 @@ notes = "Not yet exposed; review in the identity and metadata batch."
 class = "Molecule"
 name = "rdkit_num_h_acceptors"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "rdkit_num_h_acceptors"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Native refined functional-group/charge exclusions, without RDKit dependency."
 
 [[member]]
 class = "Molecule"
 name = "rdkit_num_h_donors"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "rdkit_num_h_donors"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Native implementation without RDKit dependency; aromaticity-model differences can remain."
 
 [[member]]
 class = "Molecule"
@@ -1908,10 +1908,10 @@ notes = "Not yet exposed; review in the editing batch."
 class = "Molecule"
 name = "remove_explicit_hydrogens"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "remove_explicit_hydrogens!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Preserves isotope-labelled, charged, bridging/non-removable H; distinct from Python RemoveHs alias."
 
 [[member]]
 class = "Molecule"
@@ -1935,10 +1935,10 @@ notes = "Not yet exposed; review in the editing batch."
 class = "Molecule"
 name = "remove_hydrogens_known_flag_to_fix_valence_errors"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "remove_hydrogens_known_flag_to_fix_valence_errors!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Returns molecule for chaining instead of repair count; invalidates molecule caches when changed."
 
 [[member]]
 class = "Molecule"
@@ -2394,10 +2394,10 @@ notes = "Scalar and owned bulk forms; not a molecular unsaturation index."
 class = "Molecule"
 name = "unset_all_implicit_hydrogen_information"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "unset_all_implicit_hydrogen_information!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Python spelling accepts one atom; Julia also supports all atoms in one call and invalidates molecule caches after changes."
 
 [[member]]
 class = "Molecule"

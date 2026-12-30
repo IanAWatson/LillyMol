@@ -22,8 +22,8 @@ Statuses describe functionality rather than identical spelling:
 
 - **implemented:** a useful Julia equivalent exists; see its help for argument,
   return and ownership conventions.
-- **partial:** only a documented subset is available. For example, `natoms(m)`
-  exists but Python's element-counting overloads do not; bond snapshots expose
+- **partial:** only a documented subset is available. For example, atom-ID-list
+  removal is exposed but the per-atom flag-mask overload is not; bond snapshots expose
   endpoints and type but not the entire Python Bond API.
 - **deferred:** a gap to address in a later batch.
 - **omitted:** an intentional API difference, compatibility alias or internal
@@ -31,8 +31,8 @@ Statuses describe functionality rather than identical spelling:
   reconsidered, not an instruction never to implement the underlying capability.
 
 The inventory contains 271 distinct class/method names. It does not count each
-C++ overload as a separate capability. There are 127 implemented, 12 partial,
-107 deferred and 25 deliberately omitted entries. These counts show that broad
+C++ overload as a separate capability. There are 143 implemented, 11 partial,
+91 deferred and 26 deliberately omitted entries. These counts show that broad
 Python parity remains substantial work; they are not a performance comparison.
 
 ## Graph inspection
@@ -110,13 +110,17 @@ attachment order are not CIP R/S. These APIs inspect stored data, not actual
 stereogenicity or chirality perceived from coordinates. Double-bond stereo and
 additional chirality diagnostics remain separate work.
 
+Element counting, native exact mass, element classifications, historical and
+refined donor/acceptor counts, sticky hydrogen flags and explicit-H operations
+are now exposed. See [chemistry/hydrogen examples](../README.md#element-counts-and-hydrogen-operations).
+[The fraction-sp3-carbon benchmark](../benchmarks/README.md) exercises host-language
+logic mixed with native atom-property calls across both languages/toolkits.
+
 The next useful batches are:
 
 1. Remaining geometry: rotation, selected-atom transforms, alignment and dihedral scans.
 2. Additional chirality diagnostics and stereochemical/3D perception operations.
-3. Remaining chemical properties: element-counting overloads, hydrogen-state
-   flags, explicit hydrogen editing, organic/halogen classifications, exact mass,
-   and donor/acceptor counts.
+3. Remaining chemical diagnostics and preparation helpers, guided by the inventory.
 4. Remaining editing, ring, metadata, input/output and representation operations.
 
 Avoid a large mechanical port. Each batch should reuse the native implementation,

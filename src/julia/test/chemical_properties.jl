@@ -8,6 +8,7 @@ end
     m = chemical_molecule("CC(=O)N.C#N.[Na+].[Cl-]")
     @test atomic_numbers(m) == [6, 6, 8, 7, 6, 7, 11, 17]
     @test atomic_numbers(m) isa Vector{Int}
+    @test (@inferred atomic_numbers(m)) == [6, 6, 8, 7, 6, 7, 11, 17]
     @test atomic_symbol.(collect(m)) == ["C", "C", "O", "N", "C", "N", "Na", "Cl"]
     @test nbonds(m) == [1, 4, 2, 1, 3, 3, 0, 0]
     @test unsaturation(m) == [0, 1, 1, 0, 2, 2, 0, 0]
@@ -65,6 +66,7 @@ end
         m = chemical_molecule(text)
         before = unique_smiles(m)
         @test hybridization(m, atom) === expected
+        @test (@inferred hybridization(m)) == hybridization(m)
         @test hybridization(m) == [hybridization(m, i) for i in 0:natoms(m)-1]
         @test hybridization.(collect(m)) == hybridization(m)
         @test unique_smiles(m) == before

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <string>
 
 #include "jlcxx/array.hpp"
 #include "Molecule_Lib/bond_conjugation.h"
@@ -60,6 +61,49 @@ jl_value_t* Charges(Molecule& m, int method) {
 }  // namespace
 
 void BindJuliaChemicalProperties(jlcxx::Module& mod) {
+  mod.method("_natoms_atomic_number", [](const Molecule& m, int z) { return m.natoms(z); });
+  mod.method("_natoms_symbol", [](const Molecule& m, const std::string& symbol) {
+    const_IWSubstring token(symbol);
+    const Element* element = get_element_from_symbol_no_case_conversion(token);
+    return element == nullptr ? -1 : m.natoms(element);
+  });
+  mod.method("_exact_mass", [](const Molecule& m) { return static_cast<double>(m.exact_mass()); });
+  mod.method("_organic_only", [](const Molecule& m) { return m.organic_only() != 0; });
+  mod.method("_non_organic_atom_count", [](const Molecule& m) { return m.non_organic_atom_count(); });
+  mod.method("_is_organic", [](const Molecule& m, int atom) { return m.is_organic(atom) != 0; });
+  mod.method("_is_halogen", [](const Molecule& m, int atom) { return m.is_halogen(atom) != 0; });
+  mod.method("_lipinski_num_h_donors", [](Molecule& m) { return m.LipinskiNumHDonors(); });
+  mod.method("_lipinski_num_h_acceptors", [](const Molecule& m) { return m.LipinskiNumHAcceptors(); });
+  mod.method("_rdkit_num_h_donors", [](Molecule& m) { return m.RDKitNumHDonors(); });
+  mod.method("_rdkit_num_h_acceptors", [](Molecule& m) { return m.RDKitNumHAcceptors(); });
+  mod.method("_implicit_hydrogens_known", [](const Molecule& m, int atom) {
+    return m.implicit_hydrogens_known(atom) != 0;
+  });
+  mod.method("_implicit_hydrogens_known_values", [](Molecule& m) {
+    return Booleans(m.natoms(), [&](size_t a) { return m.implicit_hydrogens_known(a) != 0; });
+  });
+  mod.method("_unset_implicit_hydrogen_information", [](Molecule& m, int atom) {
+    if (atom >= 0) m.unset_all_implicit_hydrogen_information(atom);
+    else {
+      for (int i = 0; i < m.natoms(); ++i) m.unset_all_implicit_hydrogen_information(i);
+    }
+    // The native flag-clearing helper operates on Atom and does not invalidate
+    // Molecule caches. Clearing a sticky H count can change the chemical graph.
+    if (!m.empty()) m.invalidate_from_possibly_invalid_state();
+  });
+  mod.method("_repair_implicit_hydrogen_flags", [](Molecule& m) {
+    const int changed = m.remove_hydrogens_known_flag_to_fix_valence_errors();
+    if (changed) m.invalidate_from_possibly_invalid_state();
+    return changed;
+  });
+  mod.method("_make_implicit_hydrogens_explicit", [](Molecule& m, int atom) {
+    // Whole-molecule expansion returns the number added, so zero is also the
+    // successful no-op result. Distinguish that before interpreting failure.
+    const int hydrogens = atom < 0 ? m.implicit_hydrogens() : m.implicit_hydrogens(atom);
+    if (hydrogens == 0) return 1;
+    return atom < 0 ? m.make_implicit_hydrogens_explicit() : m.make_implicit_hydrogens_explicit(atom);
+  });
+  mod.method("_remove_explicit_hydrogens", [](Molecule& m) { return m.remove_explicit_hydrogens(); });
   mod.method("_atomic_symbol", [](const Molecule& m, int atom) {
     return m.atomic_symbol(atom).AsString();
   });

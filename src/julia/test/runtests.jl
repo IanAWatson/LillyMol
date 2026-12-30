@@ -59,3 +59,9 @@ include("geometry.jl")
 include("symmetry.jl")
 
 include("chirality.jl")
+
+include("chemistry.jl")
+
+include("benchmark_workloads.jl")
+
+include("graph_workloads.jl")

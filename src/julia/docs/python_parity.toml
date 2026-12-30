@@ -953,3 +953,87 @@ julia = "remove_chiral_centre_at_atom!"
 python = "Molecule.remove_chiral_centre_at_atom"
 summary = "Remove a stored chiral centre and return its parent molecule."
 notes = "Returns parent for chaining rather than Python Boolean; quiet no-op if no stored centre, checked atom ID."
+
+[[operation]]
+julia = "exact_mass"
+python = "Molecule.exact_mass"
+summary = "Return the native sum of monoisotopic element masses, including implicit H."
+notes = "Native isotope labels ignored, no electron-mass correction; unsupported masses return zero. This is not RDKit isotope-specific mass."
+
+[[operation]]
+julia = "organic_only"
+python = "Molecule.organic_only"
+summary = "Return whether every atom has the native organic-element flag."
+notes = "Native element flags, not a carbon-presence or metal test; empty input true."
+
+[[operation]]
+julia = "non_organic_atom_count"
+python = "Molecule.non_organic_atom_count"
+summary = "Count atoms whose elements lack the native organic flag."
+notes = "Native count over explicit atoms."
+
+[[operation]]
+julia = "is_organic"
+python = "Molecule.is_organic / Atom.is_organic"
+summary = "Return the native organic-element flag of a zero-based atom."
+notes = "Checked molecule/index or AtomView accessor."
+
+[[operation]]
+julia = "is_halogen"
+python = "Molecule.is_halogen"
+summary = "Return whether a zero-based atom is a halogen under the native definition."
+notes = "Checked molecule/index or AtomView accessor."
+
+[[operation]]
+julia = "lipinski_num_h_donors"
+python = "Molecule.lipinski_num_h_donors"
+summary = "Return the historical Lipinski sum of hydrogens attached to nitrogen and oxygen."
+notes = "Counts hydrogens, not donor sites; NH2 contributes two."
+
+[[operation]]
+julia = "lipinski_num_h_acceptors"
+python = "Molecule.lipinski_num_h_acceptors"
+summary = "Return the historical Lipinski nitrogen-plus-oxygen atom count."
+notes = "No refined acceptor exclusions."
+
+[[operation]]
+julia = "rdkit_num_h_donors"
+python = "Molecule.rdkit_num_h_donors"
+summary = "Return the native refined RDKit-style hydrogen-bond donor site count."
+notes = "Native implementation without RDKit dependency; aromaticity-model differences can remain."
+
+[[operation]]
+julia = "rdkit_num_h_acceptors"
+python = "Molecule.rdkit_num_h_acceptors"
+summary = "Return the native refined RDKit-style hydrogen-bond acceptor site count."
+notes = "Native refined functional-group/charge exclusions, without RDKit dependency."
+
+[[operation]]
+julia = "implicit_hydrogens_known"
+python = "Molecule.implicit_hydrogens_known"
+summary = "Return the native sticky implicit-hydrogen flag, or an owned array of all flags."
+notes = "Flag means fixed count, not merely computed; scalar, AtomView and native bulk forms."
+
+[[operation]]
+julia = "unset_all_implicit_hydrogen_information!"
+python = "Molecule.unset_all_implicit_hydrogen_information"
+summary = "Discard fixed/computed implicit-hydrogen information and return m."
+notes = "Python spelling accepts one atom; Julia also supports all atoms in one call and invalidates molecule caches after changes."
+
+[[operation]]
+julia = "remove_hydrogens_known_flag_to_fix_valence_errors!"
+python = "Molecule.remove_hydrogens_known_flag_to_fix_valence_errors"
+summary = "Clear fixed H flags only where doing so resolves a native valence error."
+notes = "Returns molecule for chaining instead of repair count; invalidates molecule caches when changed."
+
+[[operation]]
+julia = "make_implicit_hydrogens_explicit!"
+python = "Molecule.make_implicit_hydrogens_explicit"
+summary = "Add explicit hydrogen atoms using native hydrogen expansion and return m."
+notes = "Whole-molecule and selected-atom forms; native coordinate/stereo updates apply; structural edit invalidates old indices/views."
+
+[[operation]]
+julia = "remove_explicit_hydrogens!"
+python = "Molecule.remove_explicit_hydrogens"
+summary = "Suppress removable explicit hydrogens with native H-count/stereo preservation."
+notes = "Preserves isotope-labelled, charged, bridging/non-removable H; distinct from Python RemoveHs alias."

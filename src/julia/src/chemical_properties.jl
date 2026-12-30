@@ -20,7 +20,7 @@ Return an owned array of atomic numbers in native atom order.
 Entry i+1 describes zero-based atom i. An empty molecule gives an empty array.
 The entire array is produced in one native call.
 """
-atomic_numbers(m::Molecule) = _atomic_numbers(m)
+atomic_numbers(m::Molecule) = _atomic_numbers(m)::Vector{Int}
 
 """
     isotopes(m::Molecule) -> Vector{UInt32}
@@ -123,7 +123,7 @@ call and returns an owned array. Invalid atom identifiers raise `BoundsError`.
 hybridization(m::Molecule, atom::Integer) =
     _hybridization_symbols[_hybridization(m, _atom_index(m, atom)) + 1]
 hybridization(atom::AtomView) = hybridization(atom.molecule, atom.index)
-hybridization(m::Molecule) = Symbol[_hybridization_symbols[i+1] for i in _hybridizations(m)]
+hybridization(m::Molecule) = Symbol[_hybridization_symbols[i+1] for i in (_hybridizations(m)::Vector{Int})]
 
 """
     bond_conjugation(m::Molecule) -> Vector{Bool}

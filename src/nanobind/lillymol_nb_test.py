@@ -2148,9 +2148,12 @@ query {
 
         sorted_mol = lillymol.MolFromSmiles("OCN sort")
         self.assertIsNone(sorted_mol.sort_atoms([2, 1, 0]))
-        self.assertEqual(sorted_mol.atomic_numbers(), [8, 6, 7])
+        self.assertEqual(sorted_mol.atomic_numbers(), [7, 6, 8])
         with self.assertRaises(Exception):
             sorted_mol.sort_atoms([1, 2])
+        tied = lillymol.MolFromSmiles("OCN")
+        tied.sort_atoms([1, 0, 1])
+        self.assertEqual(tied.atomic_numbers(), [6, 8, 7])
 
         moved = lillymol.MolFromSmiles("OCC move")
         self.assertEqual(moved.move_to_end_of_connection_table(8), 1)

@@ -236,3 +236,192 @@ subset name/hydrogen/stereochemistry behaviour applies; no value copies cross
 the language boundary. Returned molecules remain valid after parent destruction.
 """
 create_components(m::Molecule) = _create_components(m)
+
+export delete_fragment!, delete_all_fragments_except!, remove_fragment_containing_atom!
+export reduce_to_largest_fragment!, renumber_atoms!, sort_atoms!, move_to_end_of_connection_table!
+export scaffold, to_scaffold!, change_to_graph_form!, to_graph!
+
+function _fragment_index(m::Molecule, fragment::Integer)
+    fragment isa Bool && throw(ArgumentError("fragment identifier must not be Bool"))
+    0 <= fragment < number_fragments(m) || throw(BoundsError(m,fragment))
+    return Int32(fragment)
+end
+
+"""
+    delete_fragment!(m::Molecule, fragment::Integer)
+
+Delete a zero-based connected component and return m.
+Deleting the sole fragment empties the molecule. Invalid fragment IDs raise
+`BoundsError`; Bool is rejected. Surviving atoms retain relative order but IDs
+and fragment numbers can change. Discard views, embeddings and snapshots.
+Python also calls this remove_fragment; Julia exposes one spelling.
+"""
+function delete_fragment!(m::Molecule, fragment::Integer)
+    _delete_fragment(m,_fragment_index(m,fragment)) > 0 || error("native fragment deletion failed")
+    return m
+end
+
+"""
+    delete_all_fragments_except!(m::Molecule, fragment::Integer)
+
+Keep one zero-based connected component and return m.
+Invalid fragment IDs raise `BoundsError`; Bool is rejected. Keeping fragment
+zero of a single-component molecule is a no-op, unlike Python's ValueError.
+Empty molecules have no valid fragment ID. This structural edit can change atom
+and fragment IDs; discard views, embeddings and old snapshots.
+"""
+function delete_all_fragments_except!(m::Molecule, fragment::Integer)
+    _keep_fragment(m,_fragment_index(m,fragment))
+    return m
+end
+
+"""
+    remove_fragment_containing_atom!(m::Molecule, atom::Integer)
+
+Remove the connected component containing a zero-based atom and return m.
+Matches the native/Python convention of doing nothing for a sole component.
+Use `delete_fragment!` if that component should be deleted too. Invalid atom
+IDs raise `BoundsError`. On removal, atom/fragment IDs can change; discard
+views, embeddings and snapshots. No diagnostic is emitted for the no-op case.
+"""
+function remove_fragment_containing_atom!(m::Molecule, atom::Integer)
+    _remove_fragment_containing_atom(m,_atom_index(m,atom))
+    return m
+end
+
+"""
+    reduce_to_largest_fragment!(m::Molecule)
+
+Keep the component with most explicit atoms and return m.
+Implicit H does not count; explicit isotope-labelled H does. Ties select the
+first native component. Empty and single-component molecules are no-ops.
+Unlike the careful variant, no organic-fragment preference is applied.
+Atom/fragment IDs can change; discard views, embeddings and old snapshots.
+"""
+function reduce_to_largest_fragment!(m::Molecule)
+    _reduce_to_largest_fragment(m)
+    return m
+end
+
+function _int32_atom_values(m::Molecule, values::AbstractVector{<:Integer})
+    length(values) == natoms(m) || throw(ArgumentError("one value is required per atom"))
+    all(v -> !(v isa Bool) && typemin(Int32) <= v <= typemax(Int32),values) ||
+        throw(ArgumentError("values must be integers fitting Int32, excluding Bool"))
+    return Int32[v for v in values]
+end
+
+"""
+    renumber_atoms!(m::Molecule, destinations::AbstractVector{<:Integer})
+
+Reorder atoms using a validated old-ID to new-ID permutation and return m.
+Entry old+1 gives the new zero-based ID of old. It is not a list of old IDs in
+new order. Requires each ID 0:natoms(m)-1 exactly once, excluding Bool. All input
+is checked before mutation, with `ArgumentError` on invalid mappings. Empty input
+is valid for an empty molecule. Properties/coordinates move with atoms; native
+bond/chirality renumbering applies. Discard all old views, embeddings and IDs.
+"""
+function renumber_atoms!(m::Molecule, destinations::AbstractVector{<:Integer})
+    mapping = _int32_atom_values(m,destinations)
+    sort(mapping) == collect(Int32(0):Int32(natoms(m)-1)) ||
+        throw(ArgumentError("destinations must be a permutation of zero-based atom IDs"))
+    _renumber_atoms(m,mapping) != 0 || error("native atom renumbering failed")
+    return m
+end
+
+"""
+    sort_atoms!(m::Molecule, keys::AbstractVector{<:Integer})
+
+Sort atoms by ascending per-atom integer keys and return m.
+Ties retain original atom order. Keys are not destination IDs and need not be
+unique. Requires one signed Int32-range key per atom, excluding Bool; all are
+validated before mutation. Empty arrays and noncontiguous views are accepted.
+Properties/coordinates move with atoms using native renumbering. Discard old
+views, embeddings, atom IDs and snapshots after sorting.
+"""
+function sort_atoms!(m::Molecule, keys::AbstractVector{<:Integer})
+    values = _int32_atom_values(m,keys)
+    _sort_atoms(m,values) != 0 || error("native atom sort failed")
+    return m
+end
+
+"""
+    move_to_end_of_connection_table!(m::Molecule, atomic_number::Integer)
+
+Move all atoms of an element to the end, preserving relative order, and return m.
+The element number must be registered and nonnegative, excluding Bool. No atoms
+are added or removed. Absent elements and empty molecules are no-ops. Uses native
+connection-table movement; discard old views, embeddings, IDs and snapshots.
+"""
+function move_to_end_of_connection_table!(m::Molecule, number)
+    _move_to_end(m,_element_number(number))
+    return m
+end
+
+"""
+    to_scaffold!(m::Molecule)
+
+Remove native sidechains while retaining ring/linker scaffold atoms and return m.
+Matches Python's scaffold definition: terminal double-bonded atoms directly
+attached to the retained scaffold are kept. All components are considered.
+Acyclic molecules are unchanged rather than becoming empty. When rings are
+present, disconnected acyclic components can be removed too. This is not a
+canonical scaffold grouping algorithm; element, ring and bond distinctions are
+retained. Atom IDs can change; discard views, embeddings and snapshots.
+"""
+function to_scaffold!(m::Molecule)
+    _to_scaffold(m)
+    return m
+end
+
+"""
+    scaffold(m::Molecule) -> Molecule
+
+Return an independently owned molecule containing the native ring/linker scaffold.
+Uses the same terminal-double-bond retention as `to_scaffold!`. Acyclic input
+returns a copy unchanged. Parent atom IDs, views and properties remain valid.
+Native molecule-copy name/user-data policies apply. No molecule value is copied
+through the language boundary; Julia owns the returned native object.
+"""
+scaffold(m::Molecule) = _scaffold(m)
+
+"""
+    change_to_graph_form!(m::Molecule)
+
+Convert to the legacy default native graph form and return m.
+Retains element identities, reduces bond orders, removes explicit H (including
+labelled H), isotope labels and stereochemical markings, and generally clears
+charges except tetraconnected nitrogen. Native global triple-bond settings apply.
+This deliberately broadens structural equivalence and is not standardisation or
+an all-carbon skeleton. Atom IDs and chemistry can change; discard old views,
+embeddings and snapshots. Use `to_graph!` for explicit per-call controls.
+"""
+function change_to_graph_form!(m::Molecule)
+    _change_to_graph_form(m)
+    return m
+end
+
+"""
+    to_graph!(m::Molecule; preserve_triple_bonds=false, all_atoms_carbon=false,
+              remove_chiral_centres=true, remove_directional_bonds=true,
+              preserve_cc_double_bonds_saturated=false,
+              preserve_cc_double_bonds_no_heteroatoms=false)
+
+Convert to native graph form with per-call Mol2Graph controls and return m.
+All keywords are Bool. Native bond-preservation heuristics apply; the C=C options
+are heuristic controls, not SMARTS patterns. Defaults reduce bond orders, clear
+isotopes and implicit-H flags, remove all explicit H, clear most formal charges,
+and remove tetrahedral/directional stereo. Tetraconnected N retains its charge
+unless all atoms are converted to carbon. No global settings are changed.
+This broadens structural equivalence and can change atom IDs; discard views,
+embeddings and snapshots. Molecule name is retained. There is no Julia config
+object; the chemically effective Mol2Graph controls are keyword arguments.
+"""
+function to_graph!(m::Molecule; preserve_triple_bonds::Bool=false, all_atoms_carbon::Bool=false,
+                   remove_chiral_centres::Bool=true, remove_directional_bonds::Bool=true,
+                   preserve_cc_double_bonds_saturated::Bool=false,
+                   preserve_cc_double_bonds_no_heteroatoms::Bool=false)
+    _to_graph(m,preserve_triple_bonds,all_atoms_carbon,remove_chiral_centres,
+              remove_directional_bonds,preserve_cc_double_bonds_saturated,
+              preserve_cc_double_bonds_no_heteroatoms)
+    return m
+end

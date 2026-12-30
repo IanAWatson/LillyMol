@@ -196,7 +196,7 @@ notes = "Julia uses free functions and zero-based atom identifiers; mutating fun
 julia = "set_isotopes!"
 python = "Molecule.set_isotopes"
 summary = "Set one isotope label on a collection of zero-based atoms in one native call."
-notes = "Julia uses free functions and zero-based atom identifiers; mutating functions end in ! and return the molecule."
+notes = "Uniform labels for an atom selection or validated per-atom UInt32 arrays. Noncontiguous views accepted; maps unchanged."
 
 [[operation]]
 julia = "set_formal_charge!"
@@ -1175,3 +1175,69 @@ julia = "reset_atom_map_numbers!"
 python = "Molecule.reset_atom_map_numbers"
 summary = "Clear all atom maps using the native reset operation and return m."
 notes = "Native reset may clear unnecessary fixed-H flags; isotope labels and atom ordering preserved."
+
+[[operation]]
+julia = "delete_fragment!"
+python = "Molecule.delete_fragment / remove_fragment"
+summary = "Delete a zero-based connected component and return m."
+notes = "One Julia spelling; deleting the sole component is allowed. Fragment IDs validated before mutation."
+
+[[operation]]
+julia = "delete_all_fragments_except!"
+python = "Molecule.delete_all_fragments_except"
+summary = "Keep one zero-based connected component and return m."
+notes = "Valid single-component selection is a no-op instead of Python ValueError."
+
+[[operation]]
+julia = "remove_fragment_containing_atom!"
+python = "Molecule.remove_fragment_containing_atom"
+summary = "Remove the connected component containing a zero-based atom and return m."
+notes = "Native sole-component no-op retained; checked atom IDs."
+
+[[operation]]
+julia = "reduce_to_largest_fragment!"
+python = "Molecule.reduce_to_largest_fragment"
+summary = "Keep the component with most explicit atoms and return m."
+notes = "First input component wins ties. Careful organic-preference selection remains a separate operation."
+
+[[operation]]
+julia = "renumber_atoms!"
+python = "Molecule.renumber_atoms"
+summary = "Reorder atoms using a validated old-ID to new-ID permutation and return m."
+notes = "Checks complete mapping before native mutation; not a new-order list."
+
+[[operation]]
+julia = "sort_atoms!"
+python = "Molecule.sort_atoms"
+summary = "Sort atoms by ascending per-atom integer keys and return m."
+notes = "Stable ties; signed Int32 keys. Python direction fixed to agree with its documented ascending behaviour."
+
+[[operation]]
+julia = "move_to_end_of_connection_table!"
+python = "Molecule.move_to_end_of_connection_table"
+summary = "Move all atoms of an element to the end, preserving relative order, and return m."
+notes = "Registered nonnegative element numbers; native connection-table movement."
+
+[[operation]]
+julia = "to_scaffold!"
+python = "Molecule.to_scaffold"
+summary = "Remove native sidechains while retaining ring/linker scaffold atoms and return m."
+notes = "Shared native overload preserves terminal double-bonded atoms; legacy C++ no-argument semantics unchanged."
+
+[[operation]]
+julia = "scaffold"
+python = "Molecule.scaffold"
+summary = "Return an independently owned molecule containing the native ring/linker scaffold."
+notes = "Uses a native copy with direct Julia ownership; same retention policy as Python."
+
+[[operation]]
+julia = "change_to_graph_form!"
+python = "Molecule.change_to_graph_form"
+summary = "Convert to the legacy default native graph form and return m."
+notes = "Broad equivalence changes, explicit H and isotope/stereo removal documented; native global triple setting retained."
+
+[[operation]]
+julia = "to_graph!"
+python = "Molecule.to_graph"
+summary = "Convert to native graph form with per-call Mol2Graph controls and return m."
+notes = "Bool keyword arguments replace a config object. Effective chemistry controls exposed, without changing globals."

@@ -1289,6 +1289,8 @@ class __attribute__((visibility("default"))) Molecule : protected resizable_arra
 
   // Convert to scaffold form.
   int ToScaffold();
+  // Optionally retain terminal double-bonded atoms attached directly to the scaffold.
+  int ToScaffold(bool keep_terminal_double_bonded_atoms);
 
   int change_to_graph_form();
   int change_to_graph_form(const Mol2Graph&);

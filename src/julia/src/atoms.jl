@@ -166,3 +166,20 @@ function set_formal_charge!(m::Molecule, atom::Integer, charge)
     _set_formal_charge(m, index, Int32(charge))
     return m
 end
+
+"""
+    set_isotopes!(m::Molecule, labels::AbstractVector{<:Integer})
+
+Assign one UInt32 isotope label per atom in one native call and return m.
+Labels follow current native atom order; entry i+1 describes zero-based atom i.
+Zero clears a label. Length and every label are validated before any mutation.
+Empty labels are valid only for an empty molecule. Noncontiguous array views
+are accepted and copied into contiguous storage. Atom IDs and atom maps are
+unchanged, and SMILES is invalidated by the native isotope setters.
+"""
+function set_isotopes!(m::Molecule, labels::AbstractVector{<:Integer})
+    length(labels) == natoms(m) || throw(ArgumentError("one isotope label is required per atom"))
+    values = UInt32[_isotope_value(label) for label in labels]
+    _set_isotope_array(m,values)
+    return m
+end

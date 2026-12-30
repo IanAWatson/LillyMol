@@ -31,8 +31,8 @@ Statuses describe functionality rather than identical spelling:
   reconsidered, not an instruction never to implement the underlying capability.
 
 The inventory contains 271 distinct class/method names. It does not count each
-C++ overload as a separate capability. There are 164 implemented, 11 partial,
-70 deferred and 26 deliberately omitted entries. These counts show that broad
+C++ overload as a separate capability. There are 177 implemented, 10 partial,
+58 deferred and 26 deliberately omitted entries. These counts show that broad
 Python parity remains substantial work; they are not a performance comparison.
 
 ## Graph inspection
@@ -83,9 +83,9 @@ native `copy`/`deepcopy`, names, basic atom/bond edits, validated atom-ID-list
 removal, induced subsets, fragment extraction and molecule addition. See
 [factory and editing examples](../README.md#smiles-factories-copying-and-molecular-editing).
 The bulk factory uses `nothing` for invalid entries instead of Python's empty
-molecules. Some editing features remain deferred, including atom reordering,
-fragment deletion. The atom-mask overload of
-Python `remove_atoms` is also still deferred.
+molecules. Fragment deletion/selection, atom reordering, scaffold extraction and native
+graph conversion are also available, including per-atom UInt32 isotope arrays.
+The atom-mask overload of Python `remove_atoms` remains deferred.
 
 The geometry batch now exposes native Julia 3 × N Float32 coordinate arrays,
 checked coordinate edits, a Float64 centroid vector, whole-molecule translation,
@@ -128,9 +128,15 @@ See [representation examples](../README.md#smiles-smarts-and-atom-maps). Canonic
 Kekule output uses a copy because its native implementation rebuilds the receiver;
 SMARTS uses separate output state to preserve ordinary SMILES caches.
 
+Preparation now covers validated fragment selection/deletion, explicit-atom
+largest-component selection, atom permutations/stable sorting, element movement,
+scaffold copies/in-place extraction and default/configurable graph reduction.
+The graph controls are typed keywords rather than a Mol2Graph object. See
+[preparation examples](../README.md#fragment-editing-reordering-scaffolds-and-graph-form).
+
 The next useful batches are:
 
-1. Remaining editing/preparation and full bond inspection.
+1. Full bond inspection and remaining specialised editing helpers.
 2. Metadata and chemical diagnostics, guided by the inventory.
 3. Remaining geometry and stereochemical/3D perception operations.
 

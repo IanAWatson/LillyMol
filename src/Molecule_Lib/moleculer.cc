@@ -2577,6 +2577,11 @@ Molecule::LargestRingSize() {
 
 int
 Molecule::ToScaffold() {
+  return ToScaffold(false);
+}
+
+int
+Molecule::ToScaffold(bool keep_terminal_double_bonded_atoms) {
   if (_number_elements <= 3) {
     return 0;
   }
@@ -2588,6 +2593,19 @@ Molecule::ToScaffold() {
   if (std::count(spinach.get(), spinach.get() + _number_elements, 0) ==
       _number_elements) {
     return 0;
+  }
+
+  if (keep_terminal_double_bonded_atoms) {
+    for (int i = 0; i < _number_elements; ++i) {
+      const Atom& atom = *_things[i];
+      if (atom.ncon() != 1) {
+        continue;
+      }
+      const Bond* bond = atom[0];
+      if (bond->is_double_bond() && spinach[bond->other(i)] == 0) {
+        spinach[i] = 0;
+      }
+    }
   }
 
   return remove_atoms(spinach.get(), 1);

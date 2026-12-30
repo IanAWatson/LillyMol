@@ -4,6 +4,7 @@
 #include <memory>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 #include <unordered_map>
 
@@ -15,10 +16,47 @@
 #include "Foundational/data_source/iwstring_data_source.h"
 
 #include "molecule.h"
+#include "mol2graph.h"
 #include "moleculeio.h"
 #include "path.h"
 
 namespace {
+
+TEST(TestPreparation, ScaffoldTerminalDoubleBondOption) {
+  Molecule original;
+  ASSERT_TRUE(original.build_from_smiles("O=C1CCCCC1"));
+  Molecule legacy(original);
+  EXPECT_EQ(legacy.ToScaffold(), 1);
+  EXPECT_EQ(legacy.natoms(), 6);
+  Molecule retained(original);
+  EXPECT_EQ(retained.ToScaffold(true), 0);
+  EXPECT_EQ(retained.natoms(), 7);
+  EXPECT_EQ(retained.unique_smiles(), original.unique_smiles());
+  ASSERT_TRUE(retained.build_from_smiles("CCc1ccccc1"));
+  EXPECT_EQ(retained.ToScaffold(true), 2);
+  EXPECT_EQ(retained.natoms(), 6);
+  ASSERT_TRUE(retained.build_from_smiles("CCO"));
+  EXPECT_EQ(retained.ToScaffold(true), 0);
+  EXPECT_EQ(retained.natoms(), 3);
+}
+
+TEST(TestPreparation, GraphDoubleBondPreservationChecksEndpoints) {
+  for (const auto& [smiles, expected] :
+       {std::pair<const char*, int>{"OCCCC=C", 1},
+        {"CCCC(Cl)=CC", 0}, {"CCCCC=C", 1}}) {
+    Molecule m;
+    ASSERT_TRUE(m.build_from_smiles(smiles));
+    Mol2Graph options;
+    options.set_preserve_cc_double_bonds_no_heteroatoms(1);
+    ASSERT_TRUE(m.change_to_graph_form(options));
+    int double_bonds = 0;
+    for (const Bond* bond : m.bond_list()) {
+      double_bonds += bond->is_double_bond() != 0;
+    }
+    EXPECT_EQ(double_bonds, expected) << smiles;
+  }
+}
+
 
 using testing::UnorderedElementsAreArray;
 using testing::FloatNear;

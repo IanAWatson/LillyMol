@@ -291,7 +291,7 @@ Molecule::_double_bond_needs_changing_for_graph_form(const Bond & b,
     if (! _all_connections_saturated(b.a2(), b.a1()))    // must be changed
       return 1;
 
-    if (attached_heteroatom_count(b.a1() > 0) || attached_heteroatom_count(b.a2() > 0))
+    if (attached_heteroatom_count(b.a1()) > 0 || attached_heteroatom_count(b.a2()) > 0)
       return 1;
 
     return 0;

@@ -160,36 +160,7 @@ SetCoordinatesNumpy(Molecule& mol, FloatNumpyArray1D coords) {
 
 int
 ToScaffoldInPlace(Molecule& mol) {
-  const int matoms = mol.natoms();
-  if (matoms <= 3) {
-    return 0;
-  }
-  if (mol.nrings() == 0) {
-    return 0;
-  }
-
-  std::unique_ptr<int[]> spinach = std::make_unique<int[]>(matoms);
-  mol.identify_spinach(spinach.get());
-  if (std::count(spinach.get(), spinach.get() + matoms, 0) == matoms) {
-    return 0;
-  }
-
-  for (int i = 0; i < matoms; ++i) {
-    const Atom& atom = mol[i];
-    if (atom.ncon() != 1) {
-      continue;
-    }
-    const Bond* bond = atom[0];
-    if (!bond->is_double_bond()) {
-      continue;
-    }
-    const atom_number_t other = bond->other(i);
-    if (spinach[other] == 0) {
-      spinach[i] = 0;
-    }
-  }
-
-  return mol.remove_atoms(spinach.get(), 1);
+  return mol.ToScaffold(true);
 }
 
 Molecule
@@ -1133,7 +1104,7 @@ BindMolecule(nb::module_& m) {
              if (static_cast<int>(order.size()) != mol.natoms()) {
                throw std::invalid_argument("sort_atoms requires one value per atom");
              }
-             static constexpr int kAscending = 1;
+             static constexpr int kAscending = -1;
              mol.sort(order.data(), kAscending);
            },
            nb::arg("order"), "Sort atoms by ascending values in order")

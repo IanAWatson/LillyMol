@@ -55,6 +55,9 @@ void BindJuliaAtoms(jlcxx::Module& mod) {
   mod.method("_set_isotopes", [](Molecule& m, jlcxx::ArrayRef<int32_t> atoms, uint32_t label) {
     for (int32_t atom : atoms) m.set_isotope(atom, label);
   });
+  mod.method("_set_isotope_array", [](Molecule& m, jlcxx::ArrayRef<uint32_t> values) {
+    for (int i = 0; i < m.natoms(); ++i) m.set_isotope(i, values[i]);
+  });
   mod.method("_set_formal_charge", [](Molecule& m, int atom, int charge) { m.set_formal_charge(atom, charge); });
   mod.method("_connections", &Connections);
   mod.method("_bonds", &Bonds);

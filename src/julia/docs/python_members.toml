@@ -1008,10 +1008,10 @@ notes = "Owned Vector{Float64}; Python returns Float32 Coordinates. Both accumul
 class = "Molecule"
 name = "change_to_graph_form"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "change_to_graph_form!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Native legacy graph reduction; retains element distinctions, with broad equivalence changes documented."
 
 [[member]]
 class = "Molecule"
@@ -1107,19 +1107,19 @@ notes = "Not yet exposed; review in the rings batch."
 class = "Molecule"
 name = "delete_all_fragments_except"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "delete_all_fragments_except!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Checked component selection; retaining the sole component is a no-op instead of Python ValueError."
 
 [[member]]
 class = "Molecule"
 name = "delete_fragment"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "delete_fragment!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Checked zero-based component deletion; sole component can be deleted. Returns m."
 
 [[member]]
 class = "Molecule"
@@ -1575,10 +1575,10 @@ notes = "Julia returns nothing when no connected distinct pair exists; Python re
 class = "Molecule"
 name = "move_to_end_of_connection_table"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "move_to_end_of_connection_table!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Stable native element movement with validated registered atomic number; returns m."
 
 [[member]]
 class = "Molecule"
@@ -1809,10 +1809,10 @@ notes = "Native implementation without RDKit dependency; aromaticity-model diffe
 class = "Molecule"
 name = "reduce_to_largest_fragment"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "reduce_to_largest_fragment!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Native largest explicit-atom component; first tie, without organic preference. Returns m."
 
 [[member]]
 class = "Molecule"
@@ -1917,19 +1917,19 @@ notes = "Preserves isotope-labelled, charged, bridging/non-removable H; distinct
 class = "Molecule"
 name = "remove_fragment"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "delete_fragment!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Equivalent functionality via the single Julia delete_fragment! spelling."
 
 [[member]]
 class = "Molecule"
 name = "remove_fragment_containing_atom"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "remove_fragment_containing_atom!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Checked zero-based atom; native convention retains sole component, without diagnostics. Returns m."
 
 [[member]]
 class = "Molecule"
@@ -1962,10 +1962,10 @@ notes = "Not yet exposed; review in the editing batch."
 class = "Molecule"
 name = "renumber_atoms"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "renumber_atoms!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Validated old-ID to new-ID permutation; properties and coordinates move natively."
 
 [[member]]
 class = "Molecule"
@@ -2070,10 +2070,10 @@ notes = "Bool scalar or Vector{Bool}; AtomView supported."
 class = "Molecule"
 name = "scaffold"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "scaffold"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Independent Julia-owned native copy, retaining terminal double-bonded atoms like Python."
 
 [[member]]
 class = "Molecule"
@@ -2160,10 +2160,10 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Molecule"
 name = "set_isotopes"
 overloads = 3
-status = "partial"
+status = "implemented"
 julia = "set_isotopes!"
 group = "editing"
-notes = "Uniform label assignment to selected atoms is supported; Python per-atom NumPy-array assignment remains deferred."
+notes = "Uniform selection or validated per-atom UInt32 arrays, including noncontiguous Julia views. All validation precedes mutation."
 
 [[member]]
 class = "Molecule"
@@ -2286,10 +2286,10 @@ notes = "Checked zero-based start atom, complete molecule, native shared-cache o
 class = "Molecule"
 name = "sort_atoms"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "sort_atoms!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Ascending signed Int32 keys with stable ties. Python direction corrected to match its documented behaviour."
 
 [[member]]
 class = "Molecule"
@@ -2322,19 +2322,19 @@ notes = "Not yet exposed; review in the identity and metadata batch."
 class = "Molecule"
 name = "to_graph"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "to_graph!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Chemically effective native Mol2Graph controls are typed Bool keywords rather than a separate Julia config object."
 
 [[member]]
 class = "Molecule"
 name = "to_scaffold"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "to_scaffold!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "In-place shared native scaffold overload retains terminal double-bonded atoms; returns m."
 
 [[member]]
 class = "Molecule"

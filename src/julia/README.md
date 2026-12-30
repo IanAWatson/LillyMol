@@ -1431,3 +1431,103 @@ structural equivalence rather than requiring matching random strings.
 ```sh
 ../run_julia.sh -e 'using Test,LillyMol; include("julia/test/representations.jl")'
 ```
+
+## Fragment editing, reordering, scaffolds and graph form
+
+```julia
+m = MolFromSmiles("CCO.[Na+]")
+delete_fragment!(m, 1)             # Zero-based component ID, leaving CCO
+reduce_to_largest_fragment!(m)     # Explicit atom count; first component wins ties
+# reduce_to_largest_fragment_carefully! uses the separate organic-preference heuristic.
+
+m = MolFromSmiles("C.CCO.O")
+delete_all_fragments_except!(m, 1) # Keep CCO; valid sole-component selection is a no-op
+remove_fragment_containing_atom!(m, 0) # Native convention: sole component stays
+# delete_fragment!(m, 0) would delete that sole component too.
+
+m = MolFromSmiles("OCN")
+renumber_atoms!(m, [2, 0, 1])     # Old atom 0 -> new 2; old 1 -> new 0; old 2 -> new 1
+atomic_numbers(m)                 # [6, 7, 8]
+sort_atoms!(m, [2, 1, 0])        # Ascending keys, not destination IDs; ties stable
+move_to_end_of_connection_table!(m, 8)
+set_isotopes!(m, UInt32[0, 13, 10000]) # One label per current atom, in one native call
+
+m = MolFromSmiles("CCc1ccccc1C(=O)O")
+core = scaffold(m)                # Independently owned; m unchanged
+to_scaffold!(m)                   # In place, retaining native ring/linker scaffold
+# Terminal double-bonded atoms directly on retained scaffold atoms are kept:
+smiles(scaffold(MolFromSmiles("O=C1CCCCC1"))) # Carbonyl oxygen remains
+
+m = MolFromSmiles("N#CC(=O)O")
+to_graph!(m; preserve_triple_bonds=true) # Keep the C#N bond; reduce the carbonyl
+change_to_graph_form!(m)                # Legacy default graph reduction
+```
+
+Fragment IDs are zero-based native connected-component labels. Invalid IDs
+raise `BoundsError`, and fragment IDs cannot be Bool. Fragment deletion and
+reordering can change atom and fragment IDs; discard views, embeddings and old
+snapshots afterwards. These mutators return the molecule rather than Python's
+native counts/status codes. Empty largest-fragment selection is harmless;
+explicit fragment selection on an empty molecule has no valid ID.
+
+`renumber_atoms!` requires an **old-ID to new-ID mapping**, a complete permutation
+of `0:natoms(m)-1`, validated before any mutation. `sort_atoms!` instead takes one
+signed Int32-range key per atom, sorts ascending and retains input order for
+ties. The Python binding's previously reversed direction has been corrected to
+match its documented ascending behaviour. Native atom/bond/chirality renumbering
+is used; coordinates, maps and isotope labels follow their atoms.
+
+Per-atom `set_isotopes!` checks the complete array, including UInt32 bounds,
+before changing any label. Noncontiguous Julia views are accepted. This is a
+second calling form alongside uniform labelling of selected atoms:
+`set_isotopes!(m, atom_ids, label)`. Atom-map numbers are independent of isotopes.
+
+Scaffold extraction follows Python's ring/linker definition and keeps terminal
+double-bonded atoms directly attached to it. Acyclic molecules remain unchanged;
+this is not a rule that maps acyclic structures to a shared empty scaffold.
+When some components contain rings, disconnected acyclic components are removed
+as sidechains too.
+The shared C++ implementation has an explicit retention option; existing
+no-argument C++ `ToScaffold()` behaviour remains unchanged. `scaffold(m)` copies
+natively and transfers ownership directly to Julia; `to_scaffold!` edits in place.
+
+Graph conversion **broadens structural equivalence**, removing distinctions
+that may be chemically important. It retains elements by default, reduces bond
+orders, removes explicit H (including isotopic H), clears isotope labels and
+fixed implicit-H flags, removes stereo markings and generally neutralises formal
+charges, with the native tetraconnected-N exception. It is not chemical
+standardisation or automatically an all-carbon skeleton. `change_to_graph_form!`
+uses the legacy native defaults, including its global triple-bond setting.
+
+`to_graph!` uses local native Mol2Graph settings, with Bool keywords:
+
+| Keyword | Default | Effect |
+|---|---|---|
+| `preserve_triple_bonds` | `false` | Keep triple bonds |
+| `all_atoms_carbon` | `false` | Convert surviving atoms to neutral carbon |
+| `remove_chiral_centres` | `true` | Remove stored tetrahedral centres |
+| `remove_directional_bonds` | `true` | Clear directional bond marks |
+| `preserve_cc_double_bonds_saturated` | `false` | Native C=C preservation heuristic based on saturated neighbours |
+| `preserve_cc_double_bonds_no_heteroatoms` | `false` | Additional exclusion for heteroatoms directly on C=C endpoints |
+
+The C=C controls use native heuristics, including their precedence when combined;
+they are not arbitrary substructure conditions. The no-heteroatom test now checks
+the actual double-bond endpoints, correcting an argument-placement error in the
+native implementation. In-place graph/scaffold operations retain the molecule name; scaffold copies
+follow the native name-copy policy. Recompute derived properties after edits; retaining stereo does not guarantee
+that transformed atoms remain stereogenic.
+
+Preparation regressions check fragment boundaries and tie selection, validation
+without partial mutation, preservation of isotope/map/coordinate correspondence
+and tetrahedral identity under permutations, stable ascending sorting, scaffold
+ownership, and default/configured graph chemistry. Native tests cover both the
+unchanged legacy scaffold definition and terminal-double-bond retention, plus
+the corrected C=C endpoint test. Python regressions cover the corrected ascending
+sort and stable ties. Fragment selection, scaffolds, default graph reduction and
+atom reordering were also compared on 112 molecules (12 fixtures plus 100 random
+collection records). The comparisons agreed; legacy staged Python sorting was
+adapted to ascending keys, and the rebuilt Python binding was checked separately.
+
+```sh
+../run_julia.sh -e 'using Test,LillyMol; include("julia/test/preparation.jl")'
+```

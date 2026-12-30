@@ -7,6 +7,7 @@
 
 #include "jlcxx/array.hpp"
 #include "Molecule_Lib/molecule.h"
+#include "Molecule_Lib/mol2graph.h"
 
 namespace {
 jl_value_t* FromSmiles(const std::string& text) {
@@ -109,6 +110,43 @@ void BindJuliaEditing(jlcxx::Module& mod) {
       return m.add_molecule(&snapshot);
     }
     return m.add_molecule(&other);
+  });
+  mod.method("_delete_fragment", [](Molecule& m, int fragment) { return m.delete_fragment(fragment); });
+  mod.method("_keep_fragment", [](Molecule& m, int fragment) {
+    if (m.number_fragments() <= 1) return 0;
+    return m.delete_all_fragments_except(fragment);
+  });
+  mod.method("_remove_fragment_containing_atom", [](Molecule& m, int atom) {
+    // Native behaviour deliberately retains a sole fragment, without diagnostics.
+    if (m.number_fragments() <= 1) return 0;
+    return m.remove_fragment_containing_atom(atom);
+  });
+  mod.method("_reduce_to_largest_fragment", [](Molecule& m) { m.reduce_to_largest_fragment(); });
+  mod.method("_renumber_atoms", [](Molecule& m, jlcxx::ArrayRef<int32_t> values) {
+    return m.empty() ? 1 : m.renumber_atoms(values.data());
+  });
+  mod.method("_sort_atoms", [](Molecule& m, jlcxx::ArrayRef<int32_t> values) {
+    // Native negative direction means ascending, with original order for ties.
+    return m.empty() ? 1 : m.sort(values.data(), -1);
+  });
+  mod.method("_move_to_end", [](Molecule& m, int element) { m.MoveToEndOfConnectionTable(element); });
+  mod.method("_to_scaffold", [](Molecule& m) { m.ToScaffold(true); });
+  mod.method("_scaffold", [](const Molecule& m) {
+    auto result = std::make_unique<Molecule>(m);
+    result->ToScaffold(true);
+    return jlcxx::julia_owned(result.release()).value;
+  });
+  mod.method("_change_to_graph_form", [](Molecule& m) { m.change_to_graph_form(); });
+  mod.method("_to_graph", [](Molecule& m, bool triples, bool carbon, bool chiral, bool directional,
+                             bool saturated, bool no_heteroatoms) {
+    Mol2Graph options;
+    options.set_exclude_triple_bonds_from_graph_reduction(triples);
+    options.set_all_atoms_carbon(carbon);
+    options.set_remove_chiral_centres(chiral);
+    options.set_revert_all_directional_bonds_to_non_directional(directional);
+    options.set_preserve_cc_double_bonds_saturated(saturated);
+    options.set_preserve_cc_double_bonds_no_heteroatoms(no_heteroatoms);
+    m.change_to_graph_form(options);
   });
   mod.method("_create_subset", &ExtractSubset);
   mod.method("_create_components", &SplitComponents);

@@ -31,8 +31,8 @@ Statuses describe functionality rather than identical spelling:
   reconsidered, not an instruction never to implement the underlying capability.
 
 The inventory contains 271 distinct class/method names. It does not count each
-C++ overload as a separate capability. There are 214 implemented, 4 partial,
-28 deferred and 25 deliberately omitted entries. These counts show that broad
+C++ overload as a separate capability. There are 217 implemented, 4 partial,
+23 deferred and 27 deliberately omitted entries. These counts show that broad
 Python parity remains substantial work; they are not a performance comparison.
 
 ## Graph inspection
@@ -164,3 +164,7 @@ Graph-region traversal now includes `atoms_by_radius` (minimum-distance shells)
 and `down_the_bond` (directed bond-side selection). Both return owned atom IDs
 without constructing the all-pairs distance matrix. See the Julia help for ring
 behavior, endpoint inclusion and invalid-input checks.
+
+Targeted editing includes bond disconnection, element-based removal, custom-element
+removal and selective isotope clearing. Python RemoveHs delegates to the same
+native method as remove_explicit_hydrogens!; no redundant Julia alias is added.

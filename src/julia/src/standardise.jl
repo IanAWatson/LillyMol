@@ -130,11 +130,32 @@ end
 
 Clear isotope labels from all atoms and return the molecule.
 By default implicit-hydrogen information on affected atoms is unset, matching
-Python's `remove_isotopes` default. Set `unset_implicit_h=false` to preserve it.
+Python's `remove_isotopes` default. Set `unset_implicit_h=false` to avoid an
+unconditional reset. Native isotope clearing can still relax a fixed H flag
+when the stored H count agrees with normal valence.
 Unlike Python's count-returning method, this returns the molecule for chaining.
 """
 function remove_isotopes!(molecule::Molecule; unset_implicit_h::Bool=true)
     _remove_isotopes(molecule, unset_implicit_h)
+    return molecule
+end
+
+"""
+    remove_isotopes!(molecule::Molecule, atoms::AbstractVector{<:Integer}; unset_implicit_h=true)
+
+Clear isotope labels only on selected zero-based atoms and return the molecule.
+Other labels are preserved. Validate all atom IDs before mutation; duplicates
+are ignored and an empty selection is a no-op. Invalid IDs raise `BoundsError`.
+By default implicit-H information is unset only on atoms whose nonzero label
+was cleared, matching the all-atoms overload. Set `unset_implicit_h=false` to
+avoid an unconditional reset; native isotope clearing can still relax a fixed H
+flag when its count agrees with normal valence. No atoms are removed or
+renumbered. Recompute derived snapshots after changes; molecule and atom
+metadata keys are retained.
+"""
+function remove_isotopes!(molecule::Molecule, atoms::AbstractVector{<:Integer}; unset_implicit_h::Bool=true)
+    indices = _unique_atom_indices(molecule, atoms)
+    isempty(indices) || _remove_selected_isotopes(molecule, indices, unset_implicit_h)
     return molecule
 end
 

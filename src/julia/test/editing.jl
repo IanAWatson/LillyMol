@@ -151,3 +151,89 @@ end
     @test natoms.(retained) == [2, 1]
     @test unique_smiles(retained[1]) == unique_smiles(MolFromSmiles("CO"))
 end
+
+@testset "Targeted molecular editing helpers" begin
+    m = MolFromSmiles("CC(C)O")
+    set_user_data_key!(m, 9)
+    set_atom_user_data_key!(m, 1, 7)
+    @test remove_bonds_to_atom!(m, 1) === m
+    @test natoms(m) == 4
+    @test nedges(m) == 0
+    @test number_fragments(m) == 4
+    @test user_data_key(m) == 9
+    @test atom_user_data_key(m, 1) == 7
+    @test remove_bonds_to_atom!(m, 1) === m
+    @test_throws BoundsError remove_bonds_to_atom!(m, 4)
+    chiral = MolFromSmiles("N[C@@](F)(Cl)Br")
+    @test number_chiral_centres(chiral) == 1
+    remove_bonds_to_atom!(chiral, 1)
+    @test number_chiral_centres(chiral) == 0
+    @test nedges(chiral) == 0
+    ring = MolFromSmiles("C1CCCCC1")
+    @test nrings(ring) == 1
+    @test remove_bonds_to_atom!(ring, 0) === ring
+    @test nrings(ring) == 0
+    @test number_fragments(ring) == 2
+    @test natoms(ring) == 6
+    m = MolFromSmiles("[13CH3]O.[O-]C")
+    @test remove_atoms_by_element!(m, 8) === m
+    @test natoms(m) == 2
+    @test atomic_numbers(m) == [6, 6]
+    @test isotope(m, 0) == 13
+    @test number_fragments(m) == 2
+    before = smiles(m)
+    for bad in (-1, true, typemax(Int32), big(typemax(Int32))+1)
+        @test_throws ArgumentError remove_atoms_by_element!(m, bad)
+        @test smiles(m) == before
+    end
+    @test remove_atoms_by_element!(m, 7) === m
+    @test natoms(m) == 2
+    @test remove_atoms_by_element!(m, 6) === m
+    @test natoms(m) == 0
+    @test remove_atoms_by_element!(m, 6) === m
+    hydrogen = MolFromSmiles("[H]C([2H])([H])[H].[H+]")
+    expected = copy(hydrogen)
+    remove_explicit_hydrogens!(expected)
+    @test remove_atoms_by_element!(hydrogen, 1) === hydrogen
+    @test unique_smiles(hydrogen) == unique_smiles(expected)
+    @test number_isotopic_atoms(hydrogen) == 1
+    ordinary = MolFromSmiles("C[Na].C*")
+    before = smiles(ordinary)
+    @test remove_non_periodic_table_elements!(ordinary) === ordinary
+    @test smiles(ordinary) == before
+    @test remove_non_periodic_table_elements!(Molecule()) isa Molecule
+    @test remove_atoms_by_element!(ordinary, 0) === ordinary
+    @test atomic_numbers(ordinary) == [6, 11, 6]
+end
+
+@testset "Selective isotope removal" begin
+    for unset_h in (false, true)
+        m = MolFromSmiles("[13CH3][14CH2][15NH2]")
+        set_user_data_key!(m, 3)
+        set_atom_user_data_key!(m, 0, 5)
+        @test all(implicit_hydrogens_known(m))
+        @test remove_isotopes!(m, [0, 0, 2]; unset_implicit_h=unset_h) === m
+        @test isotopes(m) == [0, 14, 0]
+        @test implicit_hydrogens_known(m) == [false, true, false]
+        @test user_data_key(m) == 3
+        @test atom_user_data_key(m, 0) == 5
+        @test natoms(m) == 3
+        @test remove_isotopes!(m, Int[]) === m
+        @test isotopes(m) == [0, 14, 0]
+        before = smiles(m)
+        @test_throws BoundsError remove_isotopes!(m, [1, 3])
+        @test smiles(m) == before
+        @test isotopes(m) == [0, 14, 0]
+        remove_isotopes!(m, [1])
+        @test number_isotopic_atoms(m) == 0
+    end
+    # A deliberately fixed, nonstandard H count survives only when reset is off.
+    for unset_h in (false, true)
+        fixed = MolFromSmiles("[13CH2]C")
+        @test implicit_hydrogens_known(fixed, 0)
+        remove_isotopes!(fixed, [0]; unset_implicit_h=unset_h)
+        @test implicit_hydrogens_known(fixed, 0) == !unset_h
+        @test implicit_hydrogens(fixed, 0) == (unset_h ? 3 : 2)
+    end
+    @test remove_isotopes!(Molecule(), Int[]) isa Molecule
+end

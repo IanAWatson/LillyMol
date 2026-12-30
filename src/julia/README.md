@@ -1299,8 +1299,8 @@ Hydrogen expansion appends real hydrogen atoms using native stereo and coordinat
 handling. The optional atom argument limits expansion to one zero-based atom.
 Expansion of an already expanded or empty molecule is a successful no-op.
 Suppression preserves implicit-H/stereo information and retains isotope-labelled,
-charged, bridging and other non-removable H atoms. This is deliberately distinct
-from Python's `RemoveHs` alias. Both mutators return the molecule and invalidate
+charged, bridging and other non-removable H atoms. Python's `RemoveHs` alias
+delegates to the same native suppression method. Both mutators return the molecule and invalidate
 old views, embeddings and atom-indexed snapshots as structural edits.
 
 `implicit_hydrogens_known` inspects the native fixed/sticky flag; a computed H
@@ -1761,3 +1761,24 @@ Both operations return owned arrays of zero-based IDs. Radius traversal is share
 with Python via `Molecule_Lib/graph_regions.h`; bond-side traversal calls
 `Molecule::DownTheBond`. Neither populates the all-pairs distance cache. After structural edits these
 snapshots retain the old IDs; capture new results for the edited molecule.
+
+### Targeted molecular edits
+
+```julia
+m = MolFromSmiles("[13CH3]OCC[15NH2]")
+remove_isotopes!(m, [0])       # clear carbon label, retain nitrogen label
+remove_bonds_to_atom!(m, 1)   # disconnect oxygen, retain atoms and IDs
+remove_atoms_by_element!(m, 8)  # remove oxygen atoms, renumber survivors
+remove_non_periodic_table_elements!(m)  # remove native custom-element atoms
+```
+
+All return the molecule. Atom selections and element numbers are validated before
+mutation. Selective isotope clearing uses the same `unset_implicit_h=true` default
+as all-atom `remove_isotopes!`; false avoids an unconditional H reset. Native
+isotope clearing can still relax a fixed H flag if its count agrees with normal
+valence.
+Element-based hydrogen removal preserves labelled, charged, bridging and otherwise
+non-removable hydrogens, just like `remove_explicit_hydrogens!`. The custom-element
+helper retains periodic elements (including metals) and dummy atoms (`*`).
+Discard views, embeddings and derived snapshots after structural edits. Isotope
+clearing preserves atom numbering and application metadata keys.

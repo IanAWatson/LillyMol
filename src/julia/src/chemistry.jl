@@ -189,9 +189,9 @@ end
 
 Suppress removable explicit hydrogens with native H-count/stereo preservation.
 Returns m. Isotopic, charged, bridging and otherwise non-removable hydrogens are
-retained; this is not Python's RemoveHs alias, which calls a different native
-method. Atom IDs can change. Discard views, embeddings and old atom-indexed
-snapshots after this structural edit. Empty input is allowed.
+retained. Python's RemoveHs alias calls remove_all(1), which delegates to the
+same native hydrogen-removal method. Atom IDs can change. Discard views,
+embeddings and old atom-indexed snapshots after this structural edit. Empty input is allowed.
 """
 function remove_explicit_hydrogens!(m::Molecule)
     _remove_explicit_hydrogens(m)

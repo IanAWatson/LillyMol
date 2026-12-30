@@ -256,7 +256,7 @@ notes = "Julia returns the molecule; Python returns the number removed. Double-b
 julia = "remove_isotopes!"
 python = "Molecule.remove_isotopes"
 summary = "Clear isotope labels from all atoms and return the molecule."
-notes = "The implicit-hydrogen reset default matches Python; Julia returns the molecule rather than a count."
+notes = "The implicit-hydrogen reset default matches Python; Julia returns the molecule rather than a count and also accepts a selected-atom vector."
 
 [[operation]]
 julia = "revert_all_directional_bonds_to_non_directional!"
@@ -1036,7 +1036,7 @@ notes = "Whole-molecule and selected-atom forms; native coordinate/stereo update
 julia = "remove_explicit_hydrogens!"
 python = "Molecule.remove_explicit_hydrogens"
 summary = "Suppress removable explicit hydrogens with native H-count/stereo preservation."
-notes = "Preserves isotope-labelled, charged, bridging/non-removable H; distinct from Python RemoveHs alias."
+notes = "Preserves isotope-labelled, charged and bridging H; Python RemoveHs delegates to this same native implementation."
 
 [[operation]]
 julia = "heavy_atom_count"
@@ -1409,3 +1409,21 @@ julia = "down_the_bond"
 python = "Molecule.down_the_bond"
 summary = "Return owned atoms reached on the destination side of a directed bond."
 notes = "Owned arrays of zero-based IDs; shell entries use Julia indexing. Ring bonds return nothing; destination inclusion is optional."
+
+[[operation]]
+julia = "remove_bonds_to_atom!"
+python = "Molecule.remove_bonds_to_atom"
+summary = "Remove every bond attached to a zero-based atom and return the molecule."
+notes = "Calls native molecular editing; validates applicable atom/element arguments before mutation and returns the molecule."
+
+[[operation]]
+julia = "remove_atoms_by_element!"
+python = "Molecule.remove_all"
+summary = "Remove atoms of a specified element and return the molecule."
+notes = "Calls native molecular editing; validates applicable atom/element arguments before mutation and returns the molecule."
+
+[[operation]]
+julia = "remove_non_periodic_table_elements!"
+python = "Molecule.remove_non_periodic_table_elements"
+summary = "Remove native custom-element atoms and return the molecule."
+notes = "Calls native molecular editing; validates applicable atom/element arguments before mutation and returns the molecule."

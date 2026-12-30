@@ -567,10 +567,10 @@ notes = "Compatibility alias spelling is omitted; use nrings in Julia."
 class = "Molecule"
 name = "RemoveHs"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "omitted"
+julia = "remove_explicit_hydrogens!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Python remove_all(1) delegates to the same native method; use remove_explicit_hydrogens!."
 
 [[member]]
 class = "Molecule"
@@ -1827,10 +1827,10 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Molecule"
 name = "remove_all"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "remove_atoms_by_element!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Native element removal; hydrogen retains labelled, charged and bridging atoms."
 
 [[member]]
 class = "Molecule"
@@ -1881,10 +1881,10 @@ notes = "Missing/self bonds rejected; native hydrogen and stereo updates apply."
 class = "Molecule"
 name = "remove_bonds_to_atom"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "remove_bonds_to_atom!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Disconnects the atom while retaining atom IDs; native stereo cleanup."
 
 [[member]]
 class = "Molecule"
@@ -1911,7 +1911,7 @@ overloads = 1
 status = "implemented"
 julia = "remove_explicit_hydrogens!"
 group = "editing"
-notes = "Preserves isotope-labelled, charged, bridging/non-removable H; distinct from Python RemoveHs alias."
+notes = "Preserves isotope-labelled, charged, bridging/non-removable H; also implements the Python RemoveHs alias."
 
 [[member]]
 class = "Molecule"
@@ -1953,10 +1953,10 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Molecule"
 name = "remove_non_periodic_table_elements"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "remove_non_periodic_table_elements!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Removes custom elements with native NOT_AN_ELEMENT atomic number; retains dummy atoms and metals."
 
 [[member]]
 class = "Molecule"
@@ -2340,10 +2340,10 @@ notes = "In-place shared native scaffold overload retains terminal double-bonded
 class = "Molecule"
 name = "transform_to_non_isotopic_form"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "omitted"
+julia = "remove_isotopes!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Compatibility alias; use remove_isotopes!, including its selected-atom overload."
 
 [[member]]
 class = "Molecule"

@@ -425,3 +425,58 @@ function to_graph!(m::Molecule; preserve_triple_bonds::Bool=false, all_atoms_car
               preserve_cc_double_bonds_no_heteroatoms)
     return m
 end
+
+
+export remove_bonds_to_atom!, remove_atoms_by_element!, remove_non_periodic_table_elements!
+
+"""
+    remove_bonds_to_atom!(m::Molecule, atom::Integer)
+
+Remove every bond attached to a zero-based atom and return the molecule.
+Retains all atoms and their numbering. An isolated atom is a no-op. Invalid
+IDs raise `BoundsError` before mutation. Uses native stereo cleanup with
+`preserve_chirality=0`; chiral centres involving the disconnected atom are removed.
+Ring, fragment, hydrogen and SMILES caches follow native invalidation. Discard
+views, embeddings and derived snapshots after this structural edit. This does
+not remove the atom or check the resulting molecule's valence.
+"""
+function remove_bonds_to_atom!(m::Molecule, atom::Integer)
+    _remove_bonds_to_atom(m, _atom_index(m, atom))
+    return m
+end
+
+"""
+    remove_atoms_by_element!(m::Molecule, atomic_number::Integer)
+
+Remove atoms of a specified element and return the molecule.
+Uses native `remove_all`; the element number must identify a registered element
+(zero denotes the dummy element). Invalid element numbers raise `ArgumentError`
+before mutation. Missing elements and empty molecules are no-ops. All fragments
+are processed; surviving atoms retain relative order and receive dense IDs.
+
+Hydrogen is special: removable explicit H atoms are suppressed with native
+hydrogen/stereo handling, retaining isotope-labelled, charged, bridging or
+otherwise non-removable H. This is equivalent to `remove_explicit_hydrogens!`
+and Python's `RemoveHs` alias. Other elements are removed regardless of isotope
+or charge. Discard atom views, embeddings and snapshots after structural edits.
+"""
+function remove_atoms_by_element!(m::Molecule, atomic_number::Integer)
+    _remove_atoms_by_element(m, _element_number(atomic_number))
+    return m
+end
+
+"""
+    remove_non_periodic_table_elements!(m::Molecule)
+
+Remove native custom-element atoms and return the molecule.
+Uses `remove_all_non_natural_elements`, which removes atoms whose atomic number
+is the native NOT_AN_ELEMENT sentinel. Registered periodic elements, including
+metals, are retained. Dummy atoms (`*`, atomic number zero) are also retained.
+Missing custom elements and empty molecules are no-ops. This does not mean
+remove non-organic elements. Surviving atoms are renumbered; discard views,
+embeddings and derived snapshots after this structural edit.
+"""
+function remove_non_periodic_table_elements!(m::Molecule)
+    _remove_non_periodic_table_elements(m)
+    return m
+end

@@ -96,6 +96,23 @@ void BindJuliaEditing(jlcxx::Module& mod) {
     if (a1 == a2 || m.bond_between_atoms_if_present(a1, a2) == nullptr) return 0;
     return m.remove_bond_between_atoms(a1, a2);
   });
+  mod.method("_remove_bonds_to_atom", [](Molecule& m, int atom) {
+    return m.remove_bonds_to_atom(atom, 0);
+  });
+  mod.method("_remove_atoms_by_element", [](Molecule& m, int element) {
+    return m.remove_all(element);
+  });
+  mod.method("_remove_non_periodic_table_elements", [](Molecule& m) {
+    return m.remove_all_non_natural_elements();
+  });
+  mod.method("_remove_selected_isotopes", [](Molecule& m,
+                  jlcxx::ArrayRef<int32_t> atoms, bool unset_h) {
+    for (int atom : atoms) {
+      if (m.isotope(atom) == 0) continue;
+      m.set_isotope(atom, 0);
+      if (unset_h) m.unset_all_implicit_hydrogen_information(atom);
+    }
+  });
   mod.method("_remove_all_bonds", [](Molecule& m) { return m.remove_all_bonds(); });
   mod.method("_remove_atom", [](Molecule& m, int atom) { return m.remove_atom(atom); });
   mod.method("_remove_atoms", [](Molecule& m, jlcxx::ArrayRef<int32_t> indices) {

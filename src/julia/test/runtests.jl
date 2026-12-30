@@ -73,3 +73,5 @@ include("representations.jl")
 include("preparation.jl")
 
 include("bonds.jl")
+
+include("diagnostics.jl")

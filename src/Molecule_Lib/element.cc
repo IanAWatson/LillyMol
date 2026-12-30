@@ -5,6 +5,7 @@
 #include <assert.h>
 #include <ctype.h>
 
+#include <cstdint>
 #include <iostream>
 #include <limits>
 
@@ -2213,14 +2214,21 @@ Element::is_halogen() const {
 
 int
 Element::pi_electrons(int ncon, formal_charge_t fc, int& result) const {
-  if (OUTER_SHELL_ELECTRONS_NOT_KNOWN == _outer_shell_electrons) {
-    result = 0;
+  result = 0;
+  if (OUTER_SHELL_ELECTRONS_NOT_KNOWN == _outer_shell_electrons || ncon < 0) [[unlikely]] {
     return 0;
   }
 
-  int pe = _outer_shell_electrons - fc;  // a formal charge of -1 means one extra electron
-
-  result = pe - ncon;  // each connection takes one electron.
+  if (fc == 0) [[likely]] {
+    result = _outer_shell_electrons - ncon;
+  } else {
+    // Require 0 <= outer - fc <= INT_MAX before doing the subtraction.
+    if (fc > _outer_shell_electrons ||
+        fc < _outer_shell_electrons - std::numeric_limits<int>::max()) [[unlikely]] {
+      return 0;
+    }
+    result = _outer_shell_electrons - fc - ncon;
+  }
   if (result > 2) {
     result = result - 2;  // lone pairs
   } else if (result < 0) {

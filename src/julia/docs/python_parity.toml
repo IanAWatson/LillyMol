@@ -958,7 +958,7 @@ notes = "Returns parent for chaining rather than Python Boolean; quiet no-op if 
 julia = "exact_mass"
 python = "Molecule.exact_mass"
 summary = "Return the native sum of monoisotopic element masses, including implicit H."
-notes = "Native isotope labels ignored, no electron-mass correction; unsupported masses return zero. This is not RDKit isotope-specific mass."
+notes = "Whole-molecule native isotope-ignoring mass remains unchanged; atom overload excludes attached H and returns nothing for unavailable mass."
 
 [[operation]]
 julia = "organic_only"
@@ -1295,3 +1295,57 @@ julia = "other_atom"
 python = "Bond.other / Molecule.other_atom / Atom.other"
 summary = "Return the opposite bond endpoint, or a neighbour by zero-based connection index."
 notes = "Checks snapshot endpoint membership or native molecule/AtomView connection indices; returns zero-based atom IDs."
+
+[[operation]]
+julia = "atomic_weight"
+python = "Atom.atomic_weight"
+summary = "Return native average element masses for explicit atoms, excluding attached H."
+notes = "Scalar, AtomView and one-call owned per-atom arrays; labels/charge ignored."
+
+[[operation]]
+julia = "atomic_exact_masses"
+python = "Atom.exact_mass"
+summary = "Return owned per-atom native monoisotopic element masses in one native call."
+notes = "Unsupported atomic masses are nothing; isotope labels and attached H excluded."
+
+[[operation]]
+julia = "molecular_weight_ignore_isotopes"
+python = "Molecule.amw_ignore_isotopes"
+summary = "Return native average molecular weight ignoring isotope masses but retaining H counts."
+notes = "Strict native function, distinct from the existing label-normalising molecular_weight helper."
+
+[[operation]]
+julia = "lone_pair_count"
+python = "Molecule.lone_pair_count"
+summary = "Return native lone-pair counts, with nothing for unsupported or inconsistent cases."
+notes = "Scalar, AtomView and owned arrays. Native failures are not silently mapped to zero as in Python."
+
+[[operation]]
+julia = "pi_electrons"
+python = "Molecule.pi_electrons"
+summary = "Return native per-atom pi-electron estimates, or nothing when unavailable."
+notes = "Native heuristics and clamping retained; unsupported/invalid electron budgets are explicit."
+
+[[operation]]
+julia = "first_atom_with_isotope"
+python = "Molecule.first_atom_with_isotope"
+summary = "Return the first zero-based atom with an isotope label, or nothing if absent."
+notes = "Full UInt32 labels; zero finds unlabelled atoms, absence differs from Python -1."
+
+[[operation]]
+julia = "label_atoms_by_atom_number!"
+python = "Molecule.label_atoms_by_atom_number"
+summary = "Replace isotope labels with zero-based atom identifiers and return m."
+notes = "Clears the previous isotope on atom zero; Python helper corrected to do the same."
+
+[[operation]]
+julia = "compute_aromaticity_if_needed!"
+python = "Molecule.compute_aromaticity_if_needed"
+summary = "Ensure native aromaticity perception is populated and return m."
+notes = "Explicit derived-state operation; no chemical standardisation or general repair."
+
+[[operation]]
+julia = "find_kekule_form!"
+python = "Molecule.find_kekule_form"
+summary = "Attempt native Kekule assignment for explicitly requested aromatic atoms and bonds."
+notes = "Validated copied 0/1 masks, optional native bond flags, Bool result and no implicit molecule copy/rollback. Invalidates caches on failure too."

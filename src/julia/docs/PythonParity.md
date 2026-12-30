@@ -31,8 +31,8 @@ Statuses describe functionality rather than identical spelling:
   reconsidered, not an instruction never to implement the underlying capability.
 
 The inventory contains 271 distinct class/method names. It does not count each
-C++ overload as a separate capability. There are 193 implemented, 4 partial,
-49 deferred and 25 deliberately omitted entries. These counts show that broad
+C++ overload as a separate capability. There are 202 implemented, 4 partial,
+40 deferred and 25 deliberately omitted entries. These counts show that broad
 Python parity remains substantial work; they are not a performance comparison.
 
 ## Graph inspection
@@ -140,9 +140,15 @@ Indexed capture and endpoint/connection helpers are available. Ring counts can
 include non-SSSR rings; data stays valid after parent edits but is not live.
 See [bond examples](../README.md#owned-bond-inspection).
 
+Chemical diagnostics now include element-table atom masses, strict
+isotope-ignoring molecular weight, lone-pair/pi-electron estimates, isotope
+lookup/labelling, explicit aromaticity perception and validated Kekule repair.
+Unsupported diagnostics are explicit nothing values instead of silent zeros.
+See [diagnostics examples](../README.md#chemical-diagnostics-and-kekule-repair).
+
 The next useful batches are:
 
-1. Metadata and chemical diagnostics, guided by the inventory.
+1. Metadata: SDF/text records and integer user-data keys.
 2. Remaining specialised editing helpers.
 3. Remaining geometry and stereochemical/3D perception operations.
 

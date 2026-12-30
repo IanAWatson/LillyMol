@@ -90,10 +90,10 @@ notes = "Molecule/index and AtomView forms; no borrowed string."
 class = "Atom"
 name = "atomic_weight"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "atomic_weight"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Element-table average mass, excluding attached H and ignoring isotope labels; scalar/AtomView and owned arrays."
 
 [[member]]
 class = "Atom"
@@ -117,10 +117,10 @@ notes = "Not yet exposed; review in the coordinates batch."
 class = "Atom"
 name = "exact_mass"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "exact_mass"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "AtomView or molecule/atom overload, excluding attached H; unavailable mass is nothing instead of Python zero."
 
 [[member]]
 class = "Atom"
@@ -720,10 +720,10 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Molecule"
 name = "amw_ignore_isotopes"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "molecular_weight_ignore_isotopes"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Strict native isotope-ignoring average weight preserves current H counts, unlike label-normalising molecular_weight."
 
 [[member]]
 class = "Molecule"
@@ -1053,10 +1053,10 @@ notes = "Not yet exposed; review in the editing batch."
 class = "Molecule"
 name = "compute_aromaticity_if_needed"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "compute_aromaticity_if_needed!"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Explicit native cached perception, returning m rather than native status."
 
 [[member]]
 class = "Molecule"
@@ -1197,19 +1197,19 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Molecule"
 name = "find_kekule_form"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "find_kekule_form!"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Validated copied per-atom mask, optional per-bond mask; returns Bool and invalidates derived state on success or failure. No rollback."
 
 [[member]]
 class = "Molecule"
 name = "first_atom_with_isotope"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "first_atom_with_isotope"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Full UInt32 labels; first zero-based match, nothing instead of -1 when absent. Zero finds unlabelled atoms."
 
 [[member]]
 class = "Molecule"
@@ -1458,10 +1458,10 @@ notes = "Runs diagnostic zero-based atom-isotope labelling on a copy, preserving
 class = "Molecule"
 name = "label_atoms_by_atom_number"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "label_atoms_by_atom_number!"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Diagnostic zero-based isotope labelling, including clearing atom zero. Python zero-atom omission corrected."
 
 [[member]]
 class = "Molecule"
@@ -1521,10 +1521,10 @@ notes = "Counts hydrogens, not donor sites; NH2 contributes two."
 class = "Molecule"
 name = "lone_pair_count"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "lone_pair_count"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Scalar/AtomView and owned array; failed/unsupported calculations give nothing rather than silent zero."
 
 [[member]]
 class = "Molecule"
@@ -1773,10 +1773,10 @@ notes = "Julia symbols choose all five native methods; defaults to historical ga
 class = "Molecule"
 name = "pi_electrons"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "pi_electrons"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Native per-atom estimates in scalar/AtomView or owned arrays; explicit nothing on unsupported cases."
 
 [[member]]
 class = "Molecule"

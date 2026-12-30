@@ -13,6 +13,47 @@
 
 namespace {
 
+TEST(TestElementElectronCounts, FailureAndClamping) {
+  const Element* carbon = get_element_from_atomic_number(6);
+  ASSERT_NE(carbon, nullptr);
+  for (int charge : {9, std::numeric_limits<int>::max(), std::numeric_limits<int>::min()}) {
+    int result = 123;
+    EXPECT_EQ(carbon->pi_electrons(0, charge, result), 0);
+    EXPECT_EQ(result, 0);
+  }
+  int result = 123;
+  EXPECT_EQ(carbon->pi_electrons(-1, 0, result), 0);
+  EXPECT_EQ(result, 0);
+  // Preserve historical zero clamping for excessive connections, not charge.
+  EXPECT_EQ(carbon->pi_electrons(5, 0, result), 1);
+  EXPECT_EQ(result, 0);
+  EXPECT_EQ(carbon->pi_electrons(4, 0, result), 1);
+  EXPECT_EQ(result, 0);
+  EXPECT_EQ(carbon->pi_electrons(3, 0, result), 1);
+  EXPECT_EQ(result, 1);
+}
+
+
+TEST(TestElementElectronCounts, ChargedBounds) {
+  const Element* carbon = get_element_from_atomic_number(6);
+  ASSERT_NE(carbon, nullptr);
+  int result = -1;
+  EXPECT_EQ(carbon->pi_electrons(3, 1, result), 1);
+  EXPECT_EQ(result, 0);
+  EXPECT_EQ(carbon->pi_electrons(3, -1, result), 1);
+  EXPECT_EQ(result, 2);
+  EXPECT_EQ(carbon->pi_electrons(0, 4, result), 1);
+  EXPECT_EQ(result, 0);
+  EXPECT_EQ(carbon->pi_electrons(0, 5, result), 0);
+  EXPECT_EQ(result, 0);
+  const int lowest_charge = 4 - std::numeric_limits<int>::max();
+  EXPECT_EQ(carbon->pi_electrons(0, lowest_charge, result), 1);
+  EXPECT_EQ(result, std::numeric_limits<int>::max() - 2);
+  EXPECT_EQ(carbon->pi_electrons(0, lowest_charge - 1, result), 0);
+  EXPECT_EQ(result, 0);
+}
+
+
 class ElementOptionsTest : public testing::Test {
  protected:
   int _selenium_organic;

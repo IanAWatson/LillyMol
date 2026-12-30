@@ -589,11 +589,11 @@ BindMolecule(nb::module_& m) {
       .def("label_atoms_by_atom_number",
            [](Molecule& mol) {
              const int matoms = mol.natoms();
-             for (int i = 1; i < matoms; ++i) {
+             for (int i = 0; i < matoms; ++i) {
                mol.set_isotope(i, i);
              }
            },
-           "Set isotope labels to atom numbers")
+           "Replace isotope labels with zero-based atom numbers, including clearing atom zero")
       .def("label_atoms_by_ring_system",
            [](Molecule& mol) {
              std::vector<int> result(mol.natoms());
@@ -875,8 +875,22 @@ BindMolecule(nb::module_& m) {
            },
            nb::arg("atom"), "RDKit-like hybridization of atom, computed on demand")
       .def("find_kekule_form",
-           [](Molecule& mol, std::vector<int>& atoms) { return static_cast<bool>(mol.find_kekule_form(atoms.data())); },
-           nb::arg("atoms"), "Find a Kekule form for atoms")
+           [](Molecule& mol, std::vector<int>& atoms) {
+             if (static_cast<int>(atoms.size()) != mol.natoms()) {
+               throw nb::value_error("find_kekule_form requires one 0/1 flag per atom, not atom IDs");
+             }
+             for (int flag : atoms) {
+               if (flag != 0 && flag != 1) {
+                 throw nb::value_error("find_kekule_form atom flags must be 0 or 1");
+               }
+             }
+             if (mol.empty()) return true;
+             const int ok = mol.find_kekule_form(atoms.data());
+             mol.invalidate_from_possibly_invalid_state();
+             return ok != 0;
+           },
+           nb::arg("atoms"),
+           "Find a Kekule form using one 0/1 flag per atom, not atom IDs. Failure may modify the molecule.")
       .def("pi_electrons",
            [](Molecule& mol, atom_number_t atom) {
              CheckAtomNumber(mol, atom);

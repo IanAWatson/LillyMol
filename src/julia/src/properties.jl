@@ -29,7 +29,9 @@ molecular_formula(m::Molecule) = _molecular_formula(m)
 
 Return average molecular weight with isotope labels treated as labels.
 Uses the same calculation as Python `Molecule.amw()`: isotope numbers are not
-interpreted as isotope masses. Includes implicit hydrogens and all components.
+interpreted as isotope masses. Includes implicit and explicit hydrogens across
+all components; methane is about 16.04 and ethanol about 46.07. This differs
+from the per-atom element masses returned by atomic_weight.
 For labelled molecules the native helper uses a copy with labels removed and
 implicit hydrogen counts recomputed. This is not exact mass. Native
 unsupported-element handling is retained.

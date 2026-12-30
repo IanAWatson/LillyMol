@@ -2,7 +2,9 @@
   Implementations of atom object functions.
 */
 
+#include <cstdint>
 #include <functional>
+#include <limits>
 #include <iomanip>
 #include <iostream>
 #include <random>
@@ -1186,25 +1188,36 @@ Atom::recompute_implicit_hydrogens(int& result) {
 
 int
 Atom::lone_pair_count(int& result) {
-  int electrons;
-  if (!_element->outer_shell_electrons(electrons)) {
+  result = 0;
+  int outer;
+  if (!_element->outer_shell_electrons(outer)) [[unlikely]] {
     return 0;
   }
 
-  electrons -= _formal_charge;
-  assert(electrons >= 0);
+  int electrons;
+  if (_formal_charge == 0) [[likely]] {
+    electrons = outer;
+  } else {
+    if (_formal_charge > outer ||
+        _formal_charge < outer - std::numeric_limits<int>::max()) [[unlikely]] {
+      return 0;
+    }
+    electrons = outer - _formal_charge;
+  }
 
-  int rc = electrons - nbonds() - implicit_hydrogens();
-  if (rc < 0) {
+  const int bonds = nbonds();
+  const int hydrogens = implicit_hydrogens();
+  if (bonds < 0 || hydrogens < 0) [[unlikely]] {
+    return 0;
+  }
+  const int64_t rc = static_cast<int64_t>(electrons) - bonds - hydrogens;
+  if (rc < 0) [[unlikely]] {
     cerr << "Atom::lone_pair_count: Yipes, electron count error, type "
          << _element->symbol() << '\n';
-
-    (void)_element->outer_shell_electrons(electrons);
-    cerr << "Outer shell electrons is " << electrons << '\n';
-
+    cerr << "Outer shell electrons is " << outer << '\n';
     cerr << "Formal charge is " << _formal_charge << '\n';
-    cerr << "Nbonds is " << nbonds() << '\n';
-    cerr << "Implicit hydrogens is " << _implicit_hydrogens << '\n';
+    cerr << "Nbonds is " << bonds << '\n';
+    cerr << "Implicit hydrogens is " << hydrogens << '\n';
     cerr << "Rc = " << rc << '\n';
     cerr << "Likely invalid valence\n";
     return 0;
@@ -1240,16 +1253,25 @@ Atom::lone_pair_count(int& result) {
 
 int
 Atom::pi_electrons(int& pe) {
+  pe = 0;
+  // Element::pi_electrons handles neutral atoms directly. Validate charged
+  // atoms here before implicit-H calculations, which can depend on charge.
+  if (_formal_charge != 0) [[unlikely]] {
+    int outer;
+    if (!_element->outer_shell_electrons(outer) || _formal_charge > outer ||
+        _formal_charge < outer - std::numeric_limits<int>::max()) [[unlikely]] {
+      return 0;
+    }
+  }
   if (ATOM_PROPERTY_UNKNOWN == _implicit_hydrogens) {
     (void)implicit_hydrogens();
   }
 
-  // cerr << "Atom::pi_electrons:atom type " << _element->symbol() << " has " <<
-  // _implicit_hydrogens << " implicit hydrogens\n";
-
-  return _element->pi_electrons(
-      _number_elements + _implicit_hydrogens,  // total number of connections
-      _formal_charge, pe);
+  const int64_t connections = static_cast<int64_t>(_number_elements) + _implicit_hydrogens;
+  if (_implicit_hydrogens < 0 || connections > std::numeric_limits<int>::max()) [[unlikely]] {
+    return 0;
+  }
+  return _element->pi_electrons(static_cast<int>(connections), _formal_charge, pe);
 }
 
 // #define DEBUG_ATOM_VALENCE_OK

@@ -34,6 +34,17 @@ jl_value_t* Booleans(size_t count, F getter) {
   return output;
 }
 
+double AtomicExactMass(const Molecule& m, int atom) {
+  exact_mass_t mass = 0;
+  return m.atomi(atom)->exact_mass(mass) ? static_cast<double>(mass) : 0.0;
+}
+
+int ElectronCount(Molecule& m, int atom, bool pi) {
+  int value = 0;
+  const int ok = pi ? m.pi_electrons(atom, value) : m.lone_pair_count(atom, value);
+  return ok ? value : -1;
+}
+
 jl_value_t* Conjugation(Molecule& m) {
   const auto values = BondConjugation(m);
   return Booleans(values.size(), [&](size_t i) { return values[i] != 0; });
@@ -61,6 +72,45 @@ jl_value_t* Charges(Molecule& m, int method) {
 }  // namespace
 
 void BindJuliaChemicalProperties(jlcxx::Module& mod) {
+  mod.method("_atomic_weight", [](const Molecule& m, int atom) {
+    return static_cast<double>(m.atomi(atom)->atomic_weight());
+  });
+  mod.method("_atomic_weights", [](Molecule& m) {
+    return AtomValues<double>(m, [](Molecule& mol, int atom) {
+      return static_cast<double>(mol.atomi(atom)->atomic_weight());
+    });
+  });
+  mod.method("_atomic_exact_mass", &AtomicExactMass);
+  mod.method("_atomic_exact_masses", [](Molecule& m) {
+    return AtomValues<double>(m, AtomicExactMass);
+  });
+  mod.method("_molecular_weight_ignore_isotopes", [](const Molecule& m) {
+    return static_cast<double>(m.molecular_weight_ignore_isotopes());
+  });
+  mod.method("_electron_count", &ElectronCount);
+  mod.method("_electron_counts", [](Molecule& m, bool pi) {
+    return AtomValues<intptr_t>(m, [pi](Molecule& mol, int atom) {
+      return ElectronCount(mol, atom, pi);
+    });
+  });
+  mod.method("_first_atom_with_isotope", [](const Molecule& m, uint32_t isotope) {
+    return m.atom_with_isotope(isotope);
+  });
+  mod.method("_label_atoms_by_atom_number", [](Molecule& m) {
+    for (int i = 0; i < m.natoms(); ++i) m.set_isotope(i, i);
+  });
+  mod.method("_compute_aromaticity_if_needed", [](Molecule& m) {
+    if (!m.empty()) m.compute_aromaticity_if_needed();
+  });
+  mod.method("_find_kekule_form", [](Molecule& m, jlcxx::ArrayRef<int32_t> atoms,
+                                     jlcxx::ArrayRef<int32_t> bonds, bool use_bonds) {
+    if (m.empty()) return true;
+    const int ok = m.find_kekule_form(atoms.data(), use_bonds ? bonds.data() : nullptr);
+    // Early native failure can leave aromatic flags/SMILES stale even when no
+    // bond edits occurred. Drop derived caches on both success and failure.
+    m.invalidate_from_possibly_invalid_state();
+    return ok != 0;
+  });
   mod.method("_attached_heteroatom_count", [](const Molecule& m, int atom) {
     return m.attached_heteroatom_count(atom);
   });

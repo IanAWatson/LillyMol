@@ -2123,10 +2123,18 @@ query {
         self.assertIn("c", benzene.smarts())
         atoms = [1] * benzene.natoms()
         self.assertTrue(benzene.find_kekule_form(atoms))
+        for invalid in ([], [1], [1] * 7, [2] * 6, [-1] * 6):
+            with self.assertRaises(ValueError):
+                benzene.find_kekule_form(invalid)
+        self.assertTrue(lillymol.Molecule().find_kekule_form([]))
+        chain = lillymol.MolFromSmiles("CC")
+        self.assertFalse(chain.find_kekule_form([1, 1]))
+        self.assertEqual(chain.aromatic_atom_count(), 0)
         self.assertIsNone(benzene.compute_distance_matrix())
         self.assertEqual(benzene.revert_all_directional_bonds_to_non_directional(), 0)
 
         labelled = lillymol.MolFromSmiles("CCO ethanol")
+        labelled.set_isotope(0, 77)
         labelled.label_atoms_by_atom_number()
         self.assertEqual(labelled.isotopes(), [0, 1, 2])
 

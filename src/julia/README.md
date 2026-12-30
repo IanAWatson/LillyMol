@@ -1599,3 +1599,95 @@ connection-index lookups were also compared with Python on 114 molecules
 ```sh
 ../run_julia.sh -e 'using Test,LillyMol; include("julia/test/bonds.jl")'
 ```
+
+## Chemical diagnostics and Kekule repair
+
+```julia
+m = MolFromSmiles("CC(=O)N")
+atomic_weight(m, 0)               # Average mass of element C, not CH3
+atomic_weight(m)                  # Owned Vector{Float64}, one value per explicit atom
+exact_mass(m, 0)                  # Monoisotopic element mass, excluding attached H
+atomic_exact_masses(m)            # Owned per-atom array; nothing for unsupported masses
+exact_mass(m)                    # Existing whole-molecule calculation, including implicit H
+lone_pair_count(m, 2)             # Native oxygen lone-pair count
+pi_electrons(m)                   # Owned native per-atom estimates, not orbital populations
+compute_aromaticity_if_needed!(m)
+
+strict = MolFromSmiles("[13C]")
+molecular_weight_ignore_isotopes(strict) # About 12.01: honours declared zero H
+molecular_weight(strict)          # About 16.04: normalises isotope labels and H on a copy
+
+set_isotope!(m, 2, 10000)
+first_atom_with_isotope(m, 10000)  # 2, or nothing if absent
+label_atoms_by_atom_number!(m)    # Replaces all isotopes with 0,1,2,...; clears atom zero
+```
+
+`molecular_weight(m)` includes implicit and explicit hydrogen atoms: methane is
+about 16.04 and ethanol about 46.07. `atomic_weight(m)` instead returns element
+masses for the explicit atoms only.
+
+Mass/electron getters also accept `AtomView`. Atom masses are native element-table
+values: they ignore isotope labels and charge and do not include attached H.
+The new atomic `exact_mass` overload returns `nothing` when native data is
+unavailable. Existing whole-molecule `exact_mass(m)` retains its native zero-on-
+failure convention. Strict `molecular_weight_ignore_isotopes` preserves current
+hydrogen counts; it is deliberately distinct from the existing label-normalising
+`molecular_weight` helper. Both include all components and leave original labels
+unchanged. No electron-mass correction is applied.
+
+Lone-pair/pi-electron results are native valence/element heuristics, not quantum
+calculations or simply counts of multiple bonds. Scalar results are Int or
+`nothing`; bulk forms return owned `Vector{Union{Nothing,Int}}` arrays in one
+native call. A genuine zero count is distinguishable from unsupported elements
+or inconsistent electron budgets. Failure/overflow checks live in C++, including
+the lone-pair assertion replacement; Julia just translates native status.
+Native clamping/diagnostics on strange chemistry
+remain applicable. Python's convenience getters historically map native failure
+to zero; Julia preserves the distinction. Invalid atom IDs raise `BoundsError`.
+
+Isotope lookup accepts the full UInt32 range; zero finds an unlabelled atom and
+missing labels return `nothing` rather than Python's -1. Diagnostic labelling
+changes isotope chemistry: maps/coordinates and ordering remain, but original
+isotope labels are replaced. Atom zero's previous label is cleared too; the Python
+helper has been corrected to include that atom.
+
+Kekule repair requires an **explicit per-atom mask**, not a list of atom IDs:
+
+```julia
+m = MolFromSmiles("C1CCCCC1")
+requested = trues(natoms(m))
+ok = find_kekule_form!(m, requested) # Request aromatic Kekule assignment; not an inference
+# Native success here produces a benzene-like bond arrangement.
+# requested remains unchanged.
+```
+
+Bool/BitVector or integer 0/1 masks must have exactly `natoms(m)` entries. Optional
+`aromatic_bonds=mask` takes `nedges(m)` flags in current native bond-list order;
+those flags can additionally mark their endpoints. Inputs are fully checked and
+copied before mutation, because native code can update masks. Python's atom-mask
+binding now also rejects wrong lengths and values instead of risking invalid
+array access. Empty masks on an empty molecule succeed.
+
+The bang function returns **Bool**, since repair can fail. It may change bond
+orders, H handling and native state; failure is not transactional. Copy the
+molecule explicitly first if rollback is needed, and discard old views, embeddings
+and snapshots. Derived caches are invalidated on success and failure, including
+early failures that leave requested-aromatic flags in native temporary state.
+Do not equate a repair request with evidence that aromaticity is chemically
+possible. Nonempty acyclic input can return false even with an all-zero mask.
+This is a different operation from canonical Kekule SMILES generation.
+
+Diagnostic regressions cover element versus molecular masses, isotope-labelled
+zero-H atoms, owned arrays, unsupported elements, invalid electron budgets,
+full-range isotope lookup, relabelling atom zero, mask validation, untouched input
+masks and successful/failed repair after cached SMILES/H calculations. Supported
+mass/count values and isotope lookups were compared with Python on 114 molecules
+(14 fixtures plus 100 random collection records), agreeing at the printed mass
+precision. Unsupported-case conventions are tested separately because Julia
+returns `nothing` where Python's convenience wrappers return zero. Python
+regressions cover invalid repair masks, failure cache invalidation and atom-zero
+labelling.
+
+```sh
+../run_julia.sh -e 'using Test,LillyMol; include("julia/test/diagnostics.jl")'
+```

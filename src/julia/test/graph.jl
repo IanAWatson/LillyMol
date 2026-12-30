@@ -98,3 +98,61 @@ end
     @test saved.btype === :double
     @test bond_between_atoms(m, 0, 1).btype === :single
 end
+
+@testset "Graph regions and atom shells" begin
+    for text in ("C", "CCCCC", "CC(C)CO", "C1CCCCC1", "CC1CCCCC1", "CC.O.CCC", "C1CC2CCC1C2")
+        m = MolFromSmiles(text)
+        expected = graph_distances(m)
+        for seeds in ([0], [natoms(m)-1], [0, natoms(m)-1], [0, 0], Int[])
+            for radius in (0, 1, 2, 6)
+                shells = atoms_by_radius(m, seeds, radius)
+                @test shells isa Vector{Vector{Int}}
+                @test length(shells) == radius+1
+                for r in 0:radius
+                    wanted = [i for i in 0:natoms(m)-1 if !isempty(seeds) &&
+                              any(expected[s+1,i+1] >= 0 for s in seeds) &&
+                              minimum(expected[s+1,i+1] for s in seeds if expected[s+1,i+1] >= 0) == r]
+                    @test shells[r+1] == wanted
+                end
+            end
+        end
+        # Independent traversal after removing a bond verifies both orientations,
+        # including cyclic destination components and bonds within rings.
+        for b in bonds(m), (a1, a2) in ((b.a1, b.a2), (b.a2, b.a1))
+            reached = Set([a2])
+            queue = [a2]
+            for atom in queue, other in connections(m, atom)
+                ((atom == a1 && other == a2) || (atom == a2 && other == a1)) && continue
+                other in reached && continue
+                push!(reached, other)
+                push!(queue, other)
+            end
+            if a1 in reached
+                @test down_the_bond(m, a1, a2) === nothing
+                @test down_the_bond(m, a1, a2; include_endpoint=true) === nothing
+            else
+                @test down_the_bond(m, a1, a2; include_endpoint=true) == sort!(collect(reached))
+                delete!(reached, a2)
+                @test down_the_bond(m, a1, a2) == sort!(collect(reached))
+            end
+        end
+    end
+    @test atoms_by_radius(Molecule(), Int[], 2) == [Int[], Int[], Int[]]
+    m = MolFromSmiles("CC.O")
+    for bad in (-1, true, big(typemax(Int32))+1)
+        @test_throws ArgumentError atoms_by_radius(m, [0], bad)
+    end
+    @test_throws BoundsError atoms_by_radius(m, [3], 1)
+    @test_throws BoundsError atoms_by_radius(m, [-1], 1)
+    @test_throws BoundsError down_the_bond(m, 0, 3)
+    @test_throws ArgumentError down_the_bond(m, 0, 0)
+    @test_throws ArgumentError down_the_bond(m, 0, 2)
+    @test down_the_bond(m, 0, 1) == Int[]
+    @test down_the_bond(m, 0, 1; include_endpoint=true) == [1]
+    snapshot = atoms_by_radius(m, [0], 1)
+    selected = down_the_bond(m, 0, 1; include_endpoint=true)
+    remove_atom!(m, 1)
+    GC.gc()
+    @test snapshot == [[0], [1]]
+    @test selected == [1]
+end

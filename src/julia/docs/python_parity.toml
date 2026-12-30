@@ -1397,3 +1397,15 @@ julia = "sdf_tags"
 python = "Molecule.sdf_tags"
 summary = "Return ordered SDF tag pairs, preserving duplicate tags."
 notes = "Owned metadata snapshots and plain UInt keys; sdf_tags preserves duplicate tags as ordered pairs."
+
+[[operation]]
+julia = "atoms_by_radius"
+python = "Molecule.atoms_by_radius"
+summary = "Return owned atom shells by minimum bond distance from the starting set."
+notes = "Owned arrays of zero-based IDs; shell entries use Julia indexing. Ring bonds return nothing; destination inclusion is optional."
+
+[[operation]]
+julia = "down_the_bond"
+python = "Molecule.down_the_bond"
+summary = "Return owned atoms reached on the destination side of a directed bond."
+notes = "Owned arrays of zero-based IDs; shell entries use Julia indexing. Ring bonds return nothing; destination inclusion is optional."

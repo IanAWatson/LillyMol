@@ -846,10 +846,10 @@ notes = "Molecule/index and AtomView forms; no borrowed string."
 class = "Molecule"
 name = "atoms_by_radius"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "atoms_by_radius"
 group = "graph"
-notes = "Not yet exposed; review in the graph batch."
+notes = "Owned zero-based ID arrays. Shells are sorted; down_the_bond validates adjacency and optionally includes the destination."
 
 [[member]]
 class = "Molecule"
@@ -1161,10 +1161,10 @@ notes = "Float64 output retaining native calculation precision, native coordinat
 class = "Molecule"
 name = "down_the_bond"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "down_the_bond"
 group = "graph"
-notes = "Not yet exposed; review in the graph batch."
+notes = "Owned zero-based ID arrays. Shells are sorted; down_the_bond validates adjacency and optionally includes the destination."
 
 [[member]]
 class = "Molecule"

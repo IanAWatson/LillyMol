@@ -16,6 +16,7 @@
 #include "Foundational/data_source/iwstring_data_source.h"
 
 #include "molecule.h"
+#include "graph_regions.h"
 #include "mol2graph.h"
 #include "moleculeio.h"
 #include "path.h"
@@ -910,3 +911,38 @@ TEST_F(MoleculeCopyUserPointer, NullPointerRemainsNull) {
 }
 
 }  // namespace
+
+TEST(TestGraphRegions, MultiSourceShells) {
+  Molecule mol;
+  ASSERT_TRUE(mol.build_from_smiles("CCCCC.O"));
+  Set_of_Atoms seeds;
+  seeds.add(0);
+  seeds.add(4);
+  seeds.add(0);
+  std::vector<std::vector<int>> shells;
+  ASSERT_TRUE(lillymol::AtomsByRadius(mol, seeds, 3, shells));
+  EXPECT_EQ(shells, (std::vector<std::vector<int>>{{0, 4}, {1, 3}, {2}, {}}));
+  ASSERT_TRUE(lillymol::AtomsByRadius(mol, seeds, 0, shells));
+  EXPECT_EQ(shells, (std::vector<std::vector<int>>{{0, 4}}));
+  EXPECT_FALSE(lillymol::AtomsByRadius(mol, seeds, -1, shells));
+  EXPECT_TRUE(shells.empty());
+  seeds.add(6);
+  EXPECT_FALSE(lillymol::AtomsByRadius(mol, seeds, 1, shells));
+  EXPECT_TRUE(shells.empty());
+  seeds.resize_keep_storage(0);
+  seeds.add(-1);
+  EXPECT_FALSE(lillymol::AtomsByRadius(mol, seeds, 1, shells));
+  EXPECT_TRUE(shells.empty());
+}
+
+TEST(TestGraphRegions, EmptyAndDisconnectedSeeds) {
+  Molecule mol;
+  Set_of_Atoms seeds;
+  std::vector<std::vector<int>> shells;
+  ASSERT_TRUE(lillymol::AtomsByRadius(mol, seeds, 2, shells));
+  EXPECT_EQ(shells, (std::vector<std::vector<int>>{{}, {}, {}}));
+  ASSERT_TRUE(mol.build_from_smiles("CC.O"));
+  seeds.add(2);
+  ASSERT_TRUE(lillymol::AtomsByRadius(mol, seeds, 1, shells));
+  EXPECT_EQ(shells, (std::vector<std::vector<int>>{{2}, {}}));
+}

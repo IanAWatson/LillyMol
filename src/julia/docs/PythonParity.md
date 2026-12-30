@@ -31,8 +31,8 @@ Statuses describe functionality rather than identical spelling:
   reconsidered, not an instruction never to implement the underlying capability.
 
 The inventory contains 271 distinct class/method names. It does not count each
-C++ overload as a separate capability. There are 212 implemented, 4 partial,
-30 deferred and 25 deliberately omitted entries. These counts show that broad
+C++ overload as a separate capability. There are 214 implemented, 4 partial,
+28 deferred and 25 deliberately omitted entries. These counts show that broad
 Python parity remains substantial work; they are not a performance comparison.
 
 ## Graph inspection
@@ -159,3 +159,8 @@ Avoid a large mechanical port. Each batch should reuse the native implementation
 add edge-case and ownership tests, compare with Python where practical, and update
 both inventories. Bulk operations are useful when they avoid repeated Julia/C++
 crossings; they should supplement the equivalent individual operations.
+
+Graph-region traversal now includes `atoms_by_radius` (minimum-distance shells)
+and `down_the_bond` (directed bond-side selection). Both return owned atom IDs
+without constructing the all-pairs distance matrix. See the Julia help for ring
+behavior, endpoint inclusion and invalid-input checks.

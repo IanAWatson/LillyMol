@@ -5,7 +5,7 @@
 #include "Molecule_Lib/atom_chiral_tags.h"
 
 #include <cstdint>
-#include <queue>
+#include "Molecule_Lib/graph_regions.h"
 
 #include <nanobind/ndarray.h>
 
@@ -235,53 +235,6 @@ RingInfoAreBondsInSameRing(RingInfo& ring_info, int bond1, int bond2) {
   return false;
 }
 
-std::vector<std::vector<int>>
-AtomsByRadius(const Molecule& mol, const Set_of_Atoms& starting_atoms, int max_radius) {
-  if (max_radius < 0) {
-    throw std::invalid_argument("max_radius must be non-negative");
-  }
-
-  std::vector<std::vector<int>> result(max_radius + 1);
-  const int matoms = mol.natoms();
-  std::vector<int> distance(matoms, -1);
-  std::queue<atom_number_t> to_process;
-
-  for (atom_number_t atom : starting_atoms) {
-    if (atom < 0 || atom >= matoms) [[unlikely]] {
-      throw std::invalid_argument("starting atom is outside the molecule");
-    }
-    if (distance[atom] >= 0) {
-      continue;
-    }
-
-    distance[atom] = 0;
-    result[0].push_back(atom);
-    to_process.push(atom);
-  }
-
-  while (!to_process.empty()) {
-    const atom_number_t atom = to_process.front();
-    to_process.pop();
-
-    const int next_radius = distance[atom] + 1;
-    if (next_radius > max_radius) {
-      continue;
-    }
-
-    for (const Bond* bond : mol[atom]) {
-      const atom_number_t other = bond->other(atom);
-      if (distance[other] >= 0) {
-        continue;
-      }
-
-      distance[other] = next_radius;
-      result[next_radius].push_back(other);
-      to_process.push(other);
-    }
-  }
-
-  return result;
-}
 
 }  // namespace
 
@@ -1245,7 +1198,11 @@ BindMolecule(nb::module_& m) {
              for (atom_number_t atom : starting_atoms) {
                CheckAtomNumber(mol, atom);
              }
-             return AtomsByRadius(mol, starting_atoms, max_radius);
+             std::vector<std::vector<int>> shells;
+             if (!lillymol::AtomsByRadius(mol, starting_atoms, max_radius, shells)) {
+               throw std::invalid_argument("max_radius must be non-negative");
+             }
+             return shells;
            },
            nb::arg("starting_atoms"), nb::arg("max_radius"),
            "Return atom shells by minimum bond distance from starting_atoms")

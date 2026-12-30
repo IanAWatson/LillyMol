@@ -1740,3 +1740,24 @@ currently have no effect: the Atom copy constructor always copies the slot.
 These process-wide controls are not exposed as Julia settings.
 Text records are owned by the molecule and returned as independent snapshots;
 integer keys are not serialized as SDF metadata.
+
+### Graph-region traversal
+
+```julia
+m = MolFromSmiles("CCCO")
+shells = atoms_by_radius(m, [0], 2)  # [[0], [1], [2]]
+region = reduce(vcat, shells)       # [0, 1, 2]
+side = down_the_bond(m, 0, 1; include_endpoint=true)  # [1, 2, 3]
+```
+
+Shells use minimum bond distance to any seed; Julia entry `shells[r+1]` holds
+radius r. Repeated seeds are ignored, trailing empty shells are retained, and
+unreachable components are excluded. Each shell is sorted by atom ID.
+`down_the_bond` excludes both endpoints by default, matching Python. Include the
+destination with `include_endpoint=true`; the source is always excluded.
+A ring bond returns `nothing`, while a terminal destination gives an empty
+vector by default. Unbonded or identical endpoints raise `ArgumentError`.
+Both operations return owned arrays of zero-based IDs. Radius traversal is shared
+with Python via `Molecule_Lib/graph_regions.h`; bond-side traversal calls
+`Molecule::DownTheBond`. Neither populates the all-pairs distance cache. After structural edits these
+snapshots retain the old IDs; capture new results for the edited molecule.

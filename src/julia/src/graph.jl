@@ -97,3 +97,70 @@ output work are quadratic in atom count. This returns data; Python's
 `compute_distance_matrix()` only populates the internal cache.
 """
 topological_distance_matrix(m::Molecule) = _topological_distance_matrix(m)
+
+
+export atoms_by_radius, down_the_bond
+
+"""
+    atoms_by_radius(m::Molecule, starting_atoms::AbstractVector{<:Integer}, max_radius::Integer)
+
+Return owned atom shells by minimum bond distance from the starting set.
+The result is `Vector{Vector{Int}}`: `shells[r+1]` contains zero-based atom IDs
+at distance r. Radius zero contains the unique starting atoms. Every shell is
+sorted by atom ID, including radius zero; ordering within a shell can differ
+from Python's discovery order. The vector always contains `max_radius+1` shells,
+including trailing empty shells. Disconnected components without a seed are
+excluded; empty seeds yield all-empty shells, even for an empty molecule.
+
+`max_radius` must be a non-negative Int32-sized integer (not Bool); invalid atom
+IDs raise `BoundsError`. Duplicates in the starting set are ignored. Traversal
+runs in C++ without populating the all-pairs distance cache. Large radii allocate
+many empty vectors, so request only the shells needed. Snapshots survive edits,
+but their atom IDs describe the molecule before editing.
+
+```julia
+shells = atoms_by_radius(MolFromSmiles("CCCCC"), [2], 3)
+# [[2], [1, 3], [0, 4], Int[]]
+region = reduce(vcat, shells)  # all atoms within the requested radius
+```
+"""
+function atoms_by_radius(m::Molecule, starting_atoms::AbstractVector{<:Integer}, max_radius::Integer)
+    !(max_radius isa Bool) && 0 <= max_radius <= typemax(Int32) ||
+        throw(ArgumentError("max_radius must be a non-negative Int32-sized integer"))
+    seeds = _unique_atom_indices(m, starting_atoms)
+    distances = _atoms_by_radius(m, seeds, Int32(max_radius))
+    shells = [Int[] for _ in 0:Int(max_radius)]
+    for (index, distance) in enumerate(distances)
+        distance < 0 && continue
+        push!(shells[distance+1], index-1)
+    end
+    return shells
+end
+
+"""
+    down_the_bond(m::Molecule, from::Integer, to::Integer; include_endpoint=false)
+
+Return owned atoms reached on the destination side of a directed bond.
+Conceptually remove the from-to bond and collect the component containing `to`.
+The source is always excluded. By default the destination is also excluded,
+matching Python; `include_endpoint=true` includes it. IDs are zero-based and
+sorted by atom number. A terminal destination gives `Int[]` by default.
+
+Return `nothing` if the bond belongs to a ring, because there is another route
+back to the source. Rings entirely on the destination side are allowed. Other
+connected components are excluded. Identical or unbonded endpoints raise
+`ArgumentError`; invalid IDs raise `BoundsError`. The molecule is not modified.
+Native traversal does not need ring perception or an all-pairs distance matrix.
+The returned snapshot survives editing, but refers to the old atom numbering.
+
+```julia
+m = MolFromSmiles("CCO")
+down_the_bond(m, 0, 1)                         # [2]
+down_the_bond(m, 0, 1; include_endpoint=true)  # [1, 2]
+```
+"""
+function down_the_bond(m::Molecule, from::Integer, to::Integer; include_endpoint::Bool=false)
+    a1, a2 = _atom_index(m, from), _atom_index(m, to)
+    _are_bonded(m, a1, a2) || throw(ArgumentError("from and to must be distinct bonded atoms"))
+    return _down_the_bond(m, a1, a2, include_endpoint)
+end

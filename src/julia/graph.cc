@@ -6,6 +6,7 @@
 
 #include "jlcxx/array.hpp"
 #include "Molecule_Lib/molecule.h"
+#include "Molecule_Lib/graph_regions.h"
 
 namespace {
 jl_value_t* Integers(const std::vector<int>& values) {
@@ -13,6 +14,34 @@ jl_value_t* Integers(const std::vector<int>& values) {
   auto* data = jlcxx::jlcxx_array_data<intptr_t>(result.wrapped());
   std::copy(values.begin(), values.end(), data);
   return reinterpret_cast<jl_value_t*>(result.wrapped());
+}
+
+// Only representation conversion lives here; traversal is shared with Python.
+jl_value_t* AtomShellDistances(const Molecule& m, jlcxx::ArrayRef<int32_t> seeds,
+                              int max_radius) {
+  Set_of_Atoms starting_atoms;
+  for (int atom : seeds) starting_atoms.add(atom);
+  std::vector<std::vector<int>> shells;
+  if (!lillymol::AtomsByRadius(m, starting_atoms, max_radius, shells)) {
+    return jl_nothing;  // Public Julia wrapper validates these arguments.
+  }
+  std::vector<int> distance(m.natoms(), -1);
+  for (size_t radius = 0; radius < shells.size(); ++radius) {
+    for (int atom : shells[radius]) distance[atom] = radius;
+  }
+  return Integers(distance);
+}
+
+jl_value_t* BondSideAtomIds(const Molecule& m, int from, int to, bool include_endpoint) {
+  std::vector<int> selected(m.natoms(), 0);
+  const auto count = m.DownTheBond(from, to, selected.data());
+  if (!count) return jl_nothing;
+  std::vector<int> atoms;
+  atoms.reserve(*count);
+  for (int i = 0; i < m.natoms(); ++i) {
+    if (selected[i] && (include_endpoint || i != to)) atoms.push_back(i);
+  }
+  return Integers(atoms);
 }
 
 int Distance(Molecule& m, int a1, int a2) {
@@ -80,6 +109,8 @@ void BindJuliaGraph(jlcxx::Module& mod) {
   mod.method("_are_bonded", [](const Molecule& m, int a1, int a2) {
     return a1 != a2 && m.are_bonded(a1, a2) != 0;
   });
+  mod.method("_atoms_by_radius", &AtomShellDistances);
+  mod.method("_down_the_bond", &BondSideAtomIds);
   mod.method("_bonds_between", &Distance);
   mod.method("_path_atoms", &PathAtoms);
   mod.method("_graph_diameter", &Diameter);

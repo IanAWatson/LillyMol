@@ -237,3 +237,91 @@ end
     end
     @test remove_isotopes!(Molecule(), Int[]) isa Molecule
 end
+
+@testset "Boolean/integer mask atom removal" begin
+    for mask in (Bool[true,false,true,false,false], BitVector([1,0,1,0,0]),
+                 [1,0,1,0,0], @view([1,9,0,9,1,9,0,9,0][1:2:9]))
+        m = MolFromSmiles("[13CH3]CO.NCl")
+        expected = copy(m)
+        remove_atoms!(expected, [0,2])
+        original = copy(mask)
+        @test remove_atoms!(m; mask) === m
+        @test unique_smiles(m) == unique_smiles(expected)
+        @test mask == original
+        @test natoms(m) == 3
+    end
+    m = MolFromSmiles("CCO.NCl")
+    expected = copy(m)
+    remove_atoms!(expected, [1,3])
+    @test remove_atoms!(m; mask=[7,-5,7,-5,7], flag=-5) === m
+    @test unique_smiles(m) == unique_smiles(expected)
+    m = MolFromSmiles("CCO")
+    before = smiles(m)
+    @test_throws DimensionMismatch remove_atoms!(m; mask=[true,false])
+    @test_throws DimensionMismatch remove_atoms!(m; mask=Bool[])
+    @test smiles(m) == before
+    @test remove_atoms!(m; mask=falses(3)) === m
+    @test smiles(m) == before
+    @test remove_atoms!(m; mask=trues(3)) === m
+    @test natoms(m) == 0
+    @test remove_atoms!(m; mask=Bool[]) === m
+    # The keyword form keeps integer atom-ID vectors unambiguous.
+    ids = MolFromSmiles("CCO")
+    flags = copy(ids)
+    remove_atoms!(ids, [0,1])
+    remove_atoms!(flags; mask=[0,1,0])
+    @test atomic_numbers(ids) == [8]
+    @test atomic_numbers(flags) == [6,8]
+    chiral = MolFromSmiles("N[C@@](F)(Cl)Br")
+    expected = copy(chiral)
+    remove_atom!(expected,0)
+    remove_atoms!(chiral; mask=Bool[1,0,0,0,0])
+    @test unique_smiles(chiral) == unique_smiles(expected)
+end
+
+@testset "Bond-index removal and checked native chop" begin
+    for text in ("CCO", "C1CC1", "N[C@@](F)(Cl)Br")
+        for index in 0:nedges(MolFromSmiles(text))-1
+            m = MolFromSmiles(text)
+            expected = copy(m)
+            selected = bond(m,index)
+            atom_count = natoms(m)
+            remove_bond_between_atoms!(expected, selected.a1, selected.a2)
+            @test remove_bond!(m,index) === m
+            @test natoms(m) == atom_count
+            @test !are_bonded(m,selected.a1,selected.a2)
+            @test unique_smiles(m) == unique_smiles(expected)
+        end
+    end
+    m = MolFromSmiles("CCO")
+    before = smiles(m)
+    for bad in (-1,2,big(typemax(Int32))+1)
+        @test_throws BoundsError remove_bond!(m,bad)
+        @test smiles(m) == before
+    end
+    @test_throws ArgumentError remove_bond!(m,true)
+    @test_throws BoundsError remove_bond!(Molecule(),0)
+    remove_bond!(m,0)
+    @test remove_bond!(m,0) === m  # The second bond now occupies position zero.
+    @test nedges(m) == 0
+    for text in ("CCO", "C1CC1", "N[C@@](F)(Cl)Br", "CC.O")
+        for n in 0:natoms(MolFromSmiles(text))
+            m = MolFromSmiles(text)
+            expected = copy(m)
+            original_count = natoms(m)
+            remove_atoms!(expected, collect(original_count-n:original_count-1))
+            @test remove_last_atoms!(m,n) === m
+            @test natoms(m) == original_count-n
+            @test unique_smiles(m) == unique_smiles(expected)
+        end
+    end
+    empty = Molecule()
+    @test remove_last_atoms!(empty,0) === empty
+    @test_throws ArgumentError remove_last_atoms!(empty,1)
+    m = MolFromSmiles("CCO")
+    before = smiles(m)
+    for bad in (-1,4,true,big(typemax(Int32))+1)
+        @test_throws ArgumentError remove_last_atoms!(m,bad)
+        @test smiles(m) == before
+    end
+end

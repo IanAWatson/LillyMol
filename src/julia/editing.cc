@@ -75,6 +75,12 @@ jl_value_t* SplitComponents(Molecule& m) {
 void BindJuliaEditing(jlcxx::Module& mod) {
   mod.method("_mol_from_smiles", &FromSmiles);
   mod.method("_mols_from_smiles", &FromSmilesBulk);
+  mod.method("_same_molecule", [](const Molecule& a, const Molecule& b) { return &a == &b; });
+  mod.method("_remove_bond_by_index", [](Molecule& m, int index) { return m.remove_bond(index); });
+  mod.method("_remove_last_atoms", [](Molecule& m, int count) { return m.chop(count); });
+  mod.method("_remove_atoms_mask", [](Molecule& m, jlcxx::ArrayRef<int32_t> mask) {
+    return m.remove_atoms(mask.data(), 1);
+  });
   mod.method("_copy_molecule", [](const Molecule& m) {
     return jlcxx::julia_owned(new Molecule(m)).value;
   });

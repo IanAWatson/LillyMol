@@ -291,3 +291,31 @@ end
     @test discern_chirality_from_3d_structure!(implicit) === true
     @test number_chiral_centres(implicit) == 1
 end
+
+@testset "AtomView distance and bondedness share parent identity" begin
+    m = MolFromSmiles("CC.O")
+    set_coordinates!(m, Float32[0 3 0; 0 4 0; 0 0 12])
+    a, b, c = collect(m)
+    @test distance_between_atoms(a,b) == 5
+    @test distance_between_atoms(a,c) == 12
+    @test distance_between_atoms(a,a) == 0
+    @test are_bonded(a,b) === true
+    @test are_bonded(a,c) === false
+    @test are_bonded(a,a) === false
+    setxyz!(m,1,0,0,5)
+    @test distance_between_atoms(a,b) == 5
+    different = MolFromSmiles("CC.O")
+    copied = copy(m)
+    for other in (first(different), first(copied))
+        @test_throws ArgumentError distance_between_atoms(a,other)
+        @test_throws ArgumentError are_bonded(a,other)
+    end
+    remove_last_atoms!(m,1)
+    @test_throws BoundsError distance_between_atoms(a,c)
+    @test_throws BoundsError are_bonded(a,c)
+    # Views keep their original parent alive; no native Atom pointers are retained.
+    m = nothing
+    GC.gc()
+    @test distance_between_atoms(a,b) == 5
+    @test are_bonded(a,b)
+end

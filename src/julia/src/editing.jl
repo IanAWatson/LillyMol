@@ -185,7 +185,8 @@ Remove selected zero-based atoms using their original identifiers and return m.
 Validates all identifiers before mutation and ignores duplicates. An empty list
 is a no-op. Invalid IDs raise `BoundsError`. Surviving atoms retain relative
 order but receive dense new IDs; discard views, embeddings and old snapshots.
-This takes an atom-ID list, not Python's optional per-atom flag-mask overload.
+This positional argument is an atom-ID list. Use the keyword `mask` overload
+for a per-atom Boolean/integer selection, avoiding ambiguity with integer IDs.
 """
 function remove_atoms!(m::Molecule, atoms::AbstractVector{<:Integer})
     indices = _unique_atom_indices(m, atoms)
@@ -478,5 +479,71 @@ embeddings and derived snapshots after this structural edit.
 """
 function remove_non_periodic_table_elements!(m::Molecule)
     _remove_non_periodic_table_elements(m)
+    return m
+end
+
+
+export remove_bond!, remove_last_atoms!
+
+"""
+    remove_atoms!(m::Molecule; mask::AbstractVector{<:Integer}, flag::Integer=1)
+
+Remove atoms selected by a per-atom Boolean or integer mask and return m.
+The mask must have exactly natoms(m) entries; entries equal to flag are removed.
+With a Bool/BitVector mask and the default flag, true entries are removed. Mask
+positions are one-based, while the removed atom IDs are position minus one.
+All lengths and comparisons are resolved before mutation. A wrong length raises
+`DimensionMismatch`. Masks are copied into native 0/1 flags; the caller's array
+is unchanged. Empty/all-unselected masks are no-ops. A positional integer vector
+still means an atom-ID list, not a mask. All-selected masks clear the molecule.
+Native hydrogen/stereo handling applies. Survivors retain relative order and
+receive dense IDs; discard views, embeddings and snapshots after this edit.
+"""
+function remove_atoms!(m::Molecule; mask::AbstractVector{<:Integer}, flag::Integer=1)
+    length(mask) == natoms(m) || throw(DimensionMismatch("mask needs one entry per atom"))
+    flags = Int32[value == flag for value in mask]
+    selected = count(==(1), flags)
+    selected == 0 && return m
+    _remove_atoms_mask(m, flags) == selected ||
+        error("native mask removal failed; molecule may be partially modified")
+    return m
+end
+
+"""
+    remove_bond!(m::Molecule, index::Integer)
+
+Remove a bond by its zero-based native bond-list index and return m.
+The index identifies `bonds(m)[index+1]` or `bond(m,index)`, not a bond from an
+older snapshot after edits. Invalid indices raise `BoundsError`; Bool raises
+`ArgumentError`. All atoms and their IDs are retained, but subsequent bond-list
+positions can shift. Native stereo/hydrogen and cache updates apply. Discard
+views, embeddings and derived snapshots after this structural edit. Use
+`remove_bond_between_atoms!` when selecting by endpoint IDs instead.
+"""
+function remove_bond!(m::Molecule, index::Integer)
+    index isa Bool && throw(ArgumentError("bond index must not be Bool"))
+    0 <= index < nedges(m) || throw(BoundsError(m,index))
+    _remove_bond_by_index(m, Int32(index)) != 0 || error("native bond removal failed")
+    return m
+end
+
+"""
+    remove_last_atoms!(m::Molecule, n::Integer)
+
+Remove the last n atoms using native chop and return the molecule.
+The count must be in 0:natoms(m); negative, oversized and Bool values raise
+`ArgumentError` before mutation. Zero is a no-op; removing natoms(m) clears the
+molecule. Surviving atom IDs are unchanged. Native incident-bond, hydrogen,
+stereochemistry and cache updates apply. Discard views, embeddings and derived
+snapshots after this structural edit. This is not capacity reservation or a
+SMILES/string truncation operation.
+"""
+function remove_last_atoms!(m::Molecule, n::Integer)
+    !(n isa Bool) && 0 <= n <= natoms(m) ||
+        throw(ArgumentError("count must be an integer in 0:natoms(m), not Bool"))
+    n == 0 && return m
+    remaining = natoms(m)-Int(n)
+    _remove_last_atoms(m, Int32(n))
+    natoms(m) == remaining || error("native chop failed; molecule may be partially modified")
     return m
 end

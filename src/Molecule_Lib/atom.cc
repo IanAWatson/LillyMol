@@ -556,6 +556,12 @@ Atom::molecule_being_resized(int new_size) {
   }
 
   if (rc) {
+    // Losing neighbours through resize must invalidate the stored H count just
+    // as remove_bonds_to_atom does, including for fixed/bracket H counts.
+    if (reset_implicit_hydrogens_known_on_bond_removal) {
+      _implicit_hydrogens_known = 0;
+    }
+    _implicit_hydrogens = ATOM_PROPERTY_UNKNOWN;
     set_modified();
   }
 

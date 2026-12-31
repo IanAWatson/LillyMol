@@ -409,3 +409,18 @@ function discern_chirality_from_3d_structure!(m::Molecule)
         throw(ArgumentError("chirality perception requires nondegenerate bonds"))
     return _discern_chirality_from_3d_structure(m)
 end
+
+
+"""
+    distance_between_atoms(a::AtomView, b::AtomView) -> Float64
+
+Return the geometric distance between two views in the same parent molecule.
+Uses the existing native distance method and native coordinate units. Atoms may
+be bonded, unbonded or in different components of that same molecule. The same
+atom has distance zero. Views from different molecules raise `ArgumentError`,
+including separately copied identical structures. Removed/out-of-range IDs raise
+`BoundsError`. Reacquire views after structural edits; in-range reordered indices
+cannot be detected as stale. This is spatial distance, not bond separation.
+"""
+distance_between_atoms(a::AtomView, b::AtomView) =
+    distance_between_atoms(_shared_atom_view_parent(a,b), a.index, b.index)

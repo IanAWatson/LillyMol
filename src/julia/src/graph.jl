@@ -164,3 +164,16 @@ function down_the_bond(m::Molecule, from::Integer, to::Integer; include_endpoint
     _are_bonded(m, a1, a2) || throw(ArgumentError("from and to must be distinct bonded atoms"))
     return _down_the_bond(m, a1, a2, include_endpoint)
 end
+
+
+"""
+    are_bonded(a::AtomView, b::AtomView) -> Bool
+
+Return whether two views in the same parent molecule are directly bonded.
+Views from different native molecules raise `ArgumentError`, even if their
+structures are identical. An atom is not bonded to itself. Removed/out-of-range
+atom IDs raise `BoundsError`. As with all AtomViews, reordering/rebuilding the
+parent invalidates views even when their indices still happen to be in range.
+"""
+are_bonded(a::AtomView, b::AtomView) =
+    are_bonded(_shared_atom_view_parent(a,b), a.index, b.index)

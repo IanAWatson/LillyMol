@@ -63,10 +63,10 @@ notes = "Use Julia show for AtomView."
 class = "Atom"
 name = "__sub__"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "omitted"
+julia = "distance_between_atoms"
 group = "coordinates"
-notes = "Not yet exposed; review in the coordinates batch."
+notes = "Distance is a named operation in Julia, not subtraction; AtomView pair form checks parent identity."
 
 [[member]]
 class = "Atom"
@@ -108,10 +108,10 @@ notes = "AtomView already retains its parent/index, so no atom_number argument i
 class = "Atom"
 name = "distance"
 overloads = 2
-status = "deferred"
-julia = ""
+status = "partial"
+julia = "distance_between_atoms"
 group = "coordinates"
-notes = "Not yet exposed; review in the coordinates batch."
+notes = "AtomView-to-AtomView geometric distance is supported with parent identity checks; distance to a Coordinates/point object is deferred."
 
 [[member]]
 class = "Atom"
@@ -153,10 +153,10 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Atom"
 name = "is_bonded_to"
 overloads = 1
-status = "partial"
+status = "implemented"
 julia = "are_bonded"
 group = "graph"
-notes = "Use are_bonded(parent, atom_number(view), other); no AtomView overload yet."
+notes = "Molecule/index and same-parent AtomView-pair forms; distinct molecule parents are rejected."
 
 [[member]]
 class = "Atom"
@@ -1035,10 +1035,10 @@ notes = "Named-tuple snapshots instead of mutable native centre copies; virtual 
 class = "Molecule"
 name = "chop"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "remove_last_atoms!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Checked removal of the last N atoms; zero and complete removal supported; returns the molecule."
 
 [[member]]
 class = "Molecule"
@@ -1863,10 +1863,10 @@ notes = "Atom numbering changes; discard views and embeddings."
 class = "Molecule"
 name = "remove_atoms"
 overloads = 2
-status = "partial"
+status = "implemented"
 julia = "remove_atoms!"
 group = "editing"
-notes = "Atom-ID vector only; validates all first and ignores duplicates. Python flag-mask overload is not implemented."
+notes = "Positional atom-ID vector or keyword Boolean/integer mask with flag selection; all validated before mutation."
 
 [[member]]
 class = "Molecule"
@@ -1899,10 +1899,10 @@ notes = "Returns parent for chaining rather than Python Boolean; quiet no-op if 
 class = "Molecule"
 name = "remove_edge"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "remove_bond!"
 group = "editing"
-notes = "Not yet exposed; review in the editing batch."
+notes = "Checked zero-based bond-list index removal; native bond/hydrogen/stereo handling."
 
 [[member]]
 class = "Molecule"

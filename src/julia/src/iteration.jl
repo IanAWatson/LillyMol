@@ -86,3 +86,10 @@ end
 
 Base.show(io::IO, ::MIME"text/plain", m::Molecule) = show(io, m)
 Base.show(io::IO, ::MIME"text/plain", atom::AtomView) = show(io, atom)
+
+
+function _shared_atom_view_parent(a::AtomView, b::AtomView)
+    (a.molecule === b.molecule || _same_molecule(a.molecule, b.molecule)) ||
+        throw(ArgumentError("atom views must belong to the same molecule"))
+    return a.molecule
+end

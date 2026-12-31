@@ -31,8 +31,8 @@ Statuses describe functionality rather than identical spelling:
   reconsidered, not an instruction never to implement the underlying capability.
 
 The inventory contains 271 distinct class/method names. It does not count each
-C++ overload as a separate capability. There are 228 implemented, 2 partial,
-12 deferred and 29 deliberately omitted entries. These counts show that broad
+C++ overload as a separate capability. There are 232 implemented, 1 partial,
+8 deferred and 30 deliberately omitted entries. These counts show that broad
 Python parity remains substantial work; they are not a performance comparison.
 
 ## Graph inspection
@@ -152,7 +152,7 @@ SDF records. See [metadata and native copy policies](../README.md#application-me
 
 The remaining inventory is mostly convenience operations and API decisions:
 
-1. AtomView distance/bondedness conveniences and the remaining atom-mask edit.
+1. Atom-to-point distance and the few remaining low-level inspection helpers.
 2. Decide which low-level helpers, operators and compatibility spellings merit
    a public Julia interface rather than an explicit omission.
 
@@ -180,3 +180,8 @@ Ring coverage now includes individual SSSR and non-SSSR snapshots, native fused
 system IDs/sizes and an owned ring_info summary of SSSR atom/bond memberships.
 Python RingInfo and NumPy-specific aliases use the corresponding Julia records
 and arrays; no borrowed native ring objects are required.
+
+Convenience coverage now includes same-parent AtomView distance/bondedness,
+Boolean or integer flag-mask atom removal, checked bond-index removal and checked
+last-N-atom removal. Atom subtraction remains an intentional spelling omission;
+the distance operation is named explicitly. Atom-to-point distance remains a gap.

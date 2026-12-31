@@ -1859,3 +1859,37 @@ there is no separate NumPy-specific alias in Julia.
 Ring bond IDs use native sequential bond numbering rather than a pointer-to-index
 hash map. See the [ring snapshot benchmark](benchmarks/README.md#native-bond-numbers-versus-pointer-maps-in-ring-snapshots)
 for the size-dependent timings and test methodology.
+
+### Atom views and editing selections
+
+```julia
+m = MolFromSmiles("CCO")
+a, b, c = collect(m)
+are_bonded(a,b)                       # true
+distance_between_atoms(a,c)           # geometric distance from current coordinates
+remove_atoms!(m; mask=[false,true,false]) # remove atom 1
+m = MolFromSmiles("CCO")              # fresh graph for bond-list editing
+remove_bond!(m, 0)                    # zero-based current bond-list index
+remove_last_atoms!(m, 1)              # native chop; count checked before mutation
+```
+
+AtomView-pair operations require the same native parent molecule. Copies or
+separately parsed identical structures are different parents and are rejected.
+Coordinate changes remain visible through views. Structural edits invalidate
+views; bounds checks detect removed indices but cannot detect an in-range index
+whose atom has changed after reordering or deletion.
+
+Mask removal is a keyword to distinguish it from positional atom-ID lists:
+`remove_atoms!(m, [0,2])` removes those IDs, while
+`remove_atoms!(m; mask=[true,false,true])` selects entries by position. Integer
+masks use equality to `flag` (default 1); mask length must equal natoms(m).
+Inputs are not modified. Last-N removal accepts zero through natoms(m), with
+complete removal allowed. Bond removal uses current native bond-list positions;
+reacquire snapshots after edits. These mutators return the molecule.
+
+
+The native resize/chop path now invalidates cached hydrogen counts on surviving
+atoms that lose neighbours, matching ordinary bond removal and respecting its
+file-scope H-known reset policy. Previously a truncated tetrahedral carbon could
+retain a stale zero-H count. Atoms whose neighbours are unchanged retain their
+fixed H information.

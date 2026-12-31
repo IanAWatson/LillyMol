@@ -946,3 +946,31 @@ TEST(TestGraphRegions, EmptyAndDisconnectedSeeds) {
   ASSERT_TRUE(lillymol::AtomsByRadius(mol, seeds, 1, shells));
   EXPECT_EQ(shells, (std::vector<std::vector<int>>{{2}, {}}));
 }
+
+
+TEST(TestMoleculeChop, InvalidateHydrogenCountOnSurvivingNeighbours) {
+  for (int n = 1; n <= 3; ++n) {
+    Molecule chopped, removed;
+    ASSERT_TRUE(chopped.build_from_smiles("N[C@@](F)(Cl)Br"));
+    ASSERT_TRUE(removed.build_from_smiles("N[C@@](F)(Cl)Br"));
+    // Populate both cached/sticky H information and ring/SMILES caches first.
+    EXPECT_EQ(chopped.implicit_hydrogens(1), 0);
+    chopped.unique_smiles();
+    chopped.chop(n);
+    for (int i = 0; i < n; ++i) removed.remove_atom(removed.natoms() - 1);
+    EXPECT_EQ(chopped.natoms(), removed.natoms());
+    EXPECT_EQ(chopped.implicit_hydrogens(1), n);
+    EXPECT_EQ(chopped.unique_smiles(), removed.unique_smiles());
+    EXPECT_TRUE(chopped.valence_ok());
+  }
+}
+
+TEST(TestMoleculeChop, RetainHydrogenCountOnUnchangedAtom) {
+  Molecule m;
+  ASSERT_TRUE(m.build_from_smiles("[CH2]C.O"));
+  EXPECT_TRUE(m.implicit_hydrogens_known(0));
+  EXPECT_EQ(m.implicit_hydrogens(0), 2);
+  m.chop(1);  // Remove a disconnected atom; the fixed CH2 count is untouched.
+  EXPECT_TRUE(m.implicit_hydrogens_known(0));
+  EXPECT_EQ(m.implicit_hydrogens(0), 2);
+}

@@ -562,7 +562,7 @@ notes = "Owned Julia Int vector is one-based; atom identifiers and stored compon
 julia = "are_bonded"
 python = "Molecule.are_bonded"
 summary = "Return whether two zero-based atoms are directly bonded."
-notes = "Boolean result; self pairs are false and invalid IDs raise BoundsError."
+notes = "Boolean result; self pairs are false and invalid IDs raise BoundsError. AtomView pairs require native parent identity."
 
 [[operation]]
 julia = "bond_between_atoms"
@@ -742,7 +742,7 @@ notes = "Atom numbering changes; discard views and embeddings."
 julia = "remove_atoms!"
 python = "Molecule.remove_atoms"
 summary = "Remove selected zero-based atoms using their original identifiers and return m."
-notes = "Atom-ID vector only; validates all first and ignores duplicates. Python flag-mask overload is not implemented."
+notes = "Positional atom-ID vector or keyword Boolean/integer mask with a flag; validates before mutation."
 
 [[operation]]
 julia = "add_molecule!"
@@ -832,7 +832,7 @@ notes = "Accepts centroid arrays or dx/dy/dz; atom-ID and per-atom flag-mask sel
 julia = "distance_between_atoms"
 python = "Molecule.distance_between_atoms"
 summary = "Return the geometric distance between two zero-based atoms, bonded or not."
-notes = "Float64 output retaining native calculation precision, native coordinate units."
+notes = "Float64 output retaining native calculation precision, native coordinate units. AtomView pairs require native parent identity."
 
 [[operation]]
 julia = "bond_length"
@@ -1487,3 +1487,15 @@ julia = "ring_info"
 python = "Molecule.ring_info / Molecule.GetRingInfo"
 summary = "Return an owned SSSR summary with rings and atom/bond membership arrays."
 notes = "Owned Julia values; atom/bond IDs and direct ring indices are zero-based. Native ring-basis and spiro limitations are documented."
+
+[[operation]]
+julia = "remove_bond!"
+python = "Molecule.remove_edge"
+summary = "Remove a bond by its zero-based native bond-list index and return m."
+notes = "Validates before mutation, uses native editing, returns the molecule; structural edits invalidate prior views/snapshots."
+
+[[operation]]
+julia = "remove_last_atoms!"
+python = "Molecule.chop"
+summary = "Remove the last n atoms using native chop and return the molecule."
+notes = "Validates before mutation, uses native editing, returns the molecule; structural edits invalidate prior views/snapshots."

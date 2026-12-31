@@ -1782,3 +1782,38 @@ non-removable hydrogens, just like `remove_explicit_hydrogens!`. The custom-elem
 helper retains periodic elements (including metals) and dummy atoms (`*`).
 Discard views, embeddings and derived snapshots after structural edits. Isotope
 clearing preserves atom numbering and application metadata keys.
+
+### Rotation, dihedral sampling and 3D stereo
+
+```julia
+translate_coordinates!(m, [1,0,0]; atoms=[0,2])
+translate_coordinates!(m, [0,1,0]; selection=[1,0,1,0], flag=1) # four atoms
+rotate_coordinates!(m, [0,0,1], pi/2)  # normalized axis through origin; radians
+conformers = dihedral_scan(m, 1, 2, 45; bump_check=1.0)  # degrees, native units
+size(conformers)  # (3, natoms(m), number of surviving conformers)
+set_coordinates!(m, conformers[:,:,1])  # only if at least one survives
+success = discern_chirality_from_3d_structure!(m)
+```
+
+Rotation and translation accept either zero-based atom IDs via `atoms`, or a
+per-atom integer/Bool `selection` mask whose entries equal `flag`. Omitting both
+moves all atoms; an empty atom list moves none. Arguments are validated before
+mutation. Partial selections can distort bonds without changing stored stereo.
+Rotation normalizes its nonzero axis; it does not rotate around the centroid
+unless you first translate there. Coordinate storage remains Float32.
+
+Dihedral scanning uses the existing native method, returns owned coordinate
+arrays and restores the starting coordinates. The original conformation is not
+included. The destination side of a non-ring bond rotates; increments must satisfy
+`1 < abs(degrees) < 180`, and negative increments are treated as positive.
+Bump checking rejects close nonbonded pairs across the moving/fixed partition,
+excluding axis atoms. This is sampling, not minimization or a chemical assessment
+of whether the bond should rotate. Invalid arguments raise before scanning.
+
+3D chirality perception returns the native Boolean success flag. Non-3D input
+returns false and retains any existing centres. On 3D input it removes existing
+centres and perceives tetrahedral carbon centres; it does not assign CIP R/S,
+nitrogen chirality or double-bond stereo. Failure may leave a partially updated
+set. Finite coordinates and nondegenerate bonds are checked first, but the native
+algorithm has no general near-planarity filter. Refresh stereo snapshots and
+embeddings after perception. Atom IDs and coordinates are unchanged.

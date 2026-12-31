@@ -143,18 +143,26 @@ Accepts the array returned by centroid, including `-centroid(m)`. Coordinates
 and displacements use native units and Float32 arithmetic. Wrong vector length
 raises `DimensionMismatch`; non-finite/overflowing displacement values raise
 `ArgumentError`. Empty input is a no-op. Views and topology remain valid;
-recompute geometric snapshots afterwards. Selection-mask translation is deferred.
+recompute geometric snapshots afterwards. Use `atoms=[0,2]` to move selected
+zero-based atoms, or `selection=mask, flag=1` to move atoms whose per-atom
+integer/Bool mask entry equals flag. The selection forms are mutually exclusive
+and fully validated before mutation. Existing coordinates must be finite.
 """
-function translate_coordinates!(m::Molecule, delta::AbstractVector{<:Real})
+function translate_coordinates!(m::Molecule, delta::AbstractVector{<:Real}; atoms=nothing, selection=nothing, flag=1)
     length(delta) == 3 || throw(DimensionMismatch("translation requires a three-element displacement"))
     values = map(_coordinate_value, Tuple(delta))
-    _translate_coordinates(m, values...)
+    mask = isnothing(atoms) && isnothing(selection) ? nothing :
+        _coordinate_selection(m, atoms, selection, flag)
+    _finite_coordinates(m) || throw(ArgumentError("molecule coordinates must be finite"))
+    if isnothing(mask)
+        _translate_coordinates(m, values...)
+    elseif !isempty(mask)
+        _translate_selected(m, mask, values...)
+    end
     return m
 end
-function translate_coordinates!(m::Molecule, dx::Real, dy::Real, dz::Real)
-    values = (_coordinate_value(dx), _coordinate_value(dy), _coordinate_value(dz))
-    _translate_coordinates(m, values...)
-    return m
+function translate_coordinates!(m::Molecule, dx::Real, dy::Real, dz::Real; kwargs...)
+    return translate_coordinates!(m, [dx,dy,dz]; kwargs...)
 end
 
 """
@@ -271,4 +279,133 @@ function bump_check(m::Molecule, threshold::Real)
     value = _coordinate_value(threshold)
     value >= 0 || throw(ArgumentError("bump threshold must be nonnegative"))
     return _bump_check(m, value)
+end
+
+export rotate_coordinates!, dihedral_scan, discern_chirality_from_3d_structure!
+
+# Both user-facing selection forms become a native 0/1 mask. Validate everything
+# before entering a mutating operation; no selection is retained by C++.
+function _coordinate_selection(m::Molecule, atoms, selection, flag)
+    isnothing(atoms) || isnothing(selection) ||
+        throw(ArgumentError("specify atoms or selection, not both"))
+    if !isnothing(atoms)
+        atoms isa AbstractVector{<:Integer} || throw(ArgumentError("atoms must be an integer vector"))
+        mask = zeros(Int32, natoms(m))
+        for atom in _unique_atom_indices(m, atoms)
+            mask[atom+1] = 1
+        end
+        return mask
+    elseif !isnothing(selection)
+        selection isa AbstractVector{<:Integer} || throw(ArgumentError("selection must be an integer mask"))
+        length(selection) == natoms(m) || throw(DimensionMismatch("selection needs one entry per atom"))
+        flag isa Integer || throw(ArgumentError("flag must be an integer"))
+        return Int32[value == flag for value in selection]
+    end
+    return ones(Int32, natoms(m))
+end
+
+function _geometry_vector3(values::AbstractVector{<:Real}, description)
+    length(values) == 3 || throw(DimensionMismatch("$description requires three components"))
+    converted = Float64.(values)
+    all(isfinite, converted) || throw(ArgumentError("$description must be finite"))
+    return converted
+end
+
+"""
+    rotate_coordinates!(m::Molecule, axis::AbstractVector{<:Real}, radians::Real;
+                        atoms=nothing, selection=nothing, flag=1)
+
+Rotate coordinates around an axis through the origin and return the molecule.
+The axis is normalized automatically and must be finite and nonzero. The angle
+is in radians, unlike dihedral_scan's degree increments. Uses native double
+precision rotation with Float32 coordinate storage. Empty input is a no-op.
+
+By default every atom moves. Supply zero-based `atoms=[0,2]` (duplicates ignored),
+or a per-atom integer/Bool `selection` mask: entries equal to `flag` move.
+The two selection forms are mutually exclusive. All indices, selection lengths,
+axis/angle and existing coordinates are validated before mutation. A zero angle
+or empty selection is a no-op. Atom IDs, views and stored chiral centres remain
+unchanged; refresh geometric snapshots. Selecting part of a molecule can distort
+bonds or invert its geometry without updating stored stereo.
+
+For rotation around another point, translate that point to the origin, rotate,
+then translate back, applying the same selection to each step.
+"""
+function rotate_coordinates!(m::Molecule, axis::AbstractVector{<:Real}, radians::Real;
+                             atoms=nothing, selection=nothing, flag=1)
+    direction = _geometry_vector3(axis, "axis")
+    length_axis = hypot(direction...)
+    length_axis > 0 && isfinite(length_axis) || throw(ArgumentError("axis must be nonzero with a finite norm"))
+    direction ./= length_axis
+    angle = Float64(radians)
+    isfinite(angle) || throw(ArgumentError("rotation angle must be finite"))
+    mask = _coordinate_selection(m, atoms, selection, flag)
+    _finite_coordinates(m) || throw(ArgumentError("molecule coordinates must be finite"))
+    (angle == 0 || !any(==(1), mask)) && return m
+    _rotate_selected(m, mask, direction..., angle) != 0 || error("native rotation failed")
+    return m
+end
+
+"""
+    dihedral_scan(m::Molecule, a2::Integer, a3::Integer, degrees::Real; bump_check=0)
+
+Return owned scan coordinates as a 3 by N by K Float32 array.
+Conformer k is `coords[:,:,k]` and may be applied with `set_coordinates!`.
+The starting coordinates are restored by the native scan and are not included
+in its output. Native incremental rotations generate `floor(360/abs(degrees))-1`
+candidates; the native routine returns no conformers if this is fewer than two.
+The increment must satisfy `1 < abs(degrees) < 180`. Negative increments
+are treated as positive, matching the native API. This is geometric sampling,
+not energy minimisation or a check that rotating this bond is chemically sensible.
+
+The distinct bonded zero-based endpoints must have a nonzero-length axis and
+must not be in a ring. The a3 side rotates; both axis atoms stay fixed. A terminal
+a3 therefore generates repeated starting coordinates. `bump_check` must be a
+finite non-negative distance in native units. When positive, native checking
+rejects close nonbonded pairs across the moving/fixed partition (axis atoms are
+excluded); no survivors yields a 3 by N by 0 array. Invalid arguments raise
+`ArgumentError` or `BoundsError` before mutation. Unlike Python, invalid degree
+increments and ring bonds raise rather than returning an empty list. Coordinates
+must be finite; output storage grows with atom and conformer counts.
+"""
+function dihedral_scan(m::Molecule, a2::Integer, a3::Integer, degrees::Real; bump_check::Real=0)
+    from, to = _atom_index(m, a2), _atom_index(m, a3)
+    _are_bonded(m, from, to) || throw(ArgumentError("scan endpoints must be distinct bonded atoms"))
+    angle = abs(_coordinate_value(degrees))
+    1 < angle < 180 || throw(ArgumentError("scan increment requires 1 < abs(degrees) < 180"))
+    bump = _coordinate_value(bump_check)
+    bump >= 0 || throw(ArgumentError("bump_check must be non-negative"))
+    _finite_coordinates(m) || throw(ArgumentError("molecule coordinates must be finite"))
+    axis_length = distance_between_atoms(m, from, to)
+    isfinite(axis_length) && axis_length > 0 ||
+        throw(ArgumentError("scan bond must have finite nonzero length"))
+    isnothing(down_the_bond(m, from, to; include_endpoint=true)) &&
+        throw(ArgumentError("cannot scan a ring bond"))
+    return _dihedral_scan(m, from, to, angle, bump)
+end
+
+"""
+    discern_chirality_from_3d_structure!(m::Molecule) -> Bool
+
+Replace stored tetrahedral carbon chirality using native 3D perception.
+Returns the native success flag, not a count or the molecule. Non-3D input
+returns false without changing stored centres. For 3D input, existing centres
+are removed first; failure may leave a partially perceived set. This is not
+transactional and creates no hidden molecule copy. Refresh stereo-dependent
+snapshots and embeddings afterwards; coordinates and atom IDs are unchanged.
+
+The native method considers singly bonded carbon atoms with three or four
+connections and distinct substituents, including implicit H where appropriate.
+It does not perceive nitrogen chirality, assign CIP R/S or infer double-bond
+stereo. Geometrically ambiguous/near-planar centres have no general tolerance
+filter here; this is the existing native algorithm. All coordinates must be
+finite and bonded atoms must be at least 0.001 units apart, otherwise
+`ArgumentError` is raised before removing centres.
+"""
+function discern_chirality_from_3d_structure!(m::Molecule)
+    _finite_coordinates(m) || throw(ArgumentError("molecule coordinates must be finite"))
+    highest_coordinate_dimensionality(m) < 3 && return false
+    _nondegenerate_geometry_bonds(m) ||
+        throw(ArgumentError("chirality perception requires nondegenerate bonds"))
+    return _discern_chirality_from_3d_structure(m)
 end

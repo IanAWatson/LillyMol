@@ -180,3 +180,114 @@ end
         @test_throws ArgumentError shortest_nonbonded_distance(overlap)
     end
 end
+
+@testset "Selected translation and normalized axis rotation" begin
+    m = MolFromSmiles("CC.O")
+    initial = Float32[1 0 2; 0 1 3; 0 0 4]
+    set_coordinates!(m, initial)
+    key = unique_smiles(m)
+    retained = first(m)
+    @test translate_coordinates!(m, [1,2,3]; atoms=[0,0,2]) === m
+    wanted = copy(initial)
+    wanted[:,[1,3]] .+= Float32[1,2,3]
+    @test get_coordinates(m) == wanted
+    @test x(retained) == wanted[1,1]
+    @test translate_coordinates!(m, -1,-2,-3; selection=[7,0,7], flag=7) === m
+    @test get_coordinates(m) == initial
+    @test rotate_coordinates!(m, [0,0,8], pi/2; atoms=[0,2]) === m
+    rotated = Float32[0 0 -3; 1 1 2; 0 0 4]
+    @test get_coordinates(m) ≈ rotated atol=1e-6
+    @test unique_smiles(m) == key
+    @test rotate_coordinates!(m, [0,0,1], -pi/2; selection=Bool[1,0,1]) === m
+    @test get_coordinates(m) ≈ initial atol=1e-6
+    one = MolFromSmiles("C")
+    set_coordinates!(one, reshape(Float32[1,0,0],3,1))
+    @test rotate_coordinates!(one, [0,0,1], pi/2) === one
+    @test get_coordinates(one) ≈ reshape(Float32[0,1,0],3,1) atol=1e-6
+    before = get_coordinates(m)
+    for run in (() -> rotate_coordinates!(m, [0,0,0], 1),
+                () -> rotate_coordinates!(m, [0,Inf,1], 1),
+                () -> rotate_coordinates!(m, [0,0,1], NaN),
+                () -> rotate_coordinates!(m, [0,0], 1),
+                () -> rotate_coordinates!(m, [0,0,1], 1; atoms=[0,3]),
+                () -> translate_coordinates!(m, [1,2,3]; atoms=[0,-1]),
+                () -> translate_coordinates!(m, [1,2,3]; selection=[1]),
+                () -> rotate_coordinates!(m, [0,0,1], 1; atoms=[0], selection=[1,0,0]))
+        @test_throws Exception run()
+        @test get_coordinates(m) == before
+    end
+    @test translate_coordinates!(m, [1,2,3]; atoms=Int[]) === m
+    @test rotate_coordinates!(m, [0,0,1], 1; atoms=Int[]) === m
+    @test get_coordinates(m) == before
+    @test rotate_coordinates!(Molecule(), [0,0,1], 1) isa Molecule
+    @test translate_coordinates!(Molecule(), [1,2,3]; selection=Int[]) isa Molecule
+end
+
+@testset "Owned dihedral scan arrays and coordinate restoration" begin
+    m = MolFromSmiles("CCCC.O")
+    coords = Float32[-2 -1 0 1 8; 1 0 0 1 9; 0 0 0 0 10]
+    set_coordinates!(m, coords)
+    conformers = dihedral_scan(m, 1, 2, 45)
+    @test conformers isa Array{Float32,3}
+    @test size(conformers) == (3,5,7)
+    @test get_coordinates(m) == coords
+    @test conformers == dihedral_scan(m, 1, 2, -45)
+    @test !(conformers[:,:,1] ≈ coords)
+    @test all(conformers[:,2,k] == coords[:,2] for k in axes(conformers,3))
+    @test all(conformers[:,3,k] == coords[:,3] for k in axes(conformers,3))
+    @test all(conformers[:,5,k] == coords[:,5] for k in axes(conformers,3))
+    @test size(dihedral_scan(m,1,2,45; bump_check=100)) == (3,5,0)
+    @test get_coordinates(m) == coords
+    @test size(dihedral_scan(m,1,2,121)) == (3,5,0)
+    for angle in (0,1,180,Inf,NaN)
+        @test_throws ArgumentError dihedral_scan(m,1,2,angle)
+        @test get_coordinates(m) == coords
+    end
+    @test_throws ArgumentError dihedral_scan(m,0,2,45)
+    @test_throws BoundsError dihedral_scan(m,1,5,45)
+    @test_throws ArgumentError dihedral_scan(m,1,2,45; bump_check=-1)
+    ring = MolFromSmiles("C1CCC1")
+    set_coordinates!(ring, Float32[0 1 1 0; 0 0 1 1; 0 0 0 0])
+    @test_throws ArgumentError dihedral_scan(ring,0,1,45)
+    zero = MolFromSmiles("CC")
+    @test_throws ArgumentError dihedral_scan(zero,0,1,45)
+    set_coordinates!(m, conformers[:,:,1])
+    @test get_coordinates(m) == conformers[:,:,1]
+    conformers[1,1,1] = 99
+    @test x(m,0) != 99
+    GC.gc()
+    @test size(conformers) == (3,5,7)
+end
+
+@testset "Native 3D carbon chirality perception" begin
+    m = MolFromSmiles("FC(Cl)(Br)I")
+    coords = Float32[1 0 -1 -1 1; 1 0 -1 1 -1; 1 0 1 -1 -1]
+    set_coordinates!(m, coords)
+    @test discern_chirality_from_3d_structure!(m) === true
+    @test number_chiral_centres(m) == 1
+    @test get_coordinates(m) == coords
+    first_key = unique_smiles(m)
+    @test discern_chirality_from_3d_structure!(m) === true
+    @test unique_smiles(m) == first_key
+    reflected = copy(coords)
+    reflected[1,:] .*= -1
+    set_coordinates!(m, reflected)
+    @test discern_chirality_from_3d_structure!(m) === true
+    @test unique_smiles(m) != first_key
+    @test number_chiral_centres(m) == 1
+    # Non-3D input leaves the existing centre intact.
+    reflected[3,:] .= 0
+    set_coordinates!(m, reflected)
+    @test discern_chirality_from_3d_structure!(m) === false
+    @test number_chiral_centres(m) == 1
+    @test discern_chirality_from_3d_structure!(Molecule()) === false
+    reflected[:,1] = reflected[:,2]
+    reflected[3,3] = 1
+    set_coordinates!(m, reflected)
+    @test_throws ArgumentError discern_chirality_from_3d_structure!(m)
+    @test number_chiral_centres(m) == 1
+    implicit = MolFromSmiles("FC(Cl)Br")
+    set_coordinates!(implicit, coords[:,1:4])
+    @test discern_chirality_from_3d_structure!(implicit) === true
+    @test number_chiral_centres(implicit) == 1
+end

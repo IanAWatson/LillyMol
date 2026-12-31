@@ -826,7 +826,7 @@ notes = "Owned Vector{Float64}; Python returns Float32 Coordinates. Both accumul
 julia = "translate_coordinates!"
 python = "Molecule.translate_coordinates / Molecule.translate"
 summary = "Translate every atom by a three-component displacement and return m."
-notes = "Accepts centroid arrays or dx/dy/dz; selected-atom mask overload deferred. Displacements validated as finite Float32."
+notes = "Accepts centroid arrays or dx/dy/dz; atom-ID and per-atom flag-mask selections are supported. Displacements validated as finite Float32."
 
 [[operation]]
 julia = "distance_between_atoms"
@@ -1427,3 +1427,21 @@ julia = "remove_non_periodic_table_elements!"
 python = "Molecule.remove_non_periodic_table_elements"
 summary = "Remove native custom-element atoms and return the molecule."
 notes = "Calls native molecular editing; validates applicable atom/element arguments before mutation and returns the molecule."
+
+[[operation]]
+julia = "rotate_coordinates!"
+python = "Molecule.rotate"
+summary = "Rotate coordinates around an axis through the origin and return the molecule."
+notes = "Julia normalizes the axis; radians; atom-ID and flag-mask selections."
+
+[[operation]]
+julia = "dihedral_scan"
+python = "Molecule.dihedral_scan"
+summary = "Return owned scan coordinates as a 3 by N by K Float32 array."
+notes = "Degree increments; native coordinate restoration; invalid increments and ring bonds raise."
+
+[[operation]]
+julia = "discern_chirality_from_3d_structure!"
+python = "Molecule.discern_chirality_from_3d_structure"
+summary = "Replace stored tetrahedral carbon chirality using native 3D perception."
+notes = "Returns native Bool; non-3D input is false and retains stored centres; no nitrogen or bond stereo."

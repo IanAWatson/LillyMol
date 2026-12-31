@@ -1134,19 +1134,19 @@ notes = "Native order, precision and degenerate-geometry behaviour; repeated IDs
 class = "Molecule"
 name = "dihedral_scan"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "dihedral_scan"
 group = "coordinates"
-notes = "Not yet exposed; review in the coordinates batch."
+notes = "Owned 3 by N by K Float32 scan array; degree increments; native restores starting coordinates."
 
 [[member]]
 class = "Molecule"
 name = "discern_chirality_from_3d_structure"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "discern_chirality_from_3d_structure!"
 group = "stereochemistry"
-notes = "Not yet exposed; review in the stereochemistry batch."
+notes = "Native carbon-only 3D perception, returning Bool; may replace centres partially on failure."
 
 [[member]]
 class = "Molecule"
@@ -2052,10 +2052,10 @@ notes = "Owned ring records with fusion information; not native Ring objects."
 class = "Molecule"
 name = "rotate"
 overloads = 2
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "rotate_coordinates!"
 group = "coordinates"
-notes = "Not yet exposed; review in the coordinates batch."
+notes = "Native rotation; normalized axis and radians, with atom-ID or mask selections."
 
 [[member]]
 class = "Molecule"
@@ -2349,10 +2349,10 @@ notes = "Compatibility alias; use remove_isotopes!, including its selected-atom 
 class = "Molecule"
 name = "translate"
 overloads = 3
-status = "partial"
+status = "implemented"
 julia = "translate_coordinates!"
 group = "coordinates"
-notes = "Accepts centroid arrays or dx/dy/dz; selected-atom mask overload deferred. Displacements validated as finite Float32."
+notes = "All-atom, atom-ID and per-atom mask selections; validates before mutation."
 
 [[member]]
 class = "Molecule"

@@ -31,8 +31,8 @@ Statuses describe functionality rather than identical spelling:
   reconsidered, not an instruction never to implement the underlying capability.
 
 The inventory contains 271 distinct class/method names. It does not count each
-C++ overload as a separate capability. There are 217 implemented, 4 partial,
-23 deferred and 27 deliberately omitted entries. These counts show that broad
+C++ overload as a separate capability. There are 221 implemented, 3 partial,
+20 deferred and 27 deliberately omitted entries. These counts show that broad
 Python parity remains substantial work; they are not a performance comparison.
 
 ## Graph inspection
@@ -168,3 +168,9 @@ behavior, endpoint inclusion and invalid-input checks.
 Targeted editing includes bond disconnection, element-based removal, custom-element
 removal and selective isotope clearing. Python RemoveHs delegates to the same
 native method as remove_explicit_hydrogens!; no redundant Julia alias is added.
+
+3D operations now include normalized axis rotation and selected-atom translation
+(atom-ID or integer-mask selections), native dihedral scans as owned 3 by N by K
+arrays, and carbon-only chirality perception from 3D coordinates. Rotation uses
+radians; scan increments use degrees. Existing native perception limitations and
+partial-failure behavior are documented in the Julia help.

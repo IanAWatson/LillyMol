@@ -1,5 +1,8 @@
 #include "julia/geometry.h"
 
+#include <algorithm>
+#include <cmath>
+#include <vector>
 #include <stdexcept>
 #include <string>
 #include <tuple>
@@ -55,9 +58,56 @@ std::tuple<std::string, double, int, int> ShortestNonbonded(const Molecule& m) {
     return {error.what(), 0.0, -1, -1};
   }
 }
+jl_value_t* DihedralScan(Molecule& m, int a2, int a3, float degrees, float bump) {
+  auto conformers = m.DihedralScan(a2, a3, degrees, bump);
+  jl_value_t* type = nullptr;
+  jl_value_t* output = nullptr;
+  JL_GC_PUSH2(&type, &output);
+  type = jl_apply_array_type(reinterpret_cast<jl_value_t*>(jl_float32_type), 3);
+  auto* array = jl_alloc_array_3d(type, 3, m.natoms(), conformers.size());
+  output = reinterpret_cast<jl_value_t*>(array);
+  auto* data = jlcxx::jlcxx_array_data<float>(array);
+  const size_t count = 3 * static_cast<size_t>(m.natoms());
+  for (const auto& coords : conformers) {
+    data = std::copy_n(coords.get(), count, data);
+  }
+  JL_GC_POP();
+  return output;
+}
+
+bool FiniteCoordinates(const Molecule& m) {
+  for (const Atom* atom : m) {
+    if (!std::isfinite(atom->x()) || !std::isfinite(atom->y()) ||
+        !std::isfinite(atom->z())) return false;
+  }
+  return true;
+}
+
 }  // namespace
 
 void BindJuliaGeometry(jlcxx::Module& mod) {
+  mod.method("_finite_coordinates", &FiniteCoordinates);
+  mod.method("_nondegenerate_geometry_bonds", [](const Molecule& m) {
+    for (const Bond* bond : m.bond_list()) {
+      if (m.distance_between_atoms(bond->a1(), bond->a2()) < 0.001f) return false;
+    }
+    return true;
+  });
+  mod.method("_translate_selected", [](Molecule& m, jlcxx::ArrayRef<int32_t> mask,
+                                       float x, float y, float z) {
+    m.translate_atoms(Coordinates(x, y, z), mask.data(), 1);
+  });
+  mod.method("_rotate_selected", [](Molecule& m, jlcxx::ArrayRef<int32_t> mask,
+                                    double x, double y, double z, double radians) {
+    return m.rotate_atoms(Space_Vector<double>(x, y, z), radians, mask.data(), 1);
+  });
+  mod.method("_dihedral_scan", &DihedralScan);
+  mod.method("_discern_chirality_from_3d_structure", [](Molecule& m) {
+    const int rc = m.discern_chirality_from_3d_structure();
+    m.invalidate_smiles();
+    m.invalidate_canonical_ordering_information();
+    return rc != 0;
+  });
   mod.method("_get_coordinates", &CoordinatesMatrix);
   mod.method("_set_coordinates", [](Molecule& m, jlcxx::ArrayRef<float, 2> coords) {
     m.SetCoordinates(coords.data());

@@ -189,3 +189,148 @@ end
         @test ring_bond_counts(fresh) == zeros(Int, natoms(fresh))
     end
 end
+
+@testset "Individual rings and owned SSSR membership summary" begin
+    for text in ("", "CCC", "C1CCCCC1", "c1ccc2ccccc2c1", "C1CCC2(CC1)CCCC2",
+                 "C1CC2CCC1C2", "C12C3C4C1C5C2C3C45", "c1ccccc1.CC.c1ccccc1")
+        m = isempty(text) ? Molecule() : MolFromSmiles(text)
+        info = ring_info(m)
+        @test info.rings == rings(m)
+        @test length(info.atom_membership) == natoms(m)
+        @test length(info.bond_membership) == nedges(m)
+        @test length(info.bond_rings) == length(info.rings)
+        atoms = zeros(Int, natoms(m))
+        edges = zeros(Int, nedges(m))
+        all_bonds = bonds(m)
+        for (position, record) in enumerate(info.rings)
+            @test ring(m, position-1) == record
+            @test length(info.bond_rings[position]) == length(record.atoms)
+            for (i, atom) in enumerate(record.atoms)
+                atoms[atom+1] += 1
+                next = record.atoms[mod1(i+1, length(record.atoms))]
+                id = info.bond_rings[position][i]
+                edges[id+1] += 1
+                @test Set((all_bonds[id+1].a1, all_bonds[id+1].a2)) == Set((atom,next))
+            end
+        end
+        @test info.atom_membership == atoms
+        @test info.bond_membership == edges
+        @test_throws BoundsError ring(m, -1)
+        @test_throws BoundsError ring(m, length(info.rings))
+        @test_throws ArgumentError ring(m, false)
+    end
+    m = MolFromSmiles("c1ccc2ccccc2c1")
+    info = ring_info(m)
+    chosen = ring(m, 0)
+    # Both representations are independent owned snapshots.
+    info.rings[1].atoms[1] = 999
+    @test !(999 in chosen.atoms)
+    @test !(999 in ring(m, 0).atoms)
+    @test ring(m, 0).fused_neighbours == [2]
+    remove_all_bonds!(m)
+    @test isempty(ring_info(m).rings)
+    @test length(info.bond_rings) == 2
+    m = nothing
+    GC.gc()
+    @test length(chosen.atoms) == 6
+    @test length(info.bond_membership) == 11
+end
+
+@testset "Extra rings, native fused systems and spiro ambiguity" begin
+    for text in ("C", "C1CCCCC1", "c1ccc2ccccc2c1", "C1CC2CCC1C2",
+                 "C12C3C4C1C5C2C3C45", "C1CCC2(CC1)CCCC2", "CCc1ccccc1")
+        m = MolFromSmiles(text)
+        extra = non_sssr_rings(m)
+        @test length(extra) == number_non_sssr_rings(m)
+        all_bonds = bonds(m)
+        for (i, record) in enumerate(extra)
+            @test non_sssr_ring(m, i-1) == record
+            @test record.aromatic isa Bool
+            @test record.aromaticity_known isa Bool
+            @test length(record.atoms) >= 3
+            @test length(record.bond_numbers) == length(record.atoms)
+            @test allunique(record.atoms)
+            for (j, atom) in enumerate(record.atoms)
+                next = record.atoms[mod1(j+1, length(record.atoms))]
+                b = all_bonds[record.bond_numbers[j]+1]
+                @test Set((b.a1,b.a2)) == Set((atom,next))
+            end
+        end
+        @test_throws BoundsError non_sssr_ring(m, -1)
+        @test_throws BoundsError non_sssr_ring(m, length(extra))
+        @test_throws ArgumentError non_sssr_ring(m, true)
+        ids = fused_system_identifier(m)
+        sizes = fused_system_size(m)
+        @test ids isa Vector{Int}
+        @test sizes isa Vector{Int}
+        @test length(ids) == length(sizes) == natoms(m)
+        for a in m
+            atom = atom_number(a)
+            @test ids[atom+1] == fused_system_identifier(m, atom) == fused_system_identifier(a)
+            @test sizes[atom+1] == fused_system_size(m, atom) == fused_system_size(a)
+            if !is_ring_atom(m, atom)
+                @test ids[atom+1] == -1
+                @test sizes[atom+1] == 0
+            else
+                @test sizes[atom+1] >= 1
+            end
+        end
+        @test_throws BoundsError fused_system_identifier(m, natoms(m))
+        @test_throws BoundsError fused_system_size(m, -1)
+    end
+    empty = Molecule()
+    @test fused_system_identifier(empty) == Int[]
+    @test fused_system_size(empty) == Int[]
+    @test isempty(non_sssr_rings(empty))
+    @test number_non_sssr_rings(empty) == 0
+    isolated = MolFromSmiles("C1CCCCC1")
+    @test fused_system_size(isolated) == ones(Int,6)
+    naph = MolFromSmiles("c1ccc2ccccc2c1")
+    @test fused_system_size(naph) == fill(2,10)
+    @test length(unique(fused_system_identifier(naph))) == 1
+    spiro = MolFromSmiles("C1CCC2(CC1)CCCC2")
+    @test fused_system_size(spiro) == ones(Int,natoms(spiro))
+    @test length(ring_systems(spiro)) == 2
+    @test length(ring_systems(spiro; include_spiro=true)) == 1
+    cube = MolFromSmiles("C12C3C4C1C5C2C3C45")
+    @test nrings(cube) == 5
+    @test number_non_sssr_rings(cube) == 1
+    extra = non_sssr_ring(cube,0)
+    @test length(extra.atoms) == 4
+    @test fused_system_size(cube) == fill(5,8)
+    @test all(b.nrings == 2 for b in bonds(cube))
+    @test any(count < 2 for count in ring_info(cube).bond_membership)
+    extra.atoms[1] = 999
+    @test !(999 in non_sssr_ring(cube,0).atoms)
+    saved = non_sssr_rings(cube)
+    remove_all_bonds!(cube)
+    @test number_non_sssr_rings(cube) == 0
+    @test !isempty(saved)
+    @test all(0 <= a < 8 for a in saved[1].atoms)
+end
+
+@testset "Ring bond numbers follow edited bond-list positions" begin
+    m = MolFromSmiles("CC1CC1.C12C3C4C1C5C2C3C45")
+    ring_info(m)  # Populate bond numbers before edits shift the bond list.
+    non_sssr_rings(m)
+    remove_atom!(m, 0)
+    for step in 1:3
+        info = ring_info(m)
+        records = [(r.atoms, ids) for (r, ids) in zip(info.rings, info.bond_rings)]
+        append!(records, [(r.atoms, r.bond_numbers) for r in non_sssr_rings(m)])
+        edges = bonds(m)
+        for (atoms, ids) in records
+            @test length(ids) == length(atoms)
+            for (i, atom) in enumerate(atoms)
+                next = atoms[mod1(i+1, length(atoms))]
+                @test 0 <= ids[i] < length(edges)
+                b = edges[ids[i]+1]
+                @test Set((b.a1,b.a2)) == Set((atom,next))
+            end
+        end
+        if step < 3
+            added = add_atom!(m, 6)
+            add_bond!(m, 0, added, :single)
+        end
+    end
+end

@@ -349,3 +349,58 @@ extraction. Extracted arrays can be reused for multiple calculations, provided
 the molecule has not changed. Timing differences include allocations and
 wrapper/API design as well as language execution; they do not isolate a
 single underlying cause or predict every application.
+
+
+## Native bond numbers versus pointer maps in ring snapshots
+
+`ring_snapshots.jl` measures warmed `ring_info` (`sssr`) and
+`non_sssr_rings` (`extra`) calls. Parsing, initial ring/aromaticity perception and
+compilation are outside timed loops. Each reported value is the median of five
+batches, with a full Julia GC before each batch. Timings include snapshot
+construction, owned Julia arrays and the language boundary; they do not isolate
+the bond-index lookup. C++ allocations are included in elapsed time.
+
+Run against each built implementation, saving output before rebuilding:
+
+```sh
+JULIA=/path/to/julia ../run_julia.sh julia/benchmarks/ring_snapshots.jl pointer_map > /tmp/rings-map.tsv
+# Rebuild the binding with native sequential bond numbering.
+JULIA=/path/to/julia ../run_julia.sh julia/benchmarks/ring_snapshots.jl bond_numbers > /tmp/rings-numbers.tsv
+```
+
+Local results on Intel i7-8700K, Julia 1.12.5, optimized native build:
+
+| Molecule | Operation | Atoms | Pointer map µs/call | Bond numbers µs/call | Speed ratio |
+| --- | --- | ---: | ---: | ---: | ---: |
+| triangle | sssr | 3 | 4.13 | 3.93 | 1.05× |
+| triangle | extra | 3 | 1.25 | 1.14 | 1.10× |
+| two_triangles | sssr | 6 | 5.94 | 5.34 | 1.11× |
+| two_triangles | extra | 6 | 1.32 | 1.13 | 1.18× |
+| benzene | sssr | 6 | 4.68 | 4.00 | 1.17× |
+| benzene | extra | 6 | 1.33 | 1.13 | 1.18× |
+| naphthalene | sssr | 10 | 6.24 | 5.51 | 1.13× |
+| naphthalene | extra | 10 | 1.43 | 1.18 | 1.22× |
+| cubane | sssr | 8 | 10.73 | 9.51 | 1.13× |
+| cubane | extra | 8 | 2.88 | 2.02 | 1.42× |
+| large_triangle | sssr | 603 | 57.95 | 6.18 | 9.37× |
+| large_triangle | extra | 603 | 52.19 | 1.14 | 45.86× |
+| large_cubane | sssr | 608 | 65.78 | 11.72 | 5.61× |
+| large_cubane | extra | 608 | 58.62 | 3.13 | 18.70× |
+
+The two-triangle case has disconnected cyclopropanes. The large cases attach a
+600-carbon chain to a triangle or cubane. Small cases show modest gains, with
+the single-triangle difference close enough to noise that it should not be
+interpreted precisely. The large-molecule improvement is much clearer: the old
+map allocated a node per bond even though only a small ring system was visited.
+Native numbering is a sequential pass followed by short atom-connection scans.
+No previous-bond optimisation was added.
+
+`extra` on triangle, benzene and naphthalene cases returns an empty ring list;
+these rows measure an empty result, not ring traversal. The revised implementation
+also skips numbering when there are no ring records to return. It therefore avoids
+the old whole-molecule map construction even in empty-result cases.
+
+Numbers are refreshed unconditionally once per nonempty snapshot operation, so
+they match current zero-based bond-list positions after edits. Tests verify SSSR
+and non-SSSR bond IDs following atom removal and bond additions. This changes
+native derived bond-number bookkeeping, not chemical connectivity.

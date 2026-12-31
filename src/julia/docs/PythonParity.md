@@ -31,8 +31,8 @@ Statuses describe functionality rather than identical spelling:
   reconsidered, not an instruction never to implement the underlying capability.
 
 The inventory contains 271 distinct class/method names. It does not count each
-C++ overload as a separate capability. There are 221 implemented, 3 partial,
-20 deferred and 27 deliberately omitted entries. These counts show that broad
+C++ overload as a separate capability. There are 228 implemented, 2 partial,
+12 deferred and 29 deliberately omitted entries. These counts show that broad
 Python parity remains substantial work; they are not a performance comparison.
 
 ## Graph inspection
@@ -150,10 +150,11 @@ Metadata now includes owned text records, ordered SDF tag pairs and general-purp
 UInt keys on molecules and atom views. Read with `keep_sdf_tags=true` to retain
 SDF records. See [metadata and native copy policies](../README.md#application-metadata-and-sdf-records).
 
-The next useful batches are:
+The remaining inventory is mostly convenience operations and API decisions:
 
-1. Remaining specialised editing helpers.
-2. Remaining geometry and stereochemical/3D perception operations.
+1. AtomView distance/bondedness conveniences and the remaining atom-mask edit.
+2. Decide which low-level helpers, operators and compatibility spellings merit
+   a public Julia interface rather than an explicit omission.
 
 Avoid a large mechanical port. Each batch should reuse the native implementation,
 add edge-case and ownership tests, compare with Python where practical, and update
@@ -174,3 +175,8 @@ native method as remove_explicit_hydrogens!; no redundant Julia alias is added.
 arrays, and carbon-only chirality perception from 3D coordinates. Rotation uses
 radians; scan increments use degrees. Existing native perception limitations and
 partial-failure behavior are documented in the Julia help.
+
+Ring coverage now includes individual SSSR and non-SSSR snapshots, native fused
+system IDs/sizes and an owned ring_info summary of SSSR atom/bond memberships.
+Python RingInfo and NumPy-specific aliases use the corresponding Julia records
+and arrays; no borrowed native ring objects are required.

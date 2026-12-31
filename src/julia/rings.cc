@@ -99,17 +99,17 @@ std::vector<std::vector<int>> Systems(Molecule& molecule, bool include_spiro) {
   return result;
 }
 
-jl_value_t* Snapshots(Molecule& molecule) {
+jl_value_t* Snapshots(Molecule& molecule, int selected = -1) {
   // Aromaticity must be determined before inspecting the Ring's aromatic flag.
   molecule.compute_aromaticity_if_needed();
   const auto& rings = molecule.sssr_rings();
-  const int count = rings.size();
+  const int count = selected < 0 ? rings.size() : 1;
   std::unordered_map<const Ring*, int> positions;
-  for (int i = 0; i < count; ++i) positions.emplace(rings[i], i + 1);
+  for (int i = 0; i < rings.number_elements(); ++i) positions.emplace(rings[i], i + 1);
   std::vector<std::vector<int>> atoms(count), neighbours(count);
   std::vector<int> aromatic(count), strong(count), shared(count);
   for (int i = 0; i < count; ++i) {
-    const Ring& ring = *rings[i];
+    const Ring& ring = *rings[selected < 0 ? i : selected];
     for (int atom : ring) atoms[i].push_back(atom);
     aromatic[i] = ring.is_aromatic();
     strong[i] = ring.strongly_fused_ring_neighbours();
@@ -132,6 +132,69 @@ jl_value_t* Snapshots(Molecule& molecule) {
   field = Vectors(neighbours); jl_array_ptr_set(array, 2, field);
   field = Integers(strong); jl_array_ptr_set(array, 3, field);
   field = Integers(shared); jl_array_ptr_set(array, 4, field);
+  JL_GC_POP();
+  return output;
+}
+
+// Callers assign native bond-list numbers once before visiting any rings.
+// Each lookup then scans only an atom's short connection list.
+std::vector<int> RingBonds(const Molecule& m, const Ring& ring) {
+  std::vector<int> result;
+  const int size = ring.number_elements();
+  result.reserve(size);
+  for (int i = 0; i < size; ++i) {
+    const Bond* bond = m[ring[i]].bond_to_atom(ring[(i + 1) % size]);
+    if (bond != nullptr) result.push_back(bond->bond_number());
+  }
+  return result;
+}
+
+jl_value_t* NonSssrSnapshots(Molecule& m, int selected) {
+  m.compute_aromaticity_if_needed();
+  const int count = selected < 0 ? m.non_sssr_rings() : 1;
+  if (count > 0) m.assign_bond_numbers_to_bonds();
+  std::vector<std::vector<int>> atoms(count), bonds(count);
+  std::vector<int> aromatic(count), known(count);
+  for (int i = 0; i < count; ++i) {
+    const Ring& ring = *m.non_sssr_ring(selected < 0 ? i : selected);
+    atoms[i].assign(ring.begin(), ring.end());
+    bonds[i] = RingBonds(m, ring);
+    aromatic[i] = ring.is_aromatic();
+    known[i] = !ring.undetermined_aromaticity();
+  }
+  jl_value_t* output = nullptr;
+  jl_value_t* field = nullptr;
+  JL_GC_PUSH2(&output, &field);
+  auto* array = jl_alloc_array_1d(jl_array_any_type, 4);
+  output = reinterpret_cast<jl_value_t*>(array);
+  field = Vectors(atoms); jl_array_ptr_set(array, 0, field);
+  field = Vectors(bonds); jl_array_ptr_set(array, 1, field);
+  field = Integers(aromatic); jl_array_ptr_set(array, 2, field);
+  field = Integers(known); jl_array_ptr_set(array, 3, field);
+  JL_GC_POP();
+  return output;
+}
+
+jl_value_t* RingInfo(Molecule& m) {
+  m.compute_aromaticity_if_needed();
+  const auto& rings = m.sssr_rings();
+  if (!rings.empty()) m.assign_bond_numbers_to_bonds();
+  std::vector<std::vector<int>> bonds;
+  std::vector<int> atom_membership(m.natoms(), 0), bond_membership(m.nedges(), 0);
+  for (const Ring* ring : rings) {
+    for (int atom : *ring) ++atom_membership[atom];
+    bonds.push_back(RingBonds(m, *ring));
+    for (int bond : bonds.back()) ++bond_membership[bond];
+  }
+  jl_value_t* output = nullptr;
+  jl_value_t* field = nullptr;
+  JL_GC_PUSH2(&output, &field);
+  auto* array = jl_alloc_array_1d(jl_array_any_type, 4);
+  output = reinterpret_cast<jl_value_t*>(array);
+  field = Snapshots(m); jl_array_ptr_set(array, 0, field);
+  field = Vectors(bonds); jl_array_ptr_set(array, 1, field);
+  field = Integers(atom_membership); jl_array_ptr_set(array, 2, field);
+  field = Integers(bond_membership); jl_array_ptr_set(array, 3, field);
   JL_GC_POP();
   return output;
 }
@@ -172,7 +235,20 @@ void BindJuliaRings(jlcxx::Module& mod) {
   });
   mod.method("_nrings", [](Molecule& m) { return m.nrings(); });
   mod.method("_atom_nrings", [](Molecule& m, int a) { return m.nrings(a); });
-  mod.method("_ring_snapshots", &Snapshots);
+  mod.method("_ring_snapshots", [](Molecule& m) { return Snapshots(m); });
+  mod.method("_ring_snapshot", [](Molecule& m, int ring) { return Snapshots(m, ring); });
+  mod.method("_number_non_sssr_rings", [](Molecule& m) { return m.non_sssr_rings(); });
+  mod.method("_non_sssr_snapshots", &NonSssrSnapshots);
+  mod.method("_ring_info", &RingInfo);
+  mod.method("_fused_system_identifier", [](Molecule& m, int atom) { return m.fused_system_identifier(atom); });
+  mod.method("_fused_system_size", [](Molecule& m, int atom) { return m.fused_system_size(atom); });
+  mod.method("_fused_system_values", [](Molecule& m, bool sizes) {
+    std::vector<int> values(m.natoms());
+    for (int i = 0; i < m.natoms(); ++i) {
+      values[i] = sizes ? m.fused_system_size(i) : m.fused_system_identifier(i);
+    }
+    return Integers(values);
+  });
   mod.method("_ring_membership", [](Molecule& m) { return Integers(Membership(m, false)); });
   mod.method("_ring_bond_counts", [](Molecule& m) { return Integers(Membership(m, true)); });
   mod.method("_ring_bond_count", [](Molecule& m, int a) { return m.ring_bond_count(a); });

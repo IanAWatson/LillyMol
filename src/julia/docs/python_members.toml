@@ -531,10 +531,10 @@ notes = "Counts non-H explicit atoms across all components; isotope-labelled H i
 class = "Molecule"
 name = "GetRingInfo"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "omitted"
+julia = "ring_info"
 group = "chemical properties"
-notes = "Not yet exposed; review in the chemical properties batch."
+notes = "Compatibility alias omitted; use the owned ring_info snapshot."
 
 [[member]]
 class = "Molecule"
@@ -1233,19 +1233,19 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Molecule"
 name = "fused_system_identifier"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "fused_system_identifier"
 group = "rings"
-notes = "Not yet exposed; review in the rings batch."
+notes = "Native IDs with scalar/AtomView and owned per-atom array forms; shared spiro atoms select one system."
 
 [[member]]
 class = "Molecule"
 name = "fused_system_size"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "fused_system_size"
 group = "rings"
-notes = "Not yet exposed; review in the rings batch."
+notes = "Native SSSR ring count in the selected fused system, with scalar/AtomView and array forms."
 
 [[member]]
 class = "Molecule"
@@ -1485,10 +1485,10 @@ notes = "Use include_spiro=true; zero-based atom IDs and native component labels
 class = "Molecule"
 name = "label_atoms_by_ring_system_including_spiro_fused_np"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "omitted"
+julia = "label_atoms_by_ring_system"
 group = "rings"
-notes = "Not yet exposed; review in the rings batch."
+notes = "Use include_spiro=true; ordinary Julia arrays need no NumPy-specific alias."
 
 [[member]]
 class = "Molecule"
@@ -1647,19 +1647,19 @@ notes = "Native count over explicit atoms."
 class = "Molecule"
 name = "non_sssr_ring"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "non_sssr_ring"
 group = "rings"
-notes = "Not yet exposed; review in the rings batch."
+notes = "Owned extra-ring snapshot; native aromaticity-known flag retained; no borrowed Ring."
 
 [[member]]
 class = "Molecule"
 name = "non_sssr_rings"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "number_non_sssr_rings"
 group = "rings"
-notes = "Not yet exposed; review in the rings batch."
+notes = "Python returns a count; Julia number_non_sssr_rings returns that count and non_sssr_rings returns snapshots."
 
 [[member]]
 class = "Molecule"
@@ -1998,10 +1998,10 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Molecule"
 name = "ring"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "ring"
 group = "rings"
-notes = "Not yet exposed; review in the rings batch."
+notes = "Owned individual SSSR snapshot with zero-based direct index and one-based full-list fusion neighbours."
 
 [[member]]
 class = "Molecule"
@@ -2025,10 +2025,10 @@ notes = "Use the Julia operation with Julia argument order and ownership rules; 
 class = "Molecule"
 name = "ring_info"
 overloads = 1
-status = "deferred"
-julia = ""
+status = "implemented"
+julia = "ring_info"
 group = "rings"
-notes = "Not yet exposed; review in the rings batch."
+notes = "Owned summary of SSSR atom/bond memberships and ring snapshots, replacing borrowed RingInfo."
 
 [[member]]
 class = "Molecule"
@@ -2043,10 +2043,10 @@ notes = "Julia also returns the owned membership array; Python this spelling onl
 class = "Molecule"
 name = "rings"
 overloads = 1
-status = "partial"
+status = "implemented"
 julia = "rings"
 group = "rings"
-notes = "Owned ring records with fusion information; not native Ring objects."
+notes = "Owned snapshots carry atom IDs, aromaticity and fusion relationships; intentional replacement for borrowed Ring objects."
 
 [[member]]
 class = "Molecule"

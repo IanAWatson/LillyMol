@@ -1445,3 +1445,45 @@ julia = "discern_chirality_from_3d_structure!"
 python = "Molecule.discern_chirality_from_3d_structure"
 summary = "Replace stored tetrahedral carbon chirality using native 3D perception."
 notes = "Returns native Bool; non-3D input is false and retains stored centres; no nitrogen or bond stereo."
+
+[[operation]]
+julia = "ring"
+python = "Molecule.ring"
+summary = "Return an owned snapshot of one native SSSR ring using a zero-based index."
+notes = "Owned Julia values; atom/bond IDs and direct ring indices are zero-based. Native ring-basis and spiro limitations are documented."
+
+[[operation]]
+julia = "number_non_sssr_rings"
+python = "Molecule.non_sssr_rings"
+summary = "Return the number of additional non-SSSR rings retained by native perception."
+notes = "Owned Julia values; atom/bond IDs and direct ring indices are zero-based. Native ring-basis and spiro limitations are documented."
+
+[[operation]]
+julia = "non_sssr_rings"
+python = "Molecule.non_sssr_rings / Molecule.non_sssr_ring"
+summary = "Return owned snapshots of additional rings retained outside the native SSSR set."
+notes = "Owned Julia values; atom/bond IDs and direct ring indices are zero-based. Native ring-basis and spiro limitations are documented."
+
+[[operation]]
+julia = "non_sssr_ring"
+python = "Molecule.non_sssr_ring"
+summary = "Return one owned non-SSSR ring snapshot using a zero-based index."
+notes = "Owned Julia values; atom/bond IDs and direct ring indices are zero-based. Native ring-basis and spiro limitations are documented."
+
+[[operation]]
+julia = "fused_system_identifier"
+python = "Molecule.fused_system_identifier"
+summary = "Return the native bond-fused system identifier for an atom, or -1 for non-ring atoms."
+notes = "Owned Julia values; atom/bond IDs and direct ring indices are zero-based. Native ring-basis and spiro limitations are documented."
+
+[[operation]]
+julia = "fused_system_size"
+python = "Molecule.fused_system_size"
+summary = "Return the number of native SSSR rings in the atom's selected bond-fused system."
+notes = "Owned Julia values; atom/bond IDs and direct ring indices are zero-based. Native ring-basis and spiro limitations are documented."
+
+[[operation]]
+julia = "ring_info"
+python = "Molecule.ring_info / Molecule.GetRingInfo"
+summary = "Return an owned SSSR summary with rings and atom/bond membership arrays."
+notes = "Owned Julia values; atom/bond IDs and direct ring indices are zero-based. Native ring-basis and spiro limitations are documented."

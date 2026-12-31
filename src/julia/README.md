@@ -1817,3 +1817,45 @@ nitrogen chirality or double-bond stereo. Failure may leave a partially updated
 set. Finite coordinates and nondegenerate bonds are checked first, but the native
 algorithm has no general near-planarity filter. Refresh stereo snapshots and
 embeddings after perception. Atom IDs and coordinates are unchanged.
+
+### Complete ring snapshots
+
+```julia
+m = MolFromSmiles("C12C3C4C1C5C2C3C45")  # cubane
+first_ring = ring(m, 0)                  # direct ring index is zero-based
+info = ring_info(m)                      # owned SSSR summary
+length(info.rings)                       # 5
+info.bond_rings                          # zero-based bond-list IDs per SSSR ring
+info.atom_membership                    # per-atom SSSR counts
+info.bond_membership                    # per-bond SSSR counts
+number_non_sssr_rings(m)                 # 1 extra retained square
+extra = non_sssr_ring(m, 0)
+extra.aromaticity_known                  # inspect before interpreting aromatic
+fused_system_size(m)                     # 5 rings at each of the eight atoms
+fused_system_identifier(m, 0)            # opaque native ID, not a group position
+```
+
+`rings(m)` keeps its existing owned record format. `ring(m, i)` returns only one
+record, with fusion-neighbour positions still referring to the complete one-based
+ring list. `non_sssr_rings(m)` returns owned extra-ring records; unlike Python's
+same-named count method, use `number_non_sssr_rings(m)` for the count. Extra records
+contain atoms, bond-list IDs, aromaticity and its known flag. SSSR fusion metadata
+is not maintained equivalently for those rings and is not invented here.
+
+`ring_info(m)` replaces Python's borrowed `ring_info`/`GetRingInfo` object with
+ordinary owned Julia arrays and records. Its memberships count only its captured
+SSSR rings. Native bond membership can also include non-SSSR extras, so the two
+counts can differ in cage systems such as cubane. Neither set enumerates every
+possible cycle. Recompute all snapshots after edits or reordering.
+
+Fused-system ID/size functions accept a molecule and zero-based atom ID, an
+AtomView, or a molecule alone for an owned per-atom array. Sizes count SSSR rings,
+not atoms. A spiro atom selects one native system in these scalar representations;
+use `ring_systems` when the atom must be represented in both overlapping groups.
+Use `label_atoms_by_ring_system(m; include_spiro=true)` for spiro-spanning labels;
+there is no separate NumPy-specific alias in Julia.
+
+
+Ring bond IDs use native sequential bond numbering rather than a pointer-to-index
+hash map. See the [ring snapshot benchmark](benchmarks/README.md#native-bond-numbers-versus-pointer-maps-in-ring-snapshots)
+for the size-dependent timings and test methodology.
